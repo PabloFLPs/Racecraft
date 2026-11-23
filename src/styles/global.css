@@ -1,0 +1,92 @@
+/* Racecraft design tokens. Rationale in docs/design.md.
+   Palette: asphalt surfaces, chalk text, and the tyre-compound colours as the only accents. */
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+
+  --color-asphalt: #1c2026;
+  --color-surface: #242a31;
+  --color-raised: #2d343c;
+  --color-line: #3b434d;
+  --color-chalk: #ecebe5;
+  --color-fog: #9ba4ae;
+
+  --color-soft: #e5483f;
+  --color-medium: #f2c230;
+  --color-hard: #e8e8e2;
+  --color-inter: #3cb46a;
+  --color-wet: #3d8be0;
+
+  --color-good: #4cc47c;
+  --color-bad: #ef6a5f;
+  --color-flag: #f2c230;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    background: var(--color-asphalt);
+    color: var(--color-chalk);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { min-height: 100dvh; }
+  :focus-visible { outline: 2px solid var(--color-medium); outline-offset: 2px; border-radius: 3px; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--color-medium); }
+  ::selection { background: color-mix(in srgb, var(--color-medium) 40%, transparent); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@layer components {
+  /* Expanded, heavy display type: the race-poster voice. Body stays at normal width. */
+  .display { font-stretch: 118%; font-weight: 820; letter-spacing: -0.02em; line-height: 0.98; }
+  .heading { font-stretch: 110%; font-weight: 720; letter-spacing: -0.01em; line-height: 1.15; }
+  .lede { color: var(--color-fog); max-width: 68ch; }
+  .measure { max-width: 68ch; }
+  .chart-frame { background: var(--color-surface); border-radius: 10px; padding: 12px; }
+  .chart-frame svg { display: block; width: 100%; height: auto; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px;
+    border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-raised); color: var(--color-chalk);
+    font: inherit; font-size: 0.875rem; font-weight: 560; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--color-fog); }
+  .btn[aria-pressed='true'] { border-color: var(--color-medium); color: var(--color-medium); }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn-primary { background: var(--color-medium); color: #1c2026; border-color: var(--color-medium); font-weight: 700; }
+  .btn-primary:hover { border-color: var(--color-chalk); }
+
+  .field { display: grid; gap: 4px; font-size: 0.875rem; color: var(--color-fog); }
+  .field output { color: var(--color-chalk); font-weight: 650; }
+  .select, .input {
+    min-height: 36px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px;
+    background: var(--color-raised); color: var(--color-chalk); font: inherit; font-size: 0.875rem;
+  }
+  input[type='range'] { accent-color: var(--color-medium); width: 100%; }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .data-table th { text-align: left; font-weight: 560; color: var(--color-fog); padding: 6px 8px; border-bottom: 1px solid var(--color-line); }
+  .data-table td { padding: 7px 8px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent); }
+  .data-table .num { text-align: right; white-space: nowrap; }
+  .table-scroll { overflow-x: auto; }
+
+  .note { font-size: 0.875rem; color: var(--color-fog); max-width: 72ch; }
+  .callout { border-left: 3px solid var(--color-flag); padding: 8px 12px; background: color-mix(in srgb, var(--color-flag) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 0.9rem; }
+}
+
+/* Chart text and strokes, shared by every SVG chart (server-rendered or hydrated). */
+@layer components {
+  .chart text { fill: var(--color-fog); font-size: 12px; font-family: var(--font-sans); }
+  .chart .grid { stroke: color-mix(in srgb, var(--color-line) 70%, transparent); }
+  .chart .axis-zero { stroke: var(--color-fog); stroke-opacity: 0.5; }
+  .chart .label-strong { fill: var(--color-chalk); font-weight: 650; }
+}

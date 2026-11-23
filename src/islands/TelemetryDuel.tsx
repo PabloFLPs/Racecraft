@@ -1,0 +1,162 @@
+// Any two drivers' fastest race laps. Telemetry is fetched from a static JSON endpoint when the card
+// becomes visible, so the race page itself stays small.
+import { scaleLinear } from 'd3-scale';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { brakeRuns, compareLaps } from '../core/race/duel.ts';
+import type { Corner, DriverLapTrace } from '../core/race/types.ts';
+import { frame, round } from '../components/charts/geometry.ts';
+import { i18n } from '../i18n/index.ts';
+import type { Locale } from '../i18n/locales.ts';
+
+export interface DuelOption {
+  readonly code: string;
+  readonly name: string;
+  readonly label: string;
+  readonly color: string;
+}
+
+export interface TelemetryPayload {
+  readonly stepM: number;
+  readonly distanceM: readonly number[];
+  readonly drivers: Readonly<Record<string, DriverLapTrace>>;
+}
+
+interface Props {
+  readonly locale: Locale;
+  readonly url: string;
+  readonly options: readonly DuelOption[];
+  readonly defaultPair: readonly [string, string];
+  readonly corners: readonly Corner[];
+  /** Emits the current pair so the section title and export follow it. */
+  readonly titleId: string;
+}
+
+type Load = { readonly state: 'loading' } | { readonly state: 'failed' } | { readonly state: 'ready'; readonly data: TelemetryPayload };
+
+export default function TelemetryDuel({ locale, url, options, defaultPair, corners, titleId }: Props) {
+  const { t, f } = i18n(locale);
+  const copy = t.debrief.duel;
+  const id = useId();
+  const [load, setLoad] = useState<Load>({ state: 'loading' });
+  const [pair, setPair] = useState<readonly [string, string]>(defaultPair);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<TelemetryPayload>;
+      })
+      .then((data) => setLoad({ state: 'ready', data }))
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        console.error('Telemetry duel failed to load', error);
+        setLoad({ state: 'failed' });
+      });
+    return () => controller.abort();
+  }, [url]);
+
+  const byCode = useMemo(() => new Map(options.map((option) => [option.code, option])), [options]);
+  const [codeA, codeB] = pair;
+  const optionA = byCode.get(codeA);
+  const optionB = byCode.get(codeB);
+
+  useEffect(() => {
+    const title = document.getElementById(titleId);
+    if (title !== null && optionA !== undefined && optionB !== undefined) title.textContent = copy.title(optionA.name, optionB.name);
+  }, [titleId, optionA, optionB, copy]);
+
+  const choose = (which: 0 | 1, code: string): void => {
+    const other = pair[which === 0 ? 1 : 0];
+    // Never compare a driver with himself: move the other picker to the next available driver.
+    const fallback = options.find((option) => option.code !== code)?.code ?? other;
+    const otherCode = other === code ? fallback : other;
+    setPair(which === 0 ? [code, otherCode] : [otherCode, code]);
+  };
+
+  const picker = (which: 0 | 1) => (
+    <label className="field" htmlFor={`${id}-${which}`}>
+      {which === 0 ? copy.pickA : copy.pickB}
+      <select id={`${id}-${which}`} className="select max-w-[19rem]" value={pair[which]} onChange={(event) => choose(which, event.target.value)}>
+        {options.map((option) => <option key={option.code} value={option.code}>{option.label}</option>)}
+      </select>
+    </label>
+  );
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        {picker(0)}
+        <button type="button" className="btn" onClick={() => setPair([codeB, codeA])} aria-label={copy.swap} title={copy.swap}>⇄</button>
+        {picker(1)}
+      </div>
+      {load.state === 'loading' && <p className="note" aria-live="polite">{copy.loading}</p>}
+      {load.state === 'failed' && <p className="callout" role="alert">{copy.loadFailed}</p>}
+      {load.state === 'ready' && optionA !== undefined && optionB !== undefined && (
+        <DuelChart data={load.data} a={optionA} b={optionB} corners={corners} t={t} f={f} />
+      )}
+    </div>
+  );
+}
+
+function DuelChart({ data, a, b, corners, t, f }: {
+  readonly data: TelemetryPayload; readonly a: DuelOption; readonly b: DuelOption; readonly corners: readonly Corner[];
+  readonly t: ReturnType<typeof i18n>['t']; readonly f: ReturnType<typeof i18n>['f'];
+}) {
+  const copy = t.debrief.duel;
+  const traceA = data.drivers[a.code];
+  const traceB = data.drivers[b.code];
+  if (traceA === undefined || traceB === undefined) return <p className="callout">{copy.none}</p>;
+  const duel = compareLaps(data.distanceM, data.stepM, traceA, traceB, corners);
+  const colorB = b.color.toLowerCase() === a.color.toLowerCase() ? 'var(--color-chalk)' : b.color;
+  const box = frame(470, { left: 46, top: 26, bottom: 30 });
+  const speedBottom = 290;
+  const deltaTop = 330;
+  const maxDistance = data.distanceM[data.distanceM.length - 1] ?? 1;
+  const x = scaleLinear().domain([0, maxDistance]).range([box.left, box.width - box.right]);
+  const speeds = [...traceA.speedKmh, ...traceB.speedKmh];
+  const ySpeed = scaleLinear().domain([Math.max(0, Math.min(...speeds) - 10), Math.max(...speeds) + 10]).range([speedBottom - 14, box.top]).nice();
+  const extent = Math.max(0.2, ...duel.deltaSec.map(Math.abs));
+  const yDelta = scaleLinear().domain([-extent, extent]).range([box.height - box.bottom, deltaTop]);
+  const line = (values: readonly number[], y: (v: number) => number): string => values.map((value, i) => `${round(x(data.distanceM[i] ?? 0))},${round(y(value))}`).join(' ');
+  const where = (segment: { atM: number; corner: number | null }): string => (segment.corner === null ? copy.atDistance(f.num(segment.atM, 0)) : copy.nearCorner(segment.corner));
+  const summary = [
+    duel.finalDeltaSec >= 0 ? copy.summaryBehind(a.code, b.code, `${f.num(duel.finalDeltaSec, 3)} s`) : copy.summaryAhead(a.code, b.code, `${f.num(-duel.finalDeltaSec, 3)} s`),
+    duel.biggestLoss === null ? '' : `${copy.lossAt(b.code, where(duel.biggestLoss), `${f.num(duel.biggestLoss.sec, 2)} s`)}${duel.biggestGain === null ? '.' : ` ${copy.gainAt(where(duel.biggestGain), `${f.num(-duel.biggestGain.sec, 2)} s`)}.`}`,
+    copy.topSpeeds(a.code, duel.topSpeedA, b.code, duel.topSpeedB),
+  ].filter((part) => part !== '').join(' ');
+  const brakeBars = (trace: DriverLapTrace, y: number, color: string) => brakeRuns(trace.brake).map(([start, end]) => (
+    <rect key={`${y}-${start}`} x={round(x(data.distanceM[start] ?? 0))} y={y} width={round(Math.max(1, x(data.distanceM[end] ?? 0) - x(data.distanceM[start] ?? 0)))} height={5} fill={color} opacity={0.85} />
+  ));
+  return (
+    <>
+      <p className="measure mb-3 text-sm" aria-live="polite" data-export-lede>{summary}</p>
+      <div className="chart-frame overflow-x-auto">
+        <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart min-w-[640px]" role="img" aria-label={summary}>
+          {ySpeed.ticks(5).map((v) => (
+            <g key={`s-${v}`}><line className="grid" x1={box.left} x2={box.width - box.right} y1={round(ySpeed(v))} y2={round(ySpeed(v))} /><text x={box.left - 6} y={round(ySpeed(v)) + 4} textAnchor="end">{v}</text></g>
+          ))}
+          <text x={box.left} y={14} fontSize={11}>{copy.speed}</text>
+          {corners.filter((corner) => corner.distanceM <= maxDistance).map((corner) => (
+            <g key={`c-${corner.number}`}>
+              <line x1={round(x(corner.distanceM))} x2={round(x(corner.distanceM))} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-line)" strokeDasharray="2 4" />
+              <text x={round(x(corner.distanceM))} y={box.height - 10} textAnchor="middle" fontSize={10}>T{corner.number}</text>
+            </g>
+          ))}
+          {brakeBars(traceA, speedBottom, a.color)}
+          {brakeBars(traceB, speedBottom + 8, colorB)}
+          <text x={box.width - box.right} y={speedBottom + 26} textAnchor="end" fontSize={10}>{copy.braking}</text>
+          <polyline points={line(traceA.speedKmh, ySpeed)} fill="none" stroke={a.color} strokeWidth={1.8} />
+          <polyline points={line(traceB.speedKmh, ySpeed)} fill="none" stroke={colorB} strokeWidth={1.8} strokeDasharray="5 3" />
+          <line className="axis-zero" x1={box.left} x2={box.width - box.right} y1={round(yDelta(0))} y2={round(yDelta(0))} />
+          <text x={box.left + 4} y={round(yDelta(extent * 0.75))} fontSize={10}>{copy.bLoses(b.code)}</text>
+          <text x={box.left + 4} y={round(yDelta(-extent * 0.75))} fontSize={10}>{copy.bGains(b.code)}</text>
+          <polyline points={line(duel.deltaSec, yDelta)} fill="none" stroke="var(--color-flag)" strokeWidth={2} />
+          <text x={box.width - box.right} y={round(yDelta(duel.finalDeltaSec)) - 6} textAnchor="end" fontWeight={700} style={{ fill: 'var(--color-flag)' }}>{f.signed(duel.finalDeltaSec, 3)} s</text>
+          <text x={box.left + 90} y={14} fontWeight={700} style={{ fill: a.color }}>— {a.code} {t.units.lap(traceA.lap)} {f.lapTime(traceA.lapTimeSec)}</text>
+          <text x={box.left + 320} y={14} fontWeight={700} style={{ fill: colorB }}>- - {b.code} {t.units.lap(traceB.lap)} {f.lapTime(traceB.lapTimeSec)}</text>
+        </svg>
+      </div>
+    </>
+  );
+}

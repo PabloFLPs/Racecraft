@@ -1,0 +1,45 @@
+---
+// The race in one line: tyre phase per lap, neutralisations on top, the winner's stints underneath.
+import type { NeutralPeriod } from '../core/race/insights.ts';
+import type { Phase, Stint } from '../core/race/types.ts';
+import { COMPOUND_COLOR, FAMILY_COLOR } from './charts/colors.ts';
+import type { Messages } from '../i18n/index.ts';
+
+interface Props {
+  totalLaps: number;
+  phases: readonly Phase[];
+  neutral: readonly NeutralPeriod[];
+  winnerStints: readonly Stint[];
+  winnerName: string;
+  t: Messages;
+}
+const { totalLaps, phases, neutral, winnerStints, winnerName, t } = Astro.props;
+const span = (from: number, to: number) => `grid-column: ${from} / ${to + 1}`;
+const markers = [...new Set([1, ...phases.map((p) => p.fromLap), totalLaps])].sort((a, b) => a - b);
+const description = [
+  ...phases.map((p) => `${t.tyres.family[p.family]} ${t.units.lap(p.fromLap)}–${p.toLap}`),
+  ...neutral.map((n) => `${t.neutral[n.kind]} ${t.units.lap(n.fromLap)}${n.toLap > n.fromLap ? `–${n.toLap}` : ''}`),
+].join('; ');
+---
+<figure class="mt-8" aria-label={`${t.debrief.strip.label}: ${description}`}>
+  <div class="grid h-11 gap-px overflow-hidden rounded-md" style={`grid-template-columns: repeat(${totalLaps}, minmax(0, 1fr))`} aria-hidden="true">
+    {phases.map((phase) => <div style={`${span(phase.fromLap, phase.toLap)}; grid-row: 1; background: ${FAMILY_COLOR[phase.family]}`}></div>)}
+    {neutral.map((period) => (
+      <div class:list={['z-10', period.kind === 'RED' ? 'strip-red' : 'strip-flag']} style={`${span(period.fromLap, period.toLap)}; grid-row: 1`} title={`${t.neutral[period.kind]} ${t.units.lap(period.fromLap)}`}></div>
+    ))}
+  </div>
+  <div class="mt-1 grid h-2 gap-px overflow-hidden rounded-sm" style={`grid-template-columns: repeat(${totalLaps}, minmax(0, 1fr))`} aria-hidden="true">
+    {winnerStints.map((stint) => <div style={`${span(stint.fromLap, Math.min(stint.toLap, totalLaps))}; background: ${COMPOUND_COLOR[stint.compound]}`}></div>)}
+  </div>
+  <div class="relative mt-1 h-4 text-[11px] text-fog" aria-hidden="true">
+    {markers.map((lap) => <span class="absolute -translate-x-1/2" style={`left: ${((lap - 0.5) / totalLaps) * 100}%`}>{lap}</span>)}
+  </div>
+  <figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fog">
+    <span>{t.debrief.strip.legend}</span>
+    <span>{winnerName}: {winnerStints.map((s) => t.tyres.compound[s.compound]).join(' → ')}</span>
+  </figcaption>
+</figure>
+<style>
+  .strip-flag { background: repeating-linear-gradient(135deg, var(--color-flag) 0 3px, transparent 3px 7px); opacity: 0.85; }
+  .strip-red { background: repeating-linear-gradient(135deg, var(--color-soft) 0 3px, transparent 3px 7px); }
+</style>

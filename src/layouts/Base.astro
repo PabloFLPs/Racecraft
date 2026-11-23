@@ -1,0 +1,57 @@
+---
+import '../styles/global.css';
+import { i18n } from '../i18n/index.ts';
+import { LANGUAGE_TAG, localePath, switchLocalePath, type Locale } from '../i18n/locales.ts';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description?: string;
+  /** Footer data credit (upstream source), when the page shows data. */
+  source?: string;
+}
+
+const { locale, title, description, source } = Astro.props;
+const { t } = i18n(locale);
+const other: Locale = locale === 'pt-br' ? 'en' : 'pt-br';
+const pathname = Astro.url.pathname;
+const nav = [
+  { href: localePath(locale, '/debrief/'), label: t.site.nav.debrief },
+  { href: localePath(locale, '/lab/'), label: t.site.nav.lab },
+];
+const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
+---
+<!doctype html>
+<html lang={LANGUAGE_TAG[locale]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description ?? t.site.description} />
+    <link rel="alternate" hreflang={LANGUAGE_TAG[other]} href={switchLocalePath(pathname, other)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn">{t.site.nav.skip}</a>
+    <header class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
+      <a href={localePath(locale, '/')} class="flex items-center gap-2 no-underline" aria-label={t.site.name}>
+        <span class="flex h-5 overflow-hidden rounded-sm" aria-hidden="true">
+          <i class="w-1.5 bg-soft"></i><i class="w-1.5 bg-medium"></i><i class="w-1.5 bg-hard"></i><i class="w-1.5 bg-inter"></i><i class="w-1.5 bg-wet"></i>
+        </span>
+        <span class="heading text-lg">{t.site.name}</span>
+      </a>
+      <nav aria-label={t.site.nav.home} class="flex gap-4 text-sm">
+        {nav.map((item) => (
+          <a href={item.href} class:list={['no-underline', pathname.startsWith(item.href) ? 'text-chalk underline decoration-medium decoration-2' : 'text-fog hover:text-chalk']} aria-current={pathname.startsWith(item.href) ? 'page' : undefined}>{item.label}</a>
+        ))}
+      </nav>
+      <a href={switchLocalePath(pathname, other)} hreflang={LANGUAGE_TAG[other]} lang={LANGUAGE_TAG[other]} class="ml-auto text-sm text-fog hover:text-chalk">{t.site.nav.switchTo}</a>
+    </header>
+    <main id="main" class="mx-auto max-w-6xl px-5 pb-16">
+      <slot />
+    </main>
+    <footer class="mx-auto max-w-6xl px-5 pb-10 text-xs text-fog">
+      <p class="measure">{t.site.footer(source ?? 'TracingInsights (Apache-2.0), via FastF1')}</p>
+    </footer>
+  </body>
+</html>

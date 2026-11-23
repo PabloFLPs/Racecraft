@@ -1,0 +1,36 @@
+export interface PickerDriver {
+  readonly code: string;
+  readonly label: string;
+  readonly color: string;
+}
+
+interface Props {
+  readonly drivers: readonly PickerDriver[];
+  readonly selected: ReadonlySet<string>;
+  readonly onChange: (next: ReadonlySet<string>) => void;
+  readonly labels: { readonly group: string; readonly top: string; readonly all: string; readonly none: string };
+}
+
+/** Toggle chips in finishing order, plus presets. Each chip is a real button with aria-pressed. */
+export function DriverPicker({ drivers, selected, onChange, labels }: Props) {
+  const toggle = (code: string): void => {
+    const next = new Set(selected);
+    if (next.has(code)) next.delete(code);
+    else next.add(code);
+    onChange(next);
+  };
+  return (
+    <div role="group" aria-label={labels.group} className="mb-3 flex flex-wrap gap-1.5">
+      <button type="button" className="btn" onClick={() => onChange(new Set(drivers.slice(0, 5).map((d) => d.code)))}>{labels.top}</button>
+      <button type="button" className="btn" onClick={() => onChange(new Set(drivers.map((d) => d.code)))}>{labels.all}</button>
+      <button type="button" className="btn" onClick={() => onChange(new Set())}>{labels.none}</button>
+      <span className="mx-1 w-px self-stretch bg-line" aria-hidden="true" />
+      {drivers.map((driver) => (
+        <button key={driver.code} type="button" className="btn !min-h-8 !px-2 !py-1" aria-pressed={selected.has(driver.code)} onClick={() => toggle(driver.code)}>
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: driver.color, opacity: selected.has(driver.code) ? 1 : 0.35 }} aria-hidden="true" />
+          {driver.label}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,89 @@
+import type { NeutralPeriod } from '../../core/race/insights.ts';
+import type { Phase, TyreFamily } from '../../core/race/types.ts';
+import { frame as makeFrame, lapScale, lapTicks, round, segments } from './geometry.ts';
+import { scaleLinear } from 'd3-scale';
+import { LapBands } from './LapBands.tsx';
+
+export interface LapSeries {
+  readonly id: string;
+  readonly label: string;
+  readonly color: string;
+  readonly dashed?: boolean;
+  /** values[i] is lap i + 1; null = no value (pit lap, retirement). */
+  readonly values: readonly (number | null)[];
+  /** Per-point colour for dot charts (e.g. tyre compound). */
+  readonly pointColors?: readonly string[];
+}
+
+export interface LapChartProps {
+  readonly totalLaps: number;
+  readonly phases: readonly Phase[];
+  readonly neutral: readonly NeutralPeriod[];
+  readonly series: readonly LapSeries[];
+  readonly yDomain: readonly [number, number];
+  /** Positions: P1 at the top. */
+  readonly invert?: boolean;
+  readonly yTicks: readonly number[];
+  readonly yTickLabel: (value: number) => string;
+  readonly mode: 'line' | 'dots';
+  readonly height?: number;
+  readonly endLabels?: boolean;
+  readonly familyLabel: (family: TyreFamily) => string;
+  readonly neutralLabel: (kind: NeutralPeriod['kind']) => string;
+  readonly highlightLap?: number | null;
+  readonly ariaLabel: string;
+}
+
+/** One chart for every "value per lap" view: positions, gap to leader, lap times. Renders on the server or in an island. */
+export function LapChart(props: LapChartProps) {
+  const { totalLaps, series, yDomain, invert = false, mode, height = 360, endLabels = mode === 'line', highlightLap = null } = props;
+  const box = makeFrame(height, { right: endLabels ? 56 : 16 });
+  const x = lapScale(totalLaps, box);
+  const y = scaleLinear().domain(invert ? [yDomain[1], yDomain[0]] : [yDomain[0], yDomain[1]]).range([box.height - box.bottom, box.top]);
+  const clampY = (value: number): number => y(Math.min(Math.max(value, Math.min(...yDomain)), Math.max(...yDomain)));
+  return (
+    <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart" role="img" aria-label={props.ariaLabel}>
+      <LapBands x={x} top={box.top} bottom={box.height - box.bottom} phases={props.phases} neutral={props.neutral} familyLabel={props.familyLabel} neutralLabel={props.neutralLabel} />
+      {props.yTicks.map((tick) => (
+        <g key={`y-${tick}`}>
+          <line className="grid" x1={box.left} x2={box.width - box.right} y1={round(y(tick))} y2={round(y(tick))} />
+          <text x={box.left - 6} y={round(y(tick)) + 4} textAnchor="end">{props.yTickLabel(tick)}</text>
+        </g>
+      ))}
+      {lapTicks(totalLaps).map((lap) => (
+        <text key={`x-${lap}`} x={round(x(lap))} y={box.height - 8} textAnchor="middle">{lap}</text>
+      ))}
+      {highlightLap !== null && <line x1={x(highlightLap)} x2={x(highlightLap)} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-chalk)" strokeOpacity={0.35} />}
+      {series.map((s) =>
+        mode === 'line' ? (
+          <g key={s.id}>
+            {segments(s.values, (index) => x(index + 1), clampY).map((points, index) => (
+              <polyline key={index} points={points} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed === true ? '5 4' : undefined} strokeLinejoin="round" />
+            ))}
+            {endLabels && <EndLabel series={s} x={x} y={clampY} />}
+          </g>
+        ) : (
+          <g key={s.id}>
+            {s.values.map((value, index) =>
+              value === null ? null : (
+                <circle key={index} cx={round(x(index + 1))} cy={round(clampY(value))} r={2.6} fill={s.pointColors?.[index] ?? s.color} stroke={s.color} strokeWidth={s.pointColors === undefined ? 0 : 0.8} />
+              ),
+            )}
+          </g>
+        ),
+      )}
+    </svg>
+  );
+}
+
+function EndLabel({ series, x, y }: { readonly series: LapSeries; readonly x: (lap: number) => number; readonly y: (value: number) => number }) {
+  let last = series.values.length - 1;
+  while (last >= 0 && series.values[last] === null) last--;
+  const value = series.values[last];
+  if (value === undefined || value === null) return null;
+  return (
+    <text x={round(x(last + 1)) + 5} y={round(y(value)) + 4} fill={series.color} style={{ fill: series.color }} fontWeight={650}>
+      {series.label}
+    </text>
+  );
+}

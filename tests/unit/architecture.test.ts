@@ -47,7 +47,7 @@ function violation(file: string, specifier: string): string | null {
     web: ['core', 'application', 'web', 'external'],
   };
   // Test files may use node: built-ins and vitest in any layer.
-  const isTest = /\.test\.ts$/.test(file);
+  const isTest = file.endsWith('.test.ts');
   if (isTest && (target === 'node' || specifier === 'vitest')) return null;
   return allowed[from].includes(target) ? null : `${relative(srcRoot, file)} (${from}) imports ${specifier} (${target})`;
 }
