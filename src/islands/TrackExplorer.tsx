@@ -30,6 +30,9 @@ class WebGlBoundary extends Component<{ readonly fallback: ReactNode; readonly c
 }
 
 const SPEEDS = [1, 3, 8] as const;
+const ZOOM_STEP = 1.25;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 1.95;
 
 export default function TrackExplorer({ locale, profile, corners, initialCursor }: Props) {
   const { t, f } = i18n(locale);
@@ -39,6 +42,7 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(3);
   const [resetKey, setResetKey] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const gl = useWebGl();
   const distance = useRef(profile.distanceM[initialCursor] ?? 0);
 
@@ -89,12 +93,18 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
           {gl === 'yes' && (
             <WebGlBoundary fallback={fallback}>
               <Suspense fallback={<div className="skeleton m-4 h-[calc(100%-2rem)]" role="status" aria-label={t.common.loading} />}>
-                <Relief3D profile={profile} cursor={cursor} exaggeration={exaggeration} resetKey={resetKey} />
+                <Relief3D profile={profile} cursor={cursor} exaggeration={exaggeration} resetKey={resetKey} zoom={zoom} />
               </Suspense>
             </WebGlBoundary>
           )}
           {gl === 'no' && fallback}
         </div>
+        {gl === 'yes' && (
+          <div className="absolute right-3 top-3 flex flex-col gap-1" role="group" aria-label={copy.zoom}>
+            <button type="button" className="btn !min-h-8 !w-8 !p-0 text-base" aria-label={copy.zoomIn} title={copy.zoomIn} disabled={zoom <= ZOOM_MIN} onClick={() => setZoom(Math.max(ZOOM_MIN, zoom / ZOOM_STEP))}>+</button>
+            <button type="button" className="btn !min-h-8 !w-8 !p-0 text-base" aria-label={copy.zoomOut} title={copy.zoomOut} disabled={zoom >= ZOOM_MAX} onClick={() => setZoom(Math.min(ZOOM_MAX, zoom * ZOOM_STEP))}>−</button>
+          </div>
+        )}
         <output className="pointer-events-none absolute left-3 top-3 rounded-md bg-asphalt/85 px-2 py-1 text-xs" aria-live="off">{hud}</output>
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-4">
@@ -112,7 +122,7 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
           <span>{copy.exaggeration} <output>{exaggeration}×</output></span>
           <input type="range" min={1} max={8} step={1} value={exaggeration} aria-label={copy.exaggeration} aria-valuetext={`${exaggeration}×`} onChange={(event) => setExaggeration(Number(event.target.value))} />
         </label>
-        <button type="button" className="btn" onClick={() => setResetKey(resetKey + 1)} disabled={gl !== 'yes'}>
+        <button type="button" className="btn" onClick={() => { setResetKey(resetKey + 1); setZoom(1); }} disabled={gl !== 'yes'}>
           <svg key={resetKey} className={resetKey > 0 ? 'icon anim-spin-in' : 'icon'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
           {copy.reset}
         </button>

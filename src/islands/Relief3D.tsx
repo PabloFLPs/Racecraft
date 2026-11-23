@@ -10,6 +10,8 @@ interface Props {
   readonly cursor: number;
   readonly exaggeration: number;
   readonly resetKey: number;
+  /** Camera distance factor: < 1 closer, > 1 farther. */
+  readonly zoom: number;
 }
 
 /** World units: the longest side of the track spans 10 units. */
@@ -84,47 +86,84 @@ function curtainGeometry({ positions }: Layout): BufferGeometry {
   return geometry;
 }
 
-const RESET_MS = 520;
+const FLIGHT_MS = 520;
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
+const START_DIRECTION = new Vector3(...CAMERA_START).normalize();
+const START_DISTANCE = new Vector3(...CAMERA_START).length();
 
-/** "Recenter": glide the camera and the orbit target back to the starting view (instant under reduced motion). */
-function CameraReset({ resetKey, controls }: { readonly resetKey: number; readonly controls: { readonly current: ComponentRef<typeof OrbitControls> | null } }) {
+type Controls = ComponentRef<typeof OrbitControls>;
+
+/**
+ * Camera moves the user asks for, animated (instant under reduced motion):
+ * - Recenter (resetKey): back to the starting direction, target on the track's centre.
+ * - Zoom (zoom): same direction, closer or farther.
+ * The distance also adapts to the canvas shape, so a portrait phone sees the whole track.
+ */
+function CameraRig({ resetKey, zoom, controls }: { readonly resetKey: number; readonly zoom: number; readonly controls: { readonly current: Controls | null } }) {
   const camera = useThree((state) => state.camera);
-  const flight = useRef<{ from: Vector3; target: Vector3; started: number } | null>(null);
-  useEffect(() => {
-    if (resetKey === 0) return; // the mount itself: nothing to undo
+  const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
+  const distance = START_DISTANCE * Math.max(1, 1.6 / aspect) * zoom;
+  const flight = useRef<{ from: Vector3; to: Vector3; fromTarget: Vector3; toTarget: Vector3; started: number } | null>(null);
+  const placed = useRef(false);
+  const recentred = useRef(false);
+
+  const fly = (to: Vector3, toTarget: Vector3): void => {
     const orbit = controls.current;
     if (orbit === null) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      orbit.reset();
+    if (!placed.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      camera.position.copy(to);
+      orbit.target.copy(toTarget);
+      orbit.update();
+      placed.current = true;
       return;
     }
-    flight.current = { from: camera.position.clone(), target: orbit.target.clone(), started: performance.now() };
-  }, [resetKey, camera, controls]);
+    flight.current = { from: camera.position.clone(), to, fromTarget: orbit.target.clone(), toTarget, started: performance.now() };
+  };
+
+  // Recenter (and the first placement, which fits the canvas).
+  useEffect(() => {
+    recentred.current = placed.current; // Recenter also resets zoom: the zoom effect must not override this flight
+    fly(START_DIRECTION.clone().multiplyScalar(distance), new Vector3(0, 0, 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- distance changes are handled by the zoom effect below
+  }, [resetKey]);
+
+  // Zoom or canvas resize: keep the current viewing direction, change the distance.
+  useEffect(() => {
+    const orbit = controls.current;
+    if (orbit === null || !placed.current) return;
+    if (recentred.current) {
+      recentred.current = false;
+      return;
+    }
+    const direction = camera.position.clone().sub(orbit.target).normalize();
+    fly(orbit.target.clone().add(direction.multiplyScalar(distance)), orbit.target.clone());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fly reads refs only
+  }, [distance]);
+
   useFrame(() => {
     const orbit = controls.current;
     const current = flight.current;
     if (orbit === null || current === null) return;
-    const t = Math.min(1, (performance.now() - current.started) / RESET_MS);
+    const t = Math.min(1, (performance.now() - current.started) / FLIGHT_MS);
     const k = easeOut(t);
-    camera.position.lerpVectors(current.from, new Vector3(...CAMERA_START), k);
-    orbit.target.lerpVectors(current.target, new Vector3(0, 0, 0), k);
+    camera.position.lerpVectors(current.from, current.to, k);
+    orbit.target.lerpVectors(current.fromTarget, current.toTarget, k);
     orbit.update();
     if (t === 1) flight.current = null;
   });
   return null;
 }
 
-export default function Relief3D({ profile, cursor, exaggeration, resetKey }: Props) {
+export default function Relief3D({ profile, cursor, exaggeration, resetKey, zoom }: Props) {
   const shape = useMemo(() => layout(profile, exaggeration), [profile, exaggeration]);
   const ribbon = useMemo(() => ribbonGeometry(shape), [shape]);
   const curtain = useMemo(() => curtainGeometry(shape), [shape]);
-  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const controls = useRef<Controls>(null);
   const car = shape.positions[cursor] ?? shape.positions[0] ?? [0, 0, 0];
   const start = shape.positions[0] ?? [0, 0, 0];
   return (
     // Transparent canvas: the chart frame behind it carries the theme's surface colour.
-    <Canvas camera={{ position: CAMERA_START, fov: 42 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}>
+    <Canvas camera={{ position: CAMERA_START, fov: 42 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
       <ambientLight intensity={0.75} />
       <directionalLight position={[4, 10, 6]} intensity={1.4} />
       <gridHelper args={[SPAN * 1.3, 26, '#7d8692', '#7d8692']} material-transparent material-opacity={0.28} />
@@ -142,8 +181,8 @@ export default function Relief3D({ profile, cursor, exaggeration, resetKey }: Pr
         <sphereGeometry args={[0.11, 20, 20]} />
         <meshStandardMaterial color="#e5483f" emissive="#e5483f" emissiveIntensity={0.4} />
       </mesh>
-      <CameraReset resetKey={resetKey} controls={controls} />
-      {/* Wheel zoom off: over a full-width canvas it trapped page scrolling. Drag still rotates. */}
+      <CameraRig resetKey={resetKey} zoom={zoom} controls={controls} />
+      {/* Wheel zoom off: over a full-width canvas it trapped page scrolling. Zoom has its own buttons. */}
       <OrbitControls ref={controls} enableDamping enablePan={false} enableZoom={false} minDistance={4} maxDistance={22} maxPolarAngle={Math.PI / 2.05} target={[0, 0, 0]} />
     </Canvas>
   );
