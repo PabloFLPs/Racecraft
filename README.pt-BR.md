@@ -21,3 +21,7 @@ npm run dev    # http://localhost:4321
 
 Comandos, estrutura e documentação: ver o [README em inglês](README.md) (fonte única, para não
 duplicar). Arquitetura em português: [docs/architecture.pt-BR.md](docs/architecture.pt-BR.md).
+
+## Contato
+
+Bugs, ideias ou pedidos de remoção: [Pablo FELPs no GitHub](https://github.com/PabloFLPs).

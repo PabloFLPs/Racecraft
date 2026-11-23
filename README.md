@@ -59,3 +59,7 @@ docs/              architecture, data pipeline, methods, design, ADRs
 - [CHANGELOG.md](CHANGELOG.md): generated from commits.
 
 Data: [TracingInsights](https://github.com/TracingInsights) (Apache-2.0), via FastF1. Unofficial project.
+
+## Contact
+
+Bugs, ideas or takedown requests: [Pablo FELPs on GitHub](https://github.com/PabloFLPs).

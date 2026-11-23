@@ -19,6 +19,8 @@ const { locale, title, description, dataAsOfIso } = Astro.props;
 const { t, f } = i18n(locale);
 const other: Locale = locale === 'pt-br' ? 'en' : 'pt-br';
 const pathname = Astro.url.pathname;
+/** Owner contact for bugs and takedown requests (ROADMAP 7.2). Swap for the repository's issues page once it exists. */
+const AUTHOR_URL = 'https://github.com/PabloFLPs';
 const nav = [
   { href: localePath(locale, '/debrief/'), label: t.site.nav.debrief },
   { href: localePath(locale, '/lab/'), label: t.site.nav.lab },
@@ -91,6 +93,10 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
             <span class="heading">{t.site.name}</span>
           </a>
           <p class="mt-2 max-w-sm text-fog">{t.site.description}</p>
+          <p class="mt-3 text-fog">
+            {t.site.footerMeta.madeBy} <a href={AUTHOR_URL} rel="noopener noreferrer" class="text-chalk">Pablo FELPs</a>.
+            <span class="block text-xs">{t.site.footerMeta.contact}</span>
+          </p>
           <p class="mt-3 text-xs text-fog">{t.site.footerMeta.version(version)}</p>
         </div>
         <nav aria-label={t.site.footerMeta.explore}>

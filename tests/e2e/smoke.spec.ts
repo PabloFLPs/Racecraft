@@ -54,6 +54,7 @@ test('the footer credits the data source and links both sections', async ({ page
   const footer = page.locator('footer');
   await expect(footer.getByRole('link', { name: 'TracingInsights' })).toBeVisible();
   await expect(footer.getByRole('link', { name: 'Elevation lab' })).toBeVisible();
+  await expect(footer.getByRole('link', { name: 'Pablo FELPs' })).toHaveAttribute('href', 'https://github.com/PabloFLPs');
 });
 
 test('race page: section nav marks where you are', async ({ page }) => {

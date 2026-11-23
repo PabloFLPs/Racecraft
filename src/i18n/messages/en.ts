@@ -9,7 +9,7 @@ export const en: Messages = {
     theme: { toggle: 'Toggle theme', toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
     nav: { home: 'Home', debrief: 'Debrief', lab: 'Elevation lab', skip: 'Skip to content', language: 'Language', switchTo: 'Português' },
     disclaimer: 'A personal, unofficial project with no ties to Formula 1, the FIA or the teams. The numbers are analysis, not official results.',
-    footerMeta: { explore: 'Explore', data: 'Data', sourceLead: 'Public timing and telemetry from every session, published by', via: 'processed with', version: (v: string) => `Version ${v}` },
+    footerMeta: { explore: 'Explore', data: 'Data', sourceLead: 'Public timing and telemetry from every session, published by', via: 'processed with', version: (v: string) => `Version ${v}`, madeBy: 'Made by', contact: 'Bugs, ideas or takedown requests: reach me on GitHub.' },
     dataAsOf: (date: string) => `Data generated on ${date}.`,
   },
   home: {

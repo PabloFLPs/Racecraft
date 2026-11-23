@@ -12,7 +12,7 @@ export const ptBr = {
     theme: { toggle: 'Alternar tema', toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
     nav: { home: 'Início', debrief: 'Debrief', lab: 'Lab de relevo', skip: 'Pular para o conteúdo', language: 'Idioma', switchTo: 'English' },
     disclaimer: 'Projeto pessoal e não oficial, sem vínculo com a Fórmula 1, a FIA ou as equipes. Os números são análises, não resultados oficiais.',
-    footerMeta: { explore: 'Explorar', data: 'Dados', sourceLead: 'Cronometragem e telemetria públicas de cada sessão, publicadas pelo', via: 'processadas com', version: (v: string) => `Versão ${v}` },
+    footerMeta: { explore: 'Explorar', data: 'Dados', sourceLead: 'Cronometragem e telemetria públicas de cada sessão, publicadas pelo', via: 'processadas com', version: (v: string) => `Versão ${v}`, madeBy: 'Feito por', contact: 'Bugs, ideias ou pedidos de remoção: fale comigo pelo GitHub.' },
     dataAsOf: (date: string) => `Dados gerados em ${date}.`,
   },
   home: {
