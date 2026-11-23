@@ -67,7 +67,7 @@ const gapSeries = debrief.gapsToLeader;
   </Section>
 
   <Section id="classification" title={t.debrief.classification.title} lede={t.debrief.classification.lede}>
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0">
       <table class="data-table">
         <thead><tr><th class="num">{t.debrief.classification.position}</th><th>{t.debrief.classification.driver}</th><th class="num">{t.debrief.classification.gap}</th><th class="num" title={t.debrief.classification.gainedHint}><abbr title={t.debrief.classification.gainedHint}>{t.debrief.classification.gained}</abbr></th><th class="num">{t.debrief.classification.stops}</th></tr></thead>
         <tbody>
@@ -88,7 +88,7 @@ const gapSeries = debrief.gapsToLeader;
   {view.dryPhase && paceRows.length > 1 && (
     <Section id="pace" title={t.debrief.pace.title} lede={t.debrief.pace.lede(view.dryPhase.fromLap, view.dryPhase.toLap)}>
       <ExportActions slot="actions" client:idle locale={locale} targetId="pace" fileName={`${fileBase}-pace`} storyTitle={view.title} storySubtitle={t.debrief.pace.title} lines={debrief.dryPace.slice(0, 3).map((row, i) => (i === 0 ? `${name(row.driver)}: ${f.lapTime(row.medianLapSec)}` : `${name(row.driver)}: +${f.num(row.deltaToBestSec, 3)} s ${t.debrief.pace.perLap}`))} />
-      <div class="chart-frame overflow-x-auto"><div class="min-w-[640px]">
+      <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
         <DivergingBars rows={paceRows} positiveIsGood={false} tickLabel={(v) => (v === 0 ? '0' : `+${f.num(v, 1)} s`)} minExtent={0.5} ariaLabel={t.debrief.pace.title} />
       </div></div>
     </Section>
@@ -101,7 +101,7 @@ const gapSeries = debrief.gapsToLeader;
 
   <Section id="strategy" title={t.debrief.strategy.title} lede={t.debrief.strategy.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="strategy" fileName={`${fileBase}-strategy`} storyTitle={view.title} storySubtitle={t.debrief.strategy.title} lines={[...view.battles.filter((b) => b.decisive).map((b) => `${b.head}: ${f.signed(b.battle.firstStopperGainSec)} s`), view.stopsNote]} />
-    <div class="chart-frame overflow-x-auto"><div class="min-w-[640px]">
+    <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
       <StintChart totalLaps={view.totalLaps} rows={debrief.classification.map((row) => ({ driver: row.driver, label: row.driver, stints: debrief.stints[row.driver] ?? [] }))} stops={debrief.pitStops} compoundShort={t.tyres.compoundShort} usedTyreLabel={t.debrief.strategy.usedTyre} ariaLabel={t.debrief.strategy.title} />
     </div></div>
     <p class="note mt-2">{view.stopsNote}</p>
@@ -130,7 +130,7 @@ const gapSeries = debrief.gapsToLeader;
       {s.window.neutralised && <p class="callout mb-3">{t.debrief.switchWindow.neutralised(t.neutral[s.window.neutralised])}</p>}
       {!s.window.hasData ? <p class="note">{t.debrief.switchWindow.noData}</p> : (
         <>
-          <div class="chart-frame overflow-x-auto"><div class="min-w-[640px]">
+          <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
             <DivergingBars
               rows={s.window.entries.filter((e) => e.netGainVsFieldSec !== null).map((e) => ({
                 id: e.driver, label: e.driver, sublabel: t.units.lap(e.switchOutLap - 1), value: e.netGainVsFieldSec ?? 0, valueLabel: `${f.signed(e.netGainVsFieldSec ?? 0)} s`,

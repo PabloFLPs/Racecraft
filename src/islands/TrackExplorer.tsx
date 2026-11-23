@@ -108,7 +108,7 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
         </label>
         <button type="button" className="btn" onClick={() => setResetKey(resetKey + 1)}>{copy.reset}</button>
       </div>
-      <div className="chart-frame mt-6 overflow-x-auto">
+      <div className="chart-frame mt-6 overflow-x-auto" tabIndex={0}>
         <div className="min-w-[640px]">
           <ElevationProfile profile={profile} cursor={cursor} onCursor={scrub} corners={corners}
             labels={{ elevation: t.lab.profile.elevation, speed: t.lab.profile.speed, braking: t.lab.profile.braking, aria: t.lab.profile.title }} />

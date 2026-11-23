@@ -123,7 +123,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
         <CarPicker value={car} onChange={(next) => { setCar(next); reset(); }} labels={t.cars} group={copy.car} />
       </div>
       <p className="mt-2 text-sm text-fog">{copy.scenario(scenario.entryKmh, scenario.targetKmh)}</p>
-      <div className="chart-frame mt-3 overflow-x-auto">
+      <div className="chart-frame mt-3 overflow-x-auto" tabIndex={0}>
         <svg viewBox={`0 0 ${width} ${height}`} className="chart min-w-[560px]" aria-hidden="true">
           <polygon points={`${x(APPROACH_M)},${height - bottom} ${line} ${x(0)},${height - bottom}`} fill="color-mix(in srgb, var(--color-wet) 18%, transparent)" />
           <polyline points={line} fill="none" stroke="var(--color-wet)" strokeWidth={3} />

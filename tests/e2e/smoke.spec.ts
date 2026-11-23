@@ -1,0 +1,62 @@
+// Smoke + accessibility over the built site. Needs `npm run data` and `npm run build` first.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const RACE = '/debrief/2026/sao-paulo/';
+const TRACK = '/lab/2026/belgian/';
+
+test.describe('pages render in both locales', () => {
+  for (const [path, heading] of [['/', 'Racecraft'], ['/en/', 'Racecraft'], ['/debrief/', 'Debriefs da temporada'], ['/en/lab/', 'Elevation lab']] as const) {
+    test(`${path} shows "${heading}"`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    });
+  }
+
+  test('the language switch keeps the page', async ({ page }) => {
+    await page.goto(RACE);
+    await page.getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(new RegExp(`/en${RACE}$`));
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+});
+
+test('race page: summary, charts and a telemetry duel for any pair', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  await expect(page.locator('#summary li').first()).toContainText('won by');
+  await page.locator('#duel').scrollIntoViewIfNeeded();
+  await expect(page.locator('#duel svg.chart')).toBeVisible();
+  await page.getByLabel('Driver B').selectOption('HAM');
+  await expect(page.locator('#duel-title')).toContainText('Hamilton');
+  await expect(page.locator('#duel [data-export-lede]')).toContainText('HAM');
+});
+
+test('race index filters to wet races', async ({ page }) => {
+  await page.goto('/en/debrief/');
+  const all = await page.locator('#race-list > li:visible').count();
+  await page.getByRole('button', { name: 'With rain' }).click();
+  const wet = await page.locator('#race-list > li:visible').count();
+  expect(wet).toBeGreaterThan(0);
+  expect(wet).toBeLessThan(all);
+});
+
+test('lab: a zone goes to the challenge and an attempt is judged and saved', async ({ page }) => {
+  await page.goto(`/en${TRACK}`);
+  await page.locator('[data-challenge]').first().click();
+  await page.locator('#challenge input[type=range]').fill('300');
+  await page.getByRole('button', { name: 'Brake', exact: true }).click();
+  await expect(page.locator('#challenge').getByText('Safe, but early')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('#challenge').getByText('Your best results')).toBeVisible();
+});
+
+test.describe('accessibility (axe, serious and critical)', () => {
+  for (const path of ['/', '/debrief/', `/en${RACE}`, '/lab/', TRACK]) {
+    test(path, async ({ page }) => {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+      const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(blocking.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+    });
+  }
+});

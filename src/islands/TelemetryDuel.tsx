@@ -131,7 +131,7 @@ function DuelChart({ data, a, b, corners, t, f }: {
   return (
     <>
       <p className="measure mb-3 text-sm" aria-live="polite" data-export-lede>{summary}</p>
-      <div className="chart-frame overflow-x-auto">
+      <div className="chart-frame overflow-x-auto" tabIndex={0}>
         <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart min-w-[640px]" role="img" aria-label={summary}>
           {ySpeed.ticks(5).map((v) => (
             <g key={`s-${v}`}><line className="grid" x1={box.left} x2={box.width - box.right} y1={round(ySpeed(v))} y2={round(ySpeed(v))} /><text x={box.left - 6} y={round(ySpeed(v)) + 4} textAnchor="end">{v}</text></g>

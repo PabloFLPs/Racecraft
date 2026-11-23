@@ -93,7 +93,7 @@ export default function LapExplorer(props: Props) {
   return (
     <div>
       <DriverPicker drivers={props.drivers} selected={selected} onChange={setSelected} labels={{ group: t.debrief.picker.label, top: t.debrief.picker.top(5), all: t.debrief.picker.all, none: t.debrief.picker.none }} />
-      <div className="chart-frame relative overflow-x-auto">
+      <div className="chart-frame relative overflow-x-auto" tabIndex={0}>
         <div ref={svgHost} className="min-w-[640px] touch-pan-y" onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={() => setHoverLap(null)}>
           <LapChart
             totalLaps={props.totalLaps} phases={props.phases} neutral={props.neutral} series={series}

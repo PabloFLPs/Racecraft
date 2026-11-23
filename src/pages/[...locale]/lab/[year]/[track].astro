@@ -81,7 +81,7 @@ const stats = [
             <div class="mt-6">
               <h3 class="heading text-lg">{t.lab.vertical.extremes}</h3>
               <p class="note">{t.lab.vertical.extremesHint}</p>
-              <div class="table-scroll"><table class="data-table mt-2"><tbody>
+              <div class="table-scroll" tabindex="0"><table class="data-table mt-2"><tbody>
                 {extremes.map((e) => (
                   <tr>
                     <td>{e.kind === 'crest' ? t.lab.vertical.crest : t.lab.vertical.sag}</td>
@@ -101,7 +101,7 @@ const stats = [
 
   <Section id="zones" title={t.lab.zones.title} lede={t.lab.zones.lede}>
     <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(3)}</p>
-    <div class="table-scroll">
+    <div class="table-scroll" tabindex="0">
       <table class="data-table">
         <thead><tr><th>{t.lab.zones.columns.corner}</th><th class="num">{t.lab.zones.columns.speeds}</th><th class="num">{t.lab.zones.columns.gradient}</th><th class="num">{t.lab.zones.columns.load}</th><th>{t.lab.zones.columns.meaning}</th><th></th></tr></thead>
         <tbody>
