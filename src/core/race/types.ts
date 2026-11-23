@@ -1,0 +1,256 @@
+// Domain types for a post-race debrief. Pure data — no I/O here.
+
+export type Compound = 'SOFT' | 'MEDIUM' | 'HARD' | 'INTERMEDIATE' | 'WET' | 'UNKNOWN';
+export type TyreFamily = 'slick' | 'inter' | 'wet' | 'unknown';
+
+export interface Driver {
+  readonly code: string;
+  readonly number: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly team: string;
+  readonly teamColor: string; // hex without '#'
+}
+
+export interface Lap {
+  readonly driver: string;
+  readonly lap: number;
+  readonly timeSec: number | null;
+  readonly compound: Compound;
+  readonly stint: number;
+  readonly tyreLife: number | null;
+  readonly position: number | null;
+  readonly trackStatus: string; // e.g. "1", "216"
+  readonly sessionTimeEndSec: number | null;
+  readonly pitInSec: number | null;
+  readonly pitOutSec: number | null;
+  readonly topSpeedKmh: number | null;
+  readonly rainfall: boolean | null;
+  readonly deleted: boolean;
+}
+
+export interface TelemetrySample {
+  readonly distanceM: number;
+  readonly timeSec: number;
+  readonly speedKmh: number;
+  readonly throttlePct: number;
+  readonly brake: boolean;
+  readonly gear: number;
+}
+
+export interface Corner {
+  readonly number: number;
+  readonly distanceM: number;
+}
+
+export interface RaceControlMessage {
+  readonly lap: number | null;
+  readonly message: string;
+}
+
+export interface RaceSession {
+  readonly year: number;
+  readonly eventName: string;
+  readonly circuitName: string;
+  readonly dateIso: string;
+  readonly totalLaps: number | null;
+  readonly pitLossSec: number | null;
+  readonly pitLossUnderScSec: number | null;
+  readonly pitLossUnderVscSec: number | null;
+  readonly drivers: readonly Driver[];
+  readonly laps: readonly Lap[];
+  readonly corners: readonly Corner[];
+  readonly raceControl: readonly RaceControlMessage[];
+}
+
+// ---------- Analysis output (what the web page consumes) ----------
+
+export interface ClassificationRow {
+  readonly driver: string;
+  readonly finalPosition: number;
+  readonly lapsCompleted: number;
+  readonly finishSessionTimeSec: number | null;
+  readonly status: string; // "Finished" | "+1 Lap" | "DNF"
+  readonly positionAfterLap1: number | null;
+  readonly positionsGained: number | null;
+  readonly gapToWinnerSec: number | null; // only for lead-lap finishers
+  readonly pitStops: number;
+}
+
+export interface Phase {
+  readonly fromLap: number;
+  readonly toLap: number;
+  readonly family: TyreFamily;
+}
+
+export interface SwitchEntry {
+  readonly driver: string;
+  readonly switchOutLap: number; // first lap on the new tyre family
+  readonly positionBefore: number | null;
+  readonly positionAfter: number | null;
+  readonly gapChangeSec: number | null; // change in gap to the eventual winner across the window (+ = lost time)
+  readonly expectedGapChangeSec: number | null; // what the pre-window pace trend predicted
+  readonly netGainVsFieldSec: number | null; // + = gained vs the field, after removing the pace trend
+  readonly pitLaneSec: number | null; // pit entry to pit exit
+  readonly pitLaneDeltaSec: number | null; // vs field median (+ = slower)
+  readonly outLapDeltaSec: number | null; // out-lap time vs field median (+ = slower)
+}
+
+export interface SwitchLapGroup {
+  readonly switchOutLap: number;
+  readonly drivers: readonly string[];
+  readonly meanNetGainSec: number;
+}
+
+/**
+ * A change of conditions (e.g. inters -> slicks). The window spans from the lap before the first
+ * switch to the lap after the last switch, so every driver's stop is inside it.
+ */
+export interface SwitchWindow {
+  readonly fromFamily: TyreFamily;
+  readonly toFamily: TyreFamily;
+  readonly windowStartLap: number;
+  readonly windowEndLap: number;
+  readonly entries: readonly SwitchEntry[];
+  readonly bySwitchLap: readonly SwitchLapGroup[];
+  /** SC/VSC/red flag inside the window or its trend laps: bunching makes the comparison unreliable. */
+  readonly neutralised: Neutralisation | null;
+  /** False when no driver has enough laps before the window to compute a pace trend (e.g. a switch on lap 1). */
+  readonly hasData: boolean;
+}
+
+export interface PaceRankingRow {
+  readonly driver: string;
+  readonly medianLapSec: number;
+  readonly cleanLaps: number;
+  readonly deltaToBestSec: number;
+}
+
+/** Why a driver is missing from the telemetry duel. A code, not prose: each locale words it (src/i18n). */
+export type TelemetryGapReason =
+  | { readonly code: 'no-timed-lap' }
+  | { readonly code: 'source-unavailable'; readonly detail: string }
+  | { readonly code: 'distance-mismatch'; readonly lengthM: number; readonly medianLengthM: number }
+  | { readonly code: 'slower-than-107'; readonly lapTimeSec: number }
+  | { readonly code: 'warped-profile'; readonly deviationPct: number };
+
+export interface TelemetryGap {
+  readonly driver: string;
+  readonly reason: TelemetryGapReason;
+}
+
+/** One driver's fastest race lap, resampled onto the shared distance grid of a TelemetrySet. */
+export interface DriverLapTrace {
+  readonly lap: number;
+  readonly lapTimeSec: number;
+  readonly compound: Compound;
+  readonly speedKmh: readonly number[]; // integer km/h per grid point
+  readonly brake: string; // "0"/"1" per grid point (compact: ~400 points × 22 drivers per page)
+  readonly timeSec: readonly number[]; // elapsed lap time at each grid point, millisecond precision
+}
+
+/**
+ * Fastest race lap of every driver on one distance grid, so the page can compare any two drivers:
+ * delta(d) = timeB(d) − timeA(d). Drivers whose telemetry could not be loaded are listed with the reason.
+ */
+export interface TelemetrySet {
+  readonly stepM: number;
+  readonly distanceM: readonly number[];
+  readonly defaultPair: readonly [string, string] | null; // P1 × P2 when both are available
+  readonly drivers: Readonly<Record<string, DriverLapTrace>>;
+  readonly missing: readonly TelemetryGap[];
+  /** True when the race's public telemetry is too inconsistent to compare anyone (drivers is empty). */
+  readonly unreliable: boolean;
+}
+
+// ---------- strategy (works for dry races too) ----------
+
+export interface Stint {
+  readonly stint: number;
+  readonly compound: Compound;
+  readonly fromLap: number;
+  readonly toLap: number;
+  readonly startTyreLife: number | null; // laps already on the set when fitted (0 = new)
+}
+
+export type Neutralisation = 'SC' | 'VSC' | 'RED';
+
+export interface PitStop {
+  readonly driver: string;
+  readonly inLap: number;
+  readonly fromCompound: Compound;
+  readonly toCompound: Compound;
+  readonly pitLaneSec: number | null;
+  readonly deltaToMedianSec: number | null; // vs the reference median (green-flag stops if ≥ 3, else all stops); + = slower
+  readonly underNeutralisation: Neutralisation | null;
+  /** Pit-lane time far from the reference (< 0.7× or > 2×): garage repair or a timing glitch, not a normal stop. */
+  readonly anomaly: 'long' | 'short' | null;
+}
+
+export type BattleOutcome = 'undercut' | 'undercut-failed' | 'overcut' | 'covered' | 'same-lap';
+
+/** Two cars within a few seconds where one pits first and the other within the next laps. */
+export interface PitBattle {
+  readonly firstStopper: string;
+  readonly secondStopper: string;
+  readonly firstInLap: number;
+  readonly secondInLap: number;
+  readonly firstWasAhead: boolean;
+  readonly gapBeforeSec: number; // first stopper relative to rival, + = first stopper behind
+  readonly gapAfterSec: number;
+  readonly firstStopperGainSec: number; // gapBefore - gapAfter
+  readonly outcome: BattleOutcome;
+  readonly comparedAtLap: number;
+}
+
+export type PenaltyReason =
+  | 'leaving-track-advantage' | 'track-limits' | 'unsafe-rejoin' | 'causing-collision' | 'false-start'
+  | 'pit-speeding' | 'unsafe-release' | 'forcing-off' | 'pit-lane' | 'yellow-flag' | 'safety-car' | 'other';
+
+/** Race penalties grouped by driver, length and reason ("STR +5s ×3, track limits"). */
+export interface PenaltyGroup {
+  readonly driver: string;
+  readonly seconds: number;
+  readonly kind: 'time' | 'stop-go';
+  readonly reason: PenaltyReason;
+  /** Upstream wording, kept for 'other' so nothing is lost in translation. */
+  readonly rawReason: string;
+  readonly count: number;
+}
+
+/** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
+export const DEBRIEF_SCHEMA_VERSION = 1;
+
+export interface Debrief {
+  readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
+  readonly meta: {
+    readonly year: number;
+    readonly eventName: string;
+    readonly circuitName: string;
+    readonly dateIso: string;
+    readonly totalLaps: number | null;
+    readonly pitLossSec: number | null;
+    readonly pitLossUnderScSec: number | null;
+    readonly pitLossUnderVscSec: number | null;
+    readonly generatedAtIso: string;
+    readonly source: string;
+  };
+  readonly drivers: readonly Driver[];
+  readonly classification: readonly ClassificationRow[];
+  readonly positionsByLap: Readonly<Record<string, readonly (number | null)[]>>;
+  readonly lapTimes: Readonly<Record<string, readonly { lap: number; timeSec: number | null; compound: Compound }[]>>;
+  readonly gapsToLeader: Readonly<Record<string, readonly (number | null)[]>>;
+  readonly phases: readonly Phase[];
+  readonly rainByLap: readonly (boolean | null)[];
+  readonly switchWindows: readonly SwitchWindow[];
+  readonly stints: Readonly<Record<string, readonly Stint[]>>;
+  readonly pitStops: readonly PitStop[];
+  readonly pitBattles: readonly PitBattle[];
+  readonly neutralisedLaps: readonly { readonly lap: number; readonly kind: Neutralisation }[];
+  readonly dryPace: readonly PaceRankingRow[];
+  readonly fastestLap: { readonly driver: string; readonly lap: number; readonly timeSec: number; readonly compound: Compound } | null;
+  readonly topSpeed: { readonly driver: string; readonly speedKmh: number } | null;
+  readonly penalties: readonly PenaltyGroup[];
+  readonly telemetry: TelemetrySet | null;
+  readonly corners: readonly Corner[];
+}

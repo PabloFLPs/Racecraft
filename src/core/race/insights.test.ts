@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { insightsOf, neutralPeriods } from './insights.ts';
+import { DEBRIEF_SCHEMA_VERSION, type ClassificationRow, type Debrief, type PitStop } from './types.ts';
+
+const row = (driver: string, finalPosition: number, extra: Partial<ClassificationRow> = {}): ClassificationRow => ({
+  driver, finalPosition, lapsCompleted: 50, finishSessionTimeSec: null, status: 'Finished', positionAfterLap1: finalPosition,
+  positionsGained: 0, gapToWinnerSec: finalPosition === 1 ? null : finalPosition * 2, pitStops: 1, ...extra,
+});
+const stop = (driver: string, inLap: number, extra: Partial<PitStop> = {}): PitStop => ({
+  driver, inLap, fromCompound: 'MEDIUM', toCompound: 'HARD', pitLaneSec: 22, deltaToMedianSec: 0, underNeutralisation: null, anomaly: null, ...extra,
+});
+const debrief = (overrides: Partial<Debrief> = {}): Debrief => ({
+  schemaVersion: DEBRIEF_SCHEMA_VERSION,
+  meta: { year: 2026, eventName: 'Test GP', circuitName: 'Test', dateIso: '2026-01-01T00:00:00', totalLaps: 50, pitLossSec: 22, pitLossUnderScSec: 12, pitLossUnderVscSec: 16, generatedAtIso: '', source: '' },
+  drivers: [], classification: [row('AAA', 1), row('BBB', 2), row('CCC', 3, { positionAfterLap1: 9, positionsGained: 6 })],
+  positionsByLap: {}, lapTimes: {}, gapsToLeader: {}, phases: [{ fromLap: 1, toLap: 50, family: 'slick' }], rainByLap: [], switchWindows: [],
+  stints: { AAA: [{ stint: 1, compound: 'MEDIUM', fromLap: 1, toLap: 25, startTyreLife: 0 }, { stint: 2, compound: 'HARD', fromLap: 26, toLap: 50, startTyreLife: 0 }] },
+  pitStops: [], pitBattles: [], neutralisedLaps: [], dryPace: [], fastestLap: null, topSpeed: null, penalties: [], telemetry: null, corners: [],
+  ...overrides,
+});
+
+describe('neutralPeriods', () => {
+  it('merges consecutive laps of the same kind', () => {
+    expect(neutralPeriods([{ lap: 3, kind: 'SC' }, { lap: 4, kind: 'SC' }, { lap: 5, kind: 'VSC' }, { lap: 9, kind: 'SC' }])).toEqual([
+      { kind: 'SC', fromLap: 3, toLap: 4 }, { kind: 'VSC', fromLap: 5, toLap: 5 }, { kind: 'SC', fromLap: 9, toLap: 9 },
+    ]);
+  });
+});
+
+describe('insightsOf', () => {
+  it('opens with the win and the margin, then the biggest climber', () => {
+    const [win, climber] = insightsOf(debrief());
+    expect(win).toEqual({ kind: 'win', winner: 'AAA', runnerUp: 'BBB', third: 'CCC', marginSec: 4 });
+    expect(climber).toEqual({ kind: 'biggest-climber', driver: 'CCC', fromPosition: 9, toPosition: 3, gained: 6 });
+  });
+
+  it('tells the safety-car story only when enough drivers used it, with the SC discount', () => {
+    const neutralisedLaps = [{ lap: 20, kind: 'SC' as const }, { lap: 21, kind: 'SC' as const }];
+    const two = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 20), stop('BBB', 21)] }));
+    expect(two.some((insight) => insight.kind === 'neutralised-stops')).toBe(false);
+    const three = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 20), stop('BBB', 21), stop('CCC', 19)] }));
+    expect(three.find((insight) => insight.kind === 'neutralised-stops')).toEqual({ kind: 'neutralised-stops', period: { kind: 'SC', fromLap: 20, toLap: 21 }, stops: 3, savingSec: 10 });
+  });
+
+  it('calls out a slow green-flag stop but never a garage visit', () => {
+    const insights = insightsOf(debrief({ pitStops: [stop('BBB', 30, { pitLaneSec: 28, deltaToMedianSec: 6 }), stop('CCC', 31, { pitLaneSec: 300, deltaToMedianSec: 278, anomaly: 'long' })] }));
+    expect(insights.find((insight) => insight.kind === 'costly-stop')).toEqual({ kind: 'costly-stop', driver: 'BBB', lap: 30, pitLaneSec: 28, deltaSec: 6 });
+  });
+
+  it('summarises a one-phase race by its most common strategy', () => {
+    expect(insightsOf(debrief()).find((insight) => insight.kind === 'common-strategy')).toEqual({ kind: 'common-strategy', stops: 1, drivers: 3, winnerCompounds: ['MEDIUM', 'HARD'] });
+  });
+});

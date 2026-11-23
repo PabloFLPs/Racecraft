@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { CARS } from './physics.ts';
+import type { BrakingZone } from './profile.ts';
+import { challengeZones, judgeAttempt, mergeBest, readZone, zoneScenario, type ShapeSource } from './braking.ts';
+
+const N = 1000; // 5 km at 5 m
+const shapeWith = (gradientPct: number, curvature = 0): ShapeSource => ({
+  stepM: 5,
+  baseAltitudeM: 0,
+  gradientPct: Array.from({ length: N }, () => gradientPct),
+  verticalCurvature: Array.from({ length: N }, () => curvature),
+  elevationM: Array.from({ length: N }, () => 0),
+});
+const zone = (overrides: Partial<BrakingZone> = {}): BrakingZone => ({
+  startM: 1000, endM: 1150, entryKmh: 300, exitKmh: 100, meanGradientPct: 0, meanVerticalLoadFactor: 1, cornerNumber: 1, ...overrides,
+});
+
+describe('braking lessons', () => {
+  it('asks to brake earlier downhill and later uphill', () => {
+    expect(readZone(shapeWith(-6), zone({ meanGradientPct: -6 })).gt3.effectM).toBeGreaterThan(2);
+    expect(readZone(shapeWith(6), zone({ meanGradientPct: 6 })).gt3.effectM).toBeLessThan(-2);
+    expect(readZone(shapeWith(0), zone()).gt3.effectM).toBeCloseTo(0, 5);
+  });
+
+  it('reads a crest that outweighs a climb', () => {
+    const crest = -1 / 300; // 300 m vertical radius, light car on top
+    const reading = readZone(shapeWith(2.5, crest), zone({ meanGradientPct: 2.5, meanVerticalLoadFactor: 0.8 }));
+    expect(reading).toMatchObject({ slope: 'uphill', vertical: 'crest', twist: 'crest-beats-climb' });
+  });
+
+  it('skips zones where a GT3 barely brakes, but never returns an empty list for a track with zones', () => {
+    const shape = shapeWith(0);
+    const lift = zone({ entryKmh: 290, exitKmh: 250 });
+    expect(challengeZones(shape, [lift, zone()])).toHaveLength(1);
+    expect(challengeZones(shape, [lift])).toEqual([lift]);
+  });
+
+  it('judges attempts against the ideal point', () => {
+    const scenario = zoneScenario(shapeWith(0), zone(), CARS.gt3);
+    const ideal = judgeAttempt(scenario, 200).idealBrakeM;
+    expect(judgeAttempt(scenario, ideal).verdict).toBe('on-target');
+    expect(judgeAttempt(scenario, ideal + 30).verdict).toBe('early');
+    expect(judgeAttempt(scenario, ideal - 30).verdict).toBe('overshoot');
+    expect(judgeAttempt(scenario, ideal + 30).lossSec).toBeGreaterThan(0);
+  });
+
+  it('keeps the best attempt: clean beats overshoot, then less time lost', () => {
+    const first = mergeBest(undefined, { ok: false, lossSec: 0 });
+    expect(first).toEqual({ best: { ok: false, lossSec: 0, attempts: 1 }, improved: false });
+    const clean = mergeBest(first.best, { ok: true, lossSec: 0.2 });
+    expect(clean).toEqual({ best: { ok: true, lossSec: 0.2, attempts: 2 }, improved: true });
+    expect(mergeBest(clean.best, { ok: true, lossSec: 0.5 })).toEqual({ best: { ok: true, lossSec: 0.2, attempts: 3 }, improved: false });
+  });
+});

@@ -1,0 +1,192 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'vitest';
+import { analyseSwitchWindow, buildTelemetrySet, classify, detectPhases, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
+import { buildSession, repeat } from './test-fixtures.ts';
+
+describe('median', () => {
+  it('handles odd, even and empty inputs', () => {
+    assert.equal(median([3, 1, 2]), 2);
+    assert.equal(median([4, 1, 3, 2]), 2.5);
+    assert.equal(median([]), null);
+  });
+});
+
+describe('tyreFamilyOf', () => {
+  it('groups compounds into families', () => {
+    assert.equal(tyreFamilyOf('MEDIUM'), 'slick');
+    assert.equal(tyreFamilyOf('INTERMEDIATE'), 'inter');
+    assert.equal(tyreFamilyOf('WET'), 'wet');
+  });
+});
+
+describe('classify', () => {
+  const session = buildSession([
+    { driver: 'AAA', lapTimes: repeat(80, 10) },
+    { driver: 'BBB', lapTimes: repeat(80.5, 10) },
+    { driver: 'CCC', lapTimes: repeat(90, 9) }, // lapped: crosses the line after the winner finishes
+    { driver: 'DDD', lapTimes: repeat(80, 4) }, // retired after lap 4
+  ]);
+  const rows = classify(session);
+
+  it('orders by laps completed, then position', () => {
+    assert.deepEqual(rows.map((row) => row.driver), ['AAA', 'BBB', 'CCC', 'DDD']);
+  });
+  it('computes the gap to the winner for lead-lap cars', () => {
+    assert.ok(Math.abs((rows[1]!.gapToWinnerSec ?? 0) - 5) < 1e-9);
+    assert.equal(rows[2]!.gapToWinnerSec, null);
+  });
+  it('does not count a retirement lap without a time as completed', () => {
+    const base = buildSession([
+      { driver: 'AAA', lapTimes: repeat(80, 10) },
+      { driver: 'BBB', lapTimes: repeat(81, 10) }, // slower, but completes all 10 laps
+      { driver: 'CCC', lapTimes: repeat(80.5, 10) }, // retires during lap 10 (no time on it)
+    ]);
+    const session = { ...base, laps: base.laps.map((lap) => (lap.driver === 'CCC' && lap.lap === 10 ? { ...lap, timeSec: null } : lap)) };
+    const rows = classify(session);
+    const ccc = rows.find((row) => row.driver === 'CCC')!;
+    assert.equal(ccc.lapsCompleted, 9);
+    assert.equal(ccc.status, 'DNF');
+    assert.ok(rows.findIndex((row) => row.driver === 'BBB') < rows.findIndex((row) => row.driver === 'CCC'));
+  });
+  it('does not count red-flag tyre changes as pit stops', () => {
+    const status = repeat(0, 10).map((_, index) => (index === 2 ? '5' : '1'));
+    const compounds = repeat(0, 10).map((_, index) => (index < 3 ? 'MEDIUM' as const : 'HARD' as const));
+    const rows = classify(buildSession([{ driver: 'AAA', lapTimes: repeat(80, 10), compounds, trackStatus: status }]));
+    assert.equal(rows[0]!.pitStops, 0);
+  });
+  it('tells a lapped car from a retirement', () => {
+    assert.equal(rows[2]!.status, '+1 Lap');
+    assert.equal(rows[3]!.status, 'DNF');
+    assert.equal(rows[3]!.positionsGained, null);
+  });
+});
+
+describe('detectPhases', () => {
+  it('finds inter -> slick and merges a short blip', () => {
+    const compounds = [...repeat(0, 6).map(() => 'INTERMEDIATE' as const), ...repeat(0, 9).map(() => 'SOFT' as const)];
+    const session = buildSession([
+      { driver: 'AAA', lapTimes: repeat(80, 15), compounds },
+      { driver: 'BBB', lapTimes: repeat(80, 15), compounds },
+      // One car alone on slicks at lap 3 must not create a phase.
+      { driver: 'CCC', lapTimes: repeat(80, 15), compounds: compounds.map((c, i) => (i === 2 ? 'SOFT' : c)) },
+    ]);
+    const phases = detectPhases(session, 15);
+    assert.deepEqual(
+      phases.map((phase) => [phase.family, phase.fromLap, phase.toLap]),
+      [
+        ['inter', 1, 6],
+        ['slick', 7, 15],
+      ],
+    );
+  });
+});
+
+describe('analyseSwitchWindow', () => {
+  // Two identical cars; BBB stops one lap later and loses 4 s more on track while doing so.
+  const inter = (n: number) => repeat(0, n).map(() => 'INTERMEDIATE' as const);
+  const soft = (n: number) => repeat(0, n).map(() => 'SOFT' as const);
+  const session = buildSession([
+    { driver: 'AAA', lapTimes: [...repeat(90, 9), 110, ...repeat(80, 10)], compounds: [...inter(10), ...soft(10)], pits: [{ inLap: 10, pitLaneSec: 24 }] },
+    { driver: 'BBB', lapTimes: [...repeat(90, 10), 114, ...repeat(80, 9)], compounds: [...inter(11), ...soft(9)], pits: [{ inLap: 11, pitLaneSec: 24 }], startOffsetSec: 1 },
+    { driver: 'CCC', lapTimes: [...repeat(90, 9), 110, ...repeat(80, 10)], compounds: [...inter(10), ...soft(10)], pits: [{ inLap: 10, pitLaneSec: 24 }], startOffsetSec: 2 },
+  ]);
+  const phases = detectPhases(session, 20);
+  const gaps = gapsToLeader(session, 'AAA', 20);
+  const positions = positionsByLap(session, 20);
+  const maybeWindow = analyseSwitchWindow(session, phases[0]!, phases[1]!, gaps, positions);
+  assert.ok(maybeWindow !== null);
+  const window = maybeWindow;
+
+  it('detects the switch laps and the window', () => {
+    const byDriver = Object.fromEntries(window.entries.map((entry) => [entry.driver, entry]));
+    assert.equal(byDriver['AAA']!.switchOutLap, 11);
+    assert.equal(byDriver['BBB']!.switchOutLap, 12);
+    assert.equal(window.windowStartLap, 9);
+    assert.equal(window.windowEndLap, 13);
+  });
+  it('scores against a virtual leader, so the eventual winner is not a fixed zero', () => {
+    const virtual = gapsToVirtualLeader(session, 20);
+    assert.ok(Object.values(virtual).every((series) => series.every((gap) => gap === null || gap >= 0)));
+    assert.equal(window.neutralised, null);
+    assert.equal(window.hasData, true);
+  });
+  it('ranks the late stopper last, with a negative net gain', () => {
+    const last = window.entries[window.entries.length - 1]!;
+    assert.equal(last.driver, 'BBB');
+    assert.ok((last.netGainVsFieldSec ?? 0) < -10, `expected a clear loss, got ${last.netGainVsFieldSec}`);
+  });
+});
+
+describe('buildTelemetrySet', () => {
+  // Constant-speed laps: A at 50 m/s, B at 47 m/s over 1,000 m (B's lap is ~1.3 s slower, within 107%).
+  const lap = (speedMs: number, length = 1000) =>
+    Array.from({ length: length / 20 + 1 }, (_, i) => ({ distanceM: i * 20, timeSec: (i * 20) / speedMs, speedKmh: speedMs * 3.6, throttlePct: 100, brake: i % 10 === 0, gear: 7 }));
+  const set = buildTelemetrySet(
+    [
+      { driver: 'AAA', lap: 5, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
+      { driver: 'BBB', lap: 7, lapTimeSec: 21.3, compound: 'HARD', samples: lap(47, 980) },
+    ],
+    ['AAA', 'BBB'],
+    [{ driver: 'CCC', reason: { code: 'source-unavailable' as const, detail: 'HTTP 404' } }],
+  );
+
+  it('puts every driver on one grid that stops at the shortest lap', () => {
+    assert.ok(set !== null);
+    assert.equal(set.distanceM[set.distanceM.length - 1], 980);
+    assert.equal(set.drivers['AAA']!.timeSec.length, set.distanceM.length);
+    assert.equal(set.drivers['BBB']!.brake.length, set.distanceM.length);
+  });
+  it('lets the page compute any delta from elapsed times', () => {
+    const index = set!.distanceM.indexOf(500);
+    const delta = set!.drivers['BBB']!.timeSec[index]! - set!.drivers['AAA']!.timeSec[index]!;
+    assert.ok(Math.abs(delta - (500 / 47 - 500 / 50)) < 0.002);
+  });
+  it('drops a lap with a broken distance channel instead of shrinking everyone\'s grid', () => {
+    const broken = buildTelemetrySet(
+      [
+        { driver: 'AAA', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
+        { driver: 'BBB', lap: 1, lapTimeSec: 21.3, compound: 'SOFT', samples: lap(47) },
+        { driver: 'CCC', lap: 1, lapTimeSec: 20.6, compound: 'SOFT', samples: lap(48.5, 500) },
+      ],
+      null,
+      [],
+    );
+    assert.equal(broken!.distanceM.at(-1), 1000);
+    assert.equal(broken!.drivers['CCC'], undefined);
+    assert.equal(broken!.missing[0]!.reason.code, 'distance-mismatch');
+  });
+  it('drops a lap whose elapsed-time profile is warped, and flags a race where nobody is consistent', () => {
+    // Same length and lap time, but the time is spent in a different place: a warped distance channel.
+    const warped = lap(50).map((sample) => ({ ...sample, timeSec: 20 * (sample.distanceM / 1000) ** 2 }));
+    const set = buildTelemetrySet(
+      [
+        { driver: 'AAA', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
+        { driver: 'BBB', lap: 1, lapTimeSec: 21.3, compound: 'SOFT', samples: lap(47) },
+        { driver: 'CCC', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: warped },
+      ],
+      null,
+      [],
+    );
+    assert.equal(set!.drivers['CCC'], undefined);
+    assert.equal(set!.missing[0]!.reason.code, 'warped-profile');
+    assert.equal(set!.unreliable, false);
+  });
+  it('excludes a best lap set in other conditions (slower than 107%)', () => {
+    const set = buildTelemetrySet(
+      [
+        { driver: 'AAA', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
+        { driver: 'BBB', lap: 1, lapTimeSec: 21, compound: 'SOFT', samples: lap(47.6) },
+        { driver: 'WET', lap: 1, lapTimeSec: 25, compound: 'INTERMEDIATE', samples: lap(40) },
+      ],
+      null,
+      [],
+    );
+    assert.equal(set!.drivers['WET'], undefined);
+    assert.equal(set!.missing[0]!.reason.code, 'slower-than-107');
+  });
+  it('keeps the default pair only when both drivers are present, and reports missing drivers', () => {
+    assert.deepEqual(set!.defaultPair, ['AAA', 'BBB']);
+    assert.deepEqual(set!.missing, [{ driver: 'CCC', reason: { code: 'source-unavailable' as const, detail: 'HTTP 404' } }]);
+    assert.equal(buildTelemetrySet([{ driver: 'AAA', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) }], ['AAA', 'ZZZ'], [])!.defaultPair, null);
+  });
+});

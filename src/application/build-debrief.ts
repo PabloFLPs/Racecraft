@@ -1,0 +1,129 @@
+// Use case: turn one finished race into the Debrief consumed by the web page.
+
+import {
+  analyseSwitchWindow,
+  gapsToVirtualLeader,
+  buildTelemetrySet,
+  classify,
+  detectPhases,
+  dryPaceRanking,
+  fastestLap,
+  gapsToLeader,
+  penalties,
+  positionsByLap,
+  rainByLap,
+  topSpeed,
+} from '../core/race/analysis.ts';
+import { neutralisedLaps, pitBattles, pitStops, stintsByDriver } from '../core/race/strategy.ts';
+import type { SwitchWindow } from '../core/race/types.ts';
+import type { LapTelemetryInput } from '../core/race/analysis.ts';
+import { DEBRIEF_SCHEMA_VERSION, type Compound, type Debrief, type Lap, type RaceSession, type TelemetryGap, type TelemetryGapReason, type TelemetrySample, type TelemetrySet } from '../core/race/types.ts';
+
+/** A lap's telemetry, or the reason it is unavailable (missing file, GPS dropout...). Never throws for data problems. */
+export type TelemetryResult = { readonly ok: true; readonly samples: TelemetrySample[] } | { readonly ok: false; readonly reason: TelemetryGapReason };
+
+export interface TelemetryPort {
+  loadLap(driver: string, lap: number): Promise<TelemetryResult>;
+}
+
+export class DebriefError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DebriefError';
+  }
+}
+
+function fastestCleanLapOf(laps: readonly Lap[], driver: string): Lap | null {
+  const own = laps.filter((lap) => lap.driver === driver && lap.timeSec !== null && !lap.deleted);
+  own.sort((a, b) => (a.timeSec as number) - (b.timeSec as number));
+  return own[0] ?? null;
+}
+
+/** `generatedAt` is injected (not read from the clock) so the same inputs always produce the same dataset. */
+export async function buildDebrief(session: RaceSession, telemetry: TelemetryPort, source: string, generatedAt: Date): Promise<Debrief> {
+  if (session.laps.length === 0) throw new DebriefError('Session has no laps — has the race been published yet?');
+
+  const classification = classify(session);
+  const winner = classification[0];
+  if (winner === undefined) throw new DebriefError('Could not classify any driver');
+  const totalLaps = session.totalLaps ?? winner.lapsCompleted;
+
+  const phases = detectPhases(session, totalLaps);
+  const gaps = gapsToLeader(session, winner.driver, totalLaps);
+  const positions = positionsByLap(session, totalLaps);
+  const virtualGaps = gapsToVirtualLeader(session, totalLaps);
+  const switchWindows = phases
+    .slice(1)
+    .map((phase, index) => analyseSwitchWindow(session, phases[index]!, phase, virtualGaps, positions))
+    .filter((window): window is SwitchWindow => window !== null);
+
+  // Dry pace: the longest slick phase, if any.
+  const dryPhase = [...phases].filter((phase) => phase.family === 'slick').sort((a, b) => b.toLap - b.fromLap - (a.toLap - a.fromLap))[0];
+  const finishers = new Set(classification.filter((row) => row.status !== 'DNF').map((row) => row.driver));
+  const dryPace = dryPhase === undefined ? [] : dryPaceRanking(session, dryPhase, finishers);
+
+  const lapTimes: Record<string, { lap: number; timeSec: number | null; compound: Compound }[]> = {};
+  for (const lap of session.laps) {
+    const list = lapTimes[lap.driver] ?? [];
+    list.push({ lap: lap.lap, timeSec: lap.timeSec, compound: lap.compound });
+    lapTimes[lap.driver] = list;
+  }
+  for (const list of Object.values(lapTimes)) list.sort((a, b) => a.lap - b.lap);
+
+  // Telemetry: fastest clean lap of every classified driver, so the page can compare any pair.
+  const inputs: LapTelemetryInput[] = [];
+  const missing: TelemetryGap[] = [];
+  const loads = classification.map(async (row) => {
+    const fastest = fastestCleanLapOf(session.laps, row.driver);
+    if (fastest === null || fastest.timeSec === null) {
+      missing.push({ driver: row.driver, reason: { code: 'no-timed-lap' } });
+      return;
+    }
+    const result = await telemetry.loadLap(row.driver, fastest.lap);
+    if (result.ok) inputs.push({ driver: row.driver, lap: fastest.lap, lapTimeSec: fastest.timeSec, compound: fastest.compound, samples: result.samples });
+    else missing.push({ driver: row.driver, reason: result.reason });
+  });
+  await Promise.all(loads);
+  // Promise.all completes in network order: sort so the output is identical on every run.
+  const order = new Map(classification.map((row, index) => [row.driver, index]));
+  inputs.sort((a, b) => (order.get(a.driver) ?? 0) - (order.get(b.driver) ?? 0));
+  missing.sort((a, b) => (order.get(a.driver) ?? 0) - (order.get(b.driver) ?? 0));
+  const second = classification[1];
+  const telemetrySet: TelemetrySet | null = buildTelemetrySet(inputs, second ? [winner.driver, second.driver] : null, missing);
+
+  const stops = pitStops(session);
+
+  return {
+    schemaVersion: DEBRIEF_SCHEMA_VERSION,
+    meta: {
+      year: session.year,
+      eventName: session.eventName,
+      circuitName: session.circuitName,
+      dateIso: session.dateIso,
+      totalLaps,
+      pitLossSec: session.pitLossSec,
+      pitLossUnderScSec: session.pitLossUnderScSec,
+      pitLossUnderVscSec: session.pitLossUnderVscSec,
+      generatedAtIso: generatedAt.toISOString(),
+      source,
+    },
+    drivers: session.drivers,
+    classification,
+    positionsByLap: positions,
+    lapTimes,
+    gapsToLeader: gaps,
+    phases,
+    rainByLap: rainByLap(session, totalLaps),
+    switchWindows,
+    stints: stintsByDriver(session),
+    pitStops: stops,
+    pitBattles: pitBattles(session, stops),
+    neutralisedLaps: neutralisedLaps(session, winner.driver),
+    dryPace,
+    fastestLap: fastestLap(session),
+    topSpeed: topSpeed(session),
+    penalties: penalties(session),
+    telemetry: telemetrySet,
+    corners: session.corners,
+  };
+}
