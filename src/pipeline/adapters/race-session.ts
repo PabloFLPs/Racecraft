@@ -1,0 +1,149 @@
+// Adapter: TracingInsights columnar JSON -> race-debrief domain types.
+// Fetching/caching lives in shared/f1-data so every app behaves the same.
+
+import { column, DataSourceError, rawUrl, type SessionRef, type TracingInsightsClient } from '../source/client.ts';
+import { isRecord, toBoolean, toNumber, toText, type Columnar } from '../source/coerce.ts';
+import type { Compound, Corner, Driver, Lap, RaceControlMessage, RaceSession, TelemetrySample } from '../../core/race/types.ts';
+
+export { DataSourceError, type SessionRef };
+
+const COMPOUNDS: readonly Compound[] = ['SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET', 'UNKNOWN'];
+function toCompound(value: unknown): Compound {
+  const text = toText(value).toUpperCase();
+  return (COMPOUNDS as readonly string[]).includes(text) ? (text as Compound) : 'UNKNOWN';
+}
+
+function asColumnar(value: unknown, url: string): Columnar {
+  if (!isRecord(value)) throw new DataSourceError('Expected a columnar JSON object', url);
+  return value as Columnar;
+}
+
+// ---------- parsers ----------
+
+function parseDrivers(value: unknown, url: string): Driver[] {
+  if (!isRecord(value) || !Array.isArray(value['drivers'])) throw new DataSourceError('drivers.json without "drivers"', url);
+  return value['drivers'].filter(isRecord).map((row) => ({
+    code: toText(row['driver']),
+    number: toText(row['dn']),
+    firstName: toText(row['fn']),
+    lastName: toText(row['ln']),
+    team: toText(row['team']),
+    teamColor: toText(row['tc']) || '888888',
+  }));
+}
+
+function parseLaps(value: unknown, url: string): Lap[] {
+  const data = asColumnar(value, url);
+  const driver = column(data, 'drv', url);
+  const lap = column(data, 'lap', url);
+  const time = column(data, 'time', url);
+  const compound = column(data, 'compound', url);
+  const stint = column(data, 'stint', url);
+  const life = column(data, 'life', url);
+  const position = column(data, 'pos', url);
+  const status = column(data, 'status', url);
+  const sessionTime = column(data, 'sesT', url);
+  const pitIn = column(data, 'pin', url);
+  const pitOut = column(data, 'pout', url);
+  const speedTrap = column(data, 'vst', url);
+  const deleted = column(data, 'del', url);
+  const rainfall = data['wR'] ?? [];
+
+  return driver.map((code, index) => ({
+    driver: toText(code),
+    lap: toNumber(lap[index]) ?? 0,
+    timeSec: toNumber(time[index]),
+    compound: toCompound(compound[index]),
+    stint: toNumber(stint[index]) ?? 0,
+    tyreLife: toNumber(life[index]),
+    position: toNumber(position[index]),
+    trackStatus: toText(status[index]),
+    sessionTimeEndSec: toNumber(sessionTime[index]),
+    pitInSec: toNumber(pitIn[index]),
+    pitOutSec: toNumber(pitOut[index]),
+    topSpeedKmh: toNumber(speedTrap[index]),
+    rainfall: toBoolean(rainfall[index]),
+    deleted: toBoolean(deleted[index]) ?? false,
+  }));
+}
+
+function parseCorners(value: unknown, url: string): { corners: Corner[]; pitLossSec: number | null; pitLossUnderScSec: number | null; pitLossUnderVscSec: number | null; circuitName: string } {
+  const data = asColumnar(value, url);
+  const numbers = column(data, 'CornerNumber', url);
+  const distances = column(data, 'Distance', url);
+  const record = value as Record<string, unknown>;
+  return {
+    corners: numbers.map((number, index) => ({ number: toNumber(number) ?? index + 1, distanceM: toNumber(distances[index]) ?? 0 })),
+    pitLossSec: toNumber(record['PitLossNormal']),
+    pitLossUnderScSec: toNumber(record['PitLossSC']),
+    pitLossUnderVscSec: toNumber(record['PitLossVSC']),
+    circuitName: toText(record['CircuitName']),
+  };
+}
+
+function parseRaceControl(value: unknown, url: string): RaceControlMessage[] {
+  const data = asColumnar(value, url);
+  const messages = column(data, 'msg', url);
+  const laps = column(data, 'lap', url);
+  return messages.map((message, index) => ({ lap: toNumber(laps[index]), message: toText(message) }));
+}
+
+export async function loadRaceSession(client: TracingInsightsClient, ref: SessionRef): Promise<RaceSession> {
+  const [driversRaw, lapsRaw, cornersRaw, rcmRaw, infoRaw] = await Promise.all([
+    client.json(ref, 'drivers.json'),
+    client.json(ref, 'session_laptimes.json'),
+    client.json(ref, 'corners.json'),
+    client.json(ref, 'rcm.json'),
+    client.json(ref, 'session_info.json'),
+  ]);
+  const cornerData = parseCorners(cornersRaw, rawUrl(ref, 'corners.json'));
+  const info = isRecord(infoRaw) ? infoRaw : {};
+  const sessionInfo = isRecord(info['session_info']) ? info['session_info'] : {};
+  return {
+    year: ref.year,
+    eventName: ref.eventName,
+    circuitName: cornerData.circuitName,
+    dateIso: toText(sessionInfo['StartDate']),
+    totalLaps: toNumber(info['total_laps']),
+    pitLossSec: cornerData.pitLossSec,
+    pitLossUnderScSec: cornerData.pitLossUnderScSec,
+    pitLossUnderVscSec: cornerData.pitLossUnderVscSec,
+    drivers: parseDrivers(driversRaw, rawUrl(ref, 'drivers.json')),
+    laps: parseLaps(lapsRaw, rawUrl(ref, 'session_laptimes.json')),
+    corners: cornerData.corners,
+    raceControl: parseRaceControl(rcmRaw, rawUrl(ref, 'rcm.json')),
+  };
+}
+
+export async function loadLapTelemetry(client: TracingInsightsClient, ref: SessionRef, driver: string, lap: number): Promise<TelemetrySample[]> {
+  const relativePath = `${driver}/${lap}_tel.json`;
+  const url = rawUrl(ref, relativePath);
+  const raw = await client.json(ref, relativePath);
+  if (!isRecord(raw) || !isRecord(raw['tel'])) throw new DataSourceError('Telemetry file without "tel"', url);
+  const data = raw['tel'] as Columnar;
+  const distance = column(data, 'distance', url);
+  const time = column(data, 'time', url);
+  const speed = column(data, 'speed', url);
+  const throttle = column(data, 'throttle', url);
+  const brake = column(data, 'brake', url);
+  const gear = column(data, 'gear', url);
+  const samples: TelemetrySample[] = [];
+  distance.forEach((value, index) => {
+    const distanceM = toNumber(value);
+    const timeSec = toNumber(time[index]);
+    const speedKmh = toNumber(speed[index]);
+    if (distanceM === null || timeSec === null || speedKmh === null) return; // unusable sample, counted below
+    samples.push({
+      distanceM,
+      timeSec,
+      speedKmh,
+      throttlePct: toNumber(throttle[index]) ?? 0,
+      brake: toBoolean(brake[index]) ?? false,
+      gear: toNumber(gear[index]) ?? 0,
+    });
+  });
+  if (samples.length < distance.length * 0.9) {
+    throw new DataSourceError(`Too many unusable samples (${distance.length - samples.length}/${distance.length})`, url);
+  }
+  return samples.sort((a, b) => a.distanceM - b.distanceM);
+}
