@@ -1,0 +1,12 @@
+---
+import type { NeutralPeriod } from '../core/race/insights.ts';
+import type { Phase } from '../core/race/types.ts';
+import { FAMILY_COLOR } from './charts/colors.ts';
+interface Props { totalLaps: number; phases: readonly Phase[]; neutral: readonly NeutralPeriod[] }
+const { totalLaps, phases, neutral } = Astro.props;
+const span = (from: number, to: number) => `grid-column: ${from} / ${to + 1}; grid-row: 1`;
+---
+<div class="grid h-2 gap-px overflow-hidden rounded-sm" style={`grid-template-columns: repeat(${totalLaps}, minmax(0, 1fr))`} aria-hidden="true">
+  {phases.map((p) => <div style={`${span(p.fromLap, p.toLap)}; background: ${FAMILY_COLOR[p.family]}`}></div>)}
+  {neutral.map((n) => <div class="z-10" style={`${span(n.fromLap, n.toLap)}; background: ${n.kind === 'RED' ? 'var(--color-soft)' : 'var(--color-flag)'}`}></div>)}
+</div>

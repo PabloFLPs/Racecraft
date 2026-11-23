@@ -1,0 +1,73 @@
+---
+import Base from '../../../layouts/Base.astro';
+import TrackMap from '../../../components/TrackMap.astro';
+import { tracks } from '../../../lib/data.ts';
+import { i18n } from '../../../i18n/index.ts';
+import { localeFromParam, localePath, localeStaticParams } from '../../../i18n/locales.ts';
+
+export function getStaticPaths() {
+  return localeStaticParams().map((params) => ({ params }));
+}
+const locale = localeFromParam(Astro.params.locale);
+const { t, f } = i18n(locale);
+const cards = (await tracks()).map((entry) => {
+  const { meta, profile } = entry.track;
+  return {
+    href: localePath(locale, `/lab/${entry.year}/${entry.slug}/`),
+    circuit: meta.circuitName,
+    event: meta.eventName.replace(' Grand Prix', ''),
+    date: meta.raceDateIso,
+    qualifying: meta.session !== 'Race',
+    range: profile.summary.elevationRangeM,
+    downhill: profile.summary.steepestDownhillPct,
+    zones: profile.brakingZones.length,
+    profile,
+  };
+}).sort((a, b) => b.range - a.range);
+---
+<Base locale={locale} title={t.labIndex.title} description={t.labIndex.lede}>
+  <h1 class="display mt-8 text-5xl md:text-6xl">{t.labIndex.title}</h1>
+  <p class="lede mt-3">{t.labIndex.lede}</p>
+  {cards.length === 0 ? <p class="callout mt-8">{t.labIndex.noData}</p> : (
+    <>
+      <label class="field mt-8 w-fit">{t.labIndex.sort.label}
+        <select class="select" id="track-sort">
+          <option value="range">{t.labIndex.sort.elevation}</option>
+          <option value="downhill">{t.labIndex.sort.downhill}</option>
+          <option value="date">{t.labIndex.sort.date}</option>
+        </select>
+      </label>
+      <ol class="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" id="track-list">
+        {cards.map((card) => (
+          <li data-range={card.range} data-downhill={card.downhill} data-date={card.date}>
+            <a href={card.href} class="group flex gap-4 no-underline">
+              <TrackMap mapX={card.profile.mapX} mapY={card.profile.mapY} elevation={card.profile.elevationM} size={96} label={card.circuit} />
+              <div>
+                <h2 class="heading text-xl group-hover:underline decoration-medium decoration-2">{card.circuit}</h2>
+                <p class="text-sm text-fog">{card.event}</p>
+                <p class="mt-2 text-sm"><span class="heading text-lg">{f.num(card.range, 0)} m</span> <span class="text-fog">{t.labIndex.steepest(f.num(Math.abs(card.downhill), 1))}</span></p>
+                <p class="text-xs text-fog">{t.labIndex.zones(card.zones)}{card.qualifying ? `, ${t.labIndex.fromQualifying}` : ''}</p>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </>
+  )}
+</Base>
+<script>
+  const select = document.querySelector<HTMLSelectElement>('#track-sort');
+  const list = document.querySelector<HTMLOListElement>('#track-list');
+  select?.addEventListener('change', () => {
+    if (list === null) return;
+    const key = select.value;
+    const value = (item: HTMLElement): number | string => (key === 'date' ? (item.dataset['date'] ?? '') : Number(item.dataset[key]));
+    const items = [...list.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+    items.sort((a, b) => {
+      const va = value(a), vb = value(b);
+      if (typeof va === 'string' && typeof vb === 'string') return vb.localeCompare(va);
+      return key === 'downhill' ? Number(va) - Number(vb) : Number(vb) - Number(va);
+    });
+    list.append(...items);
+  });
+</script>

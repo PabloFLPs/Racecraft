@@ -1,0 +1,19 @@
+---
+// Small track outline coloured by elevation (low = wet blue, high = medium yellow).
+interface Props { mapX: readonly number[]; mapY: readonly number[]; elevation: readonly number[]; size?: number; label: string }
+const { mapX, mapY, elevation, size = 120, label } = Astro.props;
+const step = Math.max(1, Math.floor(mapX.length / 160));
+const idx = Array.from({ length: Math.ceil(mapX.length / step) }, (_, i) => i * step);
+const xs = idx.map((i) => mapX[i] ?? 0), ys = idx.map((i) => mapY[i] ?? 0), zs = idx.map((i) => elevation[i] ?? 0);
+const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+const scale = (size - 12) / Math.max(maxX - minX, maxY - minY, 1);
+const offX = (size - (maxX - minX) * scale) / 2, offY = (size - (maxY - minY) * scale) / 2;
+const px = (i: number) => (offX + ((xs[i] ?? 0) - minX) * scale).toFixed(1);
+const py = (i: number) => (size - offY - ((ys[i] ?? 0) - minY) * scale).toFixed(1);
+const maxZ = Math.max(...zs, 0.1);
+const color = (z: number) => `color-mix(in oklab, var(--color-medium) ${Math.round((z / maxZ) * 100)}%, var(--color-wet))`;
+const segments = idx.map((_, i) => ({ x1: px(i), y1: py(i), x2: px((i + 1) % idx.length), y2: py((i + 1) % idx.length), c: color(zs[i] ?? 0) }));
+---
+<svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={label}>
+  {segments.map((s) => <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.c} stroke-width="3" stroke-linecap="round" />)}
+</svg>
