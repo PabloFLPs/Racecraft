@@ -3,6 +3,25 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (night) — build round A/B/D/E: owner answers, phase B (car marker)
+
+- **Pablo (step 0):** PT-BR lap times keep the dot (`1:23.456`) as a documented exception; ghost duel
+  lives inside the duel section, synced by time since each lap started (the telemetry has no session
+  time, and each driver's best lap is a different race lap); previous seasons = 2025 only; sim import
+  (3.1) skipped until there is a sample; share images with Satori + resvg; duel on any lap = best lap
+  per stint; real grid = qualifying order, labelled as such, penalties not included (no source);
+  setup fingerprint reference = field median.
+- **Found:** `.gitignore`'s `data/` also matched `src/pages/data/`, so the duel's telemetry endpoint
+  was never committed (a fresh clone built no telemetry). Patterns anchored to the root.
+- **Built (B):** original top-down open-wheel silhouette (`src/components/car-shape.ts`), one
+  definition for SVG (`CarIcon`) and three.js (flat `ShapeGeometry`, +0.3 KB gz on the scene). Heading
+  from x/y (`src/core/track/heading.ts`). Replaces the sphere in the 3D relief.
+- **Proposed:** heading = chord over ±3 samples (±15 m on the 5 m profile grid) to smooth the ±2–3 m
+  position noise; the 3D car eases its yaw (rate 12/s), snaps under reduced motion; colour = theme
+  accent read through `useThemeToken` (follows the theme toggle). There was no 2D map with a dot, so
+  the 2D marker first appears in a new no-WebGL fallback (flat map + car following the cursor) and,
+  next, in the ghost duel.
+
 ## 2026-11-23 (evening) — owner decisions, racing lines and aero questions
 
 - **Pablo:** keep the proprietary licence for now; contact = his GitHub profile in the footer

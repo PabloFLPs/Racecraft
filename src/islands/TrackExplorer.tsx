@@ -1,6 +1,8 @@
 // The track in relief (3D) plus the elevation profile, sharing one cursor. The profile renders on the
 // server; the 3D view loads afterwards (three.js is large) and falls back to a message without WebGL.
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { TrackCursorMap } from '../components/charts/TrackCursorMap.tsx';
+import { headingsRad } from '../core/track/heading.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { useWebGl } from './browser-state.ts';
@@ -87,7 +89,15 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
     f.signed(profile.gradientPct[cursor] ?? 0, 1),
     f.num(profile.referenceSpeedKmh[cursor] ?? 0, 0),
   );
-  const fallback = <p className="callout m-4">{copy.fallback}</p>;
+  // Without WebGL (or if the 3D view fails), a flat map with the same car marker follows the cursor.
+  const headings = useMemo(() => headingsRad(profile.mapX, profile.mapY), [profile]);
+  const fallback = (
+    <div className="flex h-full flex-col">
+      <TrackCursorMap mapX={profile.mapX} mapY={profile.mapY} label={copy.map} className="mx-auto block min-h-0 w-auto flex-1 pt-10"
+        cars={[{ key: 'car', index: cursor, headingRad: headings[cursor] ?? 0, color: 'var(--color-accent)' }]} />
+      <p className="px-4 pb-3 text-xs text-fog">{copy.fallback}</p>
+    </div>
+  );
 
   return (
     <div>

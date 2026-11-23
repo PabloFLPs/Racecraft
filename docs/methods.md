@@ -43,6 +43,10 @@ gets its mean gradient and mean vertical load factor `1 + v²κ/g`.
 circuit's altitude, `ρ = 1.225·exp(−h / 8434)` (≈ 1.12 kg/m³ at Interlagos, ≈ 0.94 at Mexico City).
 Cars (road, GT3, F1) use illustrative parameters: they compare effects; they don't predict lap times.
 
+**Car marker heading** (`heading.ts`): direction of the chord between the profile points 3 samples
+before and after (±15 m), so the ±2–3 m position noise doesn't make the marker wobble. It shows the
+direction of the shared path, not a driver's line (x/y can't show lines: docs/data-sources.md).
+
 **Zone reading and challenge** (`braking.ts`): the F1 entry/exit speeds are scaled per car; the
 ideal braking point is found by binary search on the simulated approach over the real profile, and
 compared with the same approach on a flat track. Verdicts: overshoot (> 3 km/h over the target at the

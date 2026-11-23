@@ -56,8 +56,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 3.2 A short course per track: 5–7 key corners in order, with the challenge as the exercise.
 3.3 Trail-braking and energy-recovery terms in the physics, behind a "realistic" toggle; keep the
     simple model for lessons.
-3.4 A car marker (original top-down silhouette, oriented along the track) instead of the dot in
-    the 3D view and track map; camera that follows the car in the 3D view; keyboard controls for the 3D view.
+3.4 ✅ Car marker (original top-down silhouette, facing the direction of travel) in the 3D view and
+    on 2D maps (2026-11-23, v0.14). Still to do: camera that follows the car; keyboard controls for the 3D view.
 3.5 More corner names (community-sourced, per circuit).
 3.6 Tracks outside the F1 calendar (Nordschleife, Curvelo) — needs another elevation source.
 

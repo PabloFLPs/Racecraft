@@ -138,7 +138,8 @@ export const ptBr = {
     relief: {
       title: 'A pista em relevo', lede: 'Arraste para girar a pista. A altura aparece exagerada para o relevo ficar visível: ajuste em Escala vertical.',
       exaggeration: 'Escala vertical', play: 'Percorrer a volta', pause: 'Pausar', speed: 'Velocidade da animação', reset: 'Recentralizar', zoom: 'Zoom', zoomIn: 'Aproximar', zoomOut: 'Afastar',
-      fallback: 'Este navegador não conseguiu abrir a visualização 3D. O perfil de altitude abaixo mostra o mesmo relevo.',
+      fallback: 'Este navegador não conseguiu abrir a visualização 3D. O mapa mostra onde o carro está; o perfil de altitude abaixo mostra o relevo.',
+      map: 'Mapa da pista com o carro na posição do cursor',
       hud: (distance: string, elevation: string, gradient: string, speed: string) => `${distance} m · ${elevation} m · ${gradient}% · ${speed} km/h`,
     },
     profile: { title: 'Perfil de altitude', lede: 'Altitude e velocidade do F1 de referência ao longo da volta. Arraste sobre o gráfico para percorrer a pista.', elevation: 'altitude', speed: 'velocidade do F1', braking: 'freando', at: (distance: string) => `a ${distance} m` },

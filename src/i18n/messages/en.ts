@@ -135,7 +135,8 @@ export const en: Messages = {
     relief: {
       title: 'The track in relief', lede: 'Drag to rotate the track. Height is exaggerated so the relief shows: adjust it with Vertical scale.',
       exaggeration: 'Vertical scale', play: 'Drive the lap', pause: 'Pause', speed: 'Animation speed', reset: 'Recenter', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
-      fallback: 'Your browser could not open the 3D view. The elevation profile below shows the same relief.',
+      fallback: 'Your browser could not open the 3D view. The map shows where the car is; the elevation profile below shows the relief.',
+      map: 'Track map with the car at the cursor',
       hud: (distance: string, elevation: string, gradient: string, speed: string) => `${distance} m · ${elevation} m · ${gradient}% · ${speed} km/h`,
     },
     profile: { title: 'Elevation profile', lede: 'Altitude and the reference F1 car’s speed around the lap. Drag to move along it.', elevation: 'altitude', speed: 'F1 speed', braking: 'braking', at: (distance: string) => `at ${distance} m` },

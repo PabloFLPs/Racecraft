@@ -165,3 +165,21 @@ test('lab: play becomes pause with a visible label', async ({ page }) => {
   await expect(pause).toBeVisible();
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('lab: without WebGL, a 2D map shows the car and it follows the cursor', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    // Pretend the browser has no WebGL; 2D canvases keep working.
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind.startsWith('webgl') ? null : (original as (...args: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await page.goto(TRACK);
+  await page.locator('#relief').scrollIntoViewIfNeeded();
+  const map = page.getByRole('img', { name: 'Mapa da pista com o carro na posição do cursor' });
+  await expect(map).toBeVisible();
+  const car = map.locator('g[transform]');
+  const before = await car.getAttribute('transform');
+  await page.getByRole('group', { name: 'Perfil de altitude' }).press('Shift+ArrowRight');
+  await expect(car).not.toHaveAttribute('transform', before ?? '');
+});
