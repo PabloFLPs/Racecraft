@@ -3,6 +3,30 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.7.5 — 2026-11-23
+
+### Fixes
+
+- **web:** challenge requests survive hydration, page-lifetime scores without storage, consistent stop counts, live duel export (5be58a8)
+
+## 0.7.4 — 2026-11-23
+
+### Fixes
+
+- **core:** retirements without a timed lap, lap 1 in dry pace, gap to the lap leader, strongest vertical extremes (c83feac)
+
+## 0.7.3 — 2026-11-23
+
+### Fixes
+
+- **debrief:** duel delta axis gets numeric ticks; corner and legend labels no longer overlap (94ecdb9)
+
+## 0.7.2 — 2026-11-23
+
+### Fixes
+
+- **debrief:** word the stops note as "17 drivers with 2 stops" instead of a label soup (9be9265)
+
 ## 0.7.1 — 2026-11-23
 
 ### Performance
