@@ -3,6 +3,14 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (evening) — owner decisions, racing lines and aero questions
+
+- **Pablo:** keep the proprietary licence for now; contact = his GitHub profile in the footer
+  (repository link later); deploy postponed. Done: footer "Made by", README contact, e2e check.
+- **Pablo asked:** racing-line comparison in 2D, and an aero/downforce simulation. Checked on real
+  data: x/y put every car on nearly the same path (median 0.06 m apart), so racing lines can't be
+  compared; no aero data exists. Options proposed instead (ROADMAP 2.10, 2.11, 3.4), not built.
+
 ## 2026-11-23 (later) — next steps before deploying
 
 - **Pablo:** "implement the next steps before deploying"; asked if open-sourcing and a public,

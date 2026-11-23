@@ -40,6 +40,13 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.6 Open Graph image per race (race strip + headline) generated at build time. Next up.
 2.6b Chart driver selection in the link (like ?duel=), and charts that render at the container width on phones instead of scrolling.
 2.7 ✅ Keyboard lap stepping. Still to do: a table alternative for the lap charts.
+2.10 Proposed (asked 2026-11-23, waiting for Pablo's choice): "ghost duel": two cars moving on the
+    2D track map, synced by time, with the gap in metres and seconds. Uses x/y only for position
+    *along* the lap. Real racing-line comparison is not possible with the public data
+    (docs/data-sources.md, Reliability).
+2.11 Proposed: "setup fingerprint": top speed vs minimum speed in fast corners per car, and time
+    gained in slow / medium / fast corners. Shows setup *effects*; no aerodynamic simulation (no
+    aero data exists in the feed).
 2.8 Optional LLM pass that only rephrases insight facts, never computes numbers (ADR 0004).
 2.9 Previous seasons (TracingInsights/2025) and season-level views (who gained most from strategy).
 
@@ -49,7 +56,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 3.2 A short course per track: 5–7 key corners in order, with the challenge as the exercise.
 3.3 Trail-braking and energy-recovery terms in the physics, behind a "realistic" toggle; keep the
     simple model for lessons.
-3.4 Camera that follows the car in the 3D view; keyboard controls for the 3D view.
+3.4 A car marker (original top-down silhouette, oriented along the track) instead of the dot in
+    the 3D view and track map; camera that follows the car in the 3D view; keyboard controls for the 3D view.
 3.5 More corner names (community-sourced, per circuit).
 3.6 Tracks outside the F1 calendar (Nordschleife, Curvelo) — needs another elevation source.
 
@@ -62,9 +70,11 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 ## 7. Before publishing (owner decisions)
 
-7.1 Licence for an open-source release (ADR 0008 → new ADR): MIT, Apache-2.0 or AGPL-3.0.
-7.2 Contact for takedown requests and bug reports, in the footer and README.
-7.3 Deploy target and domain; run the CI workflow once on GitHub.
+7.1 Licence: decided 2026-11-23 to keep the proprietary licence (ADR 0008) for now. Revisit (new ADR)
+    before announcing the repository as open source.
+7.2 ✅ Contact: the owner's GitHub profile in the footer and README (2026-11-23). Switch to the
+    repository's issues page once the repository exists.
+7.3 Deploy: postponed (2026-11-23). Still open: target, domain, first CI run on GitHub.
 
 ## 6. Data licensing (before anything public or paid)
 

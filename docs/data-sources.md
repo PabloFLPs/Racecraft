@@ -57,6 +57,18 @@ table above. This is a risk summary, not legal advice.
   positions). Racecraft gates it and says when a duel or relief is unreliable.
 - Elevation is derived from car position z, not surveyed: good for relative shapes (crest vs
   compression, ~1 m between laps), not a survey-grade altitude.
+- **Position x/y cannot show racing lines.** Measured 2026-11-23 on cached laps (Hungary
+  qualifying, Spain race): the lateral distance between different drivers' laps is a median of
+  0.06 m, p90 0.3 m, p99 under 2 m, while real lines differ by metres. The feed places every car on
+  (almost) the same path; a FastF1 maintainer describes it the same way, and TracingInsights quotes
+  ±2–3 m precision. So x/y are good for *where along the lap* a car is, not *where across the
+  track*. Any "racing line" overlay from this data would be the feed's path plus noise.
+- **No aerodynamic data exists in the public feed** (no wing settings, ride height, loads or
+  downforce). Speed, throttle, brake, gear, RPM and DRS can show the *effects* of a setup (top speed
+  vs minimum speed in fast corners), not the aerodynamics. Car data is sampled every ~0.24 s
+  (~20 m at 300 km/h), so time differences between drivers inside one corner are meaningful at
+  roughly the 0.05 s level, not in milliseconds. The `acc_x/acc_y` channels are derived by
+  TracingInsights from speed and the path, not measured.
 - Everything else on the pages (insights, switch windows, what-if, physics) is **our analysis** of
   that data, with the methods and limits in docs/methods.md. It is not official.
 
