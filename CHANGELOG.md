@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.13.0 — 2026-11-23
+
+### Features
+
+- **web:** link the author's GitHub profile in the footer as the contact (40eed4c)
+
 ## 0.12.0 — 2026-11-23
 
 ### Features
