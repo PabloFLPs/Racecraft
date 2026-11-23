@@ -3,6 +3,19 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 — light theme, motion, PT-BR pass (asked by Pablo)
+
+- **Pablo:** wants a light theme and quality-of-life animations "like Marksage" while staying fast;
+  reported the lap button going blank, Recenter doing nothing and awkward PT-BR.
+- Root causes: the pressed style painted accent text on the accent-coloured primary button; the
+  reset remounted OrbitControls, which keeps the camera where it is.
+- **Proposed:** light theme on the same token names; `--color-accent` split from the tyre yellow for
+  interactive highlights (contrast). Motion system copied in spirit from Marksage (tokens, `anim-*`),
+  CSS-first; JS only where state changes (icon keys, camera glide). No animation library added.
+- PT-BR rewritten against the vault playbook; Grand Prix names localised (`src/i18n/events.ts`).
+- e2e now runs axe in both themes; it caught two light-theme contrast failures (amber on grey
+  buttons, green on paper), fixed by darkening those tokens.
+
 ## 2026-11-23 — independent review of v0.7, and fixes
 
 An agent that had not seen the work reviewed docs against code and the built pages. Confirmed and fixed:

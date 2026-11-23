@@ -22,6 +22,14 @@ one colour code every F1 fan already reads. One memorable element per feature, e
 | soft · medium · hard · inter · wet | `#e5483f` `#f2c230` `#e8e8e2` `#3cb46a` `#3d8be0` | compounds, phases; medium doubles as the action/focus colour (yellow flag) |
 | good / bad | `#4cc47c` / `#ef6a5f` | gained / lost time |
 
+**Light theme** (`:root[data-theme='light']`, same token names): cool paper `#f3f4f6` (not cream),
+white surfaces, ink `#1b2027`. The white "hard" tyre becomes `#b8bdc4` so it shows on white;
+good/bad/accent are darkened (`#12733f`, `#c4362c`, `#6e5000`) to keep 4.5:1 text contrast.
+`--color-accent` is the interactive highlight (pressed buttons, focus ring, cursors, "you" markers):
+yellow on dark, deep amber on light. The theme is applied before first paint by an inline script
+(saved choice in `localStorage['racecraft:theme']`, else `prefers-color-scheme`). Exports and the 3D
+canvas read the current tokens, so a PNG made in light mode is light.
+
 **Type**: Archivo (variable, self-hosted via Fontsource) in two voices — expanded (`font-stretch`
 118%, weight 820) for display titles, normal width for reading. Tabular figures everywhere.
 Sentence case, no all-caps labels.
@@ -30,9 +38,18 @@ Sentence case, no all-caps labels.
 
 - Charts render at a 760-unit viewBox and scroll sideways below 640 px, so chart text never shrinks below legibility.
 - Teammates share a colour: the second is dashed.
-- Motion only answers the user (lap playback, the braking run); `prefers-reduced-motion` skips the run animation.
+- Motion is quality of life, never decoration (modelled on Marksage). Tokens `--ease-out`
+  `cubic-bezier(0.22, 1, 0.36, 1)` and `--ease-spring` `cubic-bezier(0.34, 1.56, 0.64, 1)`; enter
+  160–260 ms, exit 120–220 ms; classes `anim-fade`, `anim-rise`, `anim-pop`, `anim-spin-in`,
+  `anim-stagger`, `skeleton` in `src/styles/global.css`. Where it is used:
+  - feedback: buttons press (scale 0.96), pressed state eases in, busy exports shimmer, the status line rises in and clears itself;
+  - state changes: play↔pause and recenter icons spin in, the theme icon swaps, the duel crossfades on a new pair, a new chart series fades in, what-if results pop, challenge verdicts rise in;
+  - loading: skeletons for the 3D view and the duel instead of text;
+  - layout: race filters and track sorting animate through the View Transitions API; pages cross-fade (`@view-transition`);
+  - camera: Recenter glides the 3D camera back in 520 ms.
+  Everything collapses under `prefers-reduced-motion` (durations → 0.01 ms, view transitions off, the braking run jumps to the result).
 - Every scrollable region is focusable; every control is a real button or input with a label.
 - Copy is plain and specific: buttons say what happens ("Download PNG", "Brake"), errors say what to do.
 
 Known compromises (see ROADMAP): chart text grows on wide screens (fixed viewBox); the 3D view has no
-keyboard controls yet.
+keyboard controls yet; SVG markers in the lessons jump rather than glide (SVG attributes are not CSS-transitionable everywhere).

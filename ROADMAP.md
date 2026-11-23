@@ -15,6 +15,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 ## 1. Now — make it the tool Pablo uses after each race
 
+1.0 Done on 2026-11-23: light theme, quality-of-life motion, PT-BR pass, play/recenter fixes (see IMPLEMENTATION-CONTEXT).
+
 1.1 Qatar and Abu Dhabi: `npm run data` as soon as TracingInsights publishes; check the report.
 1.2 CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
 1.3 Deploy (static): Cloudflare Pages or Vercel, CSP + security headers, a data step per ADR 0003

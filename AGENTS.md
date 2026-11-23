@@ -67,6 +67,12 @@ Rules that follow:
   `preserve-manual-memoization`). Memoise only expensive work (e.g. 3D geometry, telemetry
   comparisons), never by default. Browser-only state goes through `src/islands/browser-state.ts`
   (`useSyncExternalStore`), not effects that copy state.
+- Themes: never hard-code a colour in a component; use the tokens (`var(--color-*)` / Tailwind
+  `bg-surface`, `text-fog`…). Interactive highlights use `accent`, not `medium` (yellow text fails
+  contrast on light). Check both themes: axe runs on both in e2e.
+- Motion: use the `anim-*` classes and `--ease-*` tokens from `src/styles/global.css`; only for
+  feedback or a state change the reader should notice; enter ≤ 260 ms; nothing that loops except
+  loading skeletons; remount with `key` to replay an entrance. See docs/design.md.
 - Charts: React SVG components in `src/components/charts/`. They render on the server; islands reuse
   them. Colours come from CSS variables (`src/styles/global.css`), never hard-coded in a chart.
 - Accessibility: every interactive control is a real button/input with a label; scrollable regions
@@ -76,6 +82,10 @@ Rules that follow:
 
 - `src/i18n/messages/pt-br.ts` is the source; `en.ts` must have the same shape (tsc enforces it).
   Add the PT-BR key first, then EN, in the same commit.
+- Follow Pablo's PT-BR writing playbook (vault: `_Playbooks/PT-BR Writing Playbook.md`): "você" and
+  imperative in controls, short active sentences, no calques ("vista", "janela", "vs" in a sentence).
+- Grand Prix names go through `eventName(locale, upstream)` (`src/i18n/events.ts`): "GP da Bélgica",
+  "Belgium"; never show the upstream adjective ("Belgian") on its own.
 - Plain words for fans; motorsport terms stay in English where Brazilian fans use them (undercut, pit
   lane, safety car). Lap is "V" in PT-BR, "L" in EN.
 - Numbers, dates and lap times only through `createFormat(locale)` (`src/i18n/format.ts`).
@@ -86,7 +96,8 @@ Rules that follow:
 
 - Routes: `/`, `/debrief/`, `/debrief/<year>/<slug>/`, `/lab/`, `/lab/<year>/<slug>/`, each also under
   `/en/`. Telemetry JSON: `/data/telemetry/<year>/<slug>.json` (fetched by the duel island).
-- localStorage: `racecraft:challenge:<year>/<slug>` → `{ "<zoneKey>|<car>": { ok, lossSec, attempts } }`.
+- localStorage: `racecraft:theme` → `'light' | 'dark'` (absent = follow the system);
+  `racecraft:challenge:<year>/<slug>` → `{ "<zoneKey>|<car>": { ok, lossSec, attempts } }`.
   Treat storage as optional; the app must work when it throws.
 - Cross-island events: `racecraft:cursor` (distance in m), `racecraft:challenge-zone` (zone key)
   — see `src/islands/lab-types.ts`. Islands hydrate on `client:visible`, so a request that must
