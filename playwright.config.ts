@@ -7,8 +7,9 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: 'http://localhost:4321', trace: 'retain-on-failure' },
   webServer: { command: 'npm run preview -- --port 4321', url: 'http://localhost:4321', reuseExistingServer: true },
+  // Locally: the installed Chrome. In CI: Playwright's Chromium (PLAYWRIGHT_CHANNEL=chromium).
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
-    { name: 'mobile', use: { ...devices['Pixel 7'], channel: 'chrome' } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], channel: process.env['PLAYWRIGHT_CHANNEL'] ?? 'chrome' } },
+    { name: 'mobile', use: { ...devices['Pixel 7'], channel: process.env['PLAYWRIGHT_CHANNEL'] ?? 'chrome' } },
   ],
 });
