@@ -30,8 +30,21 @@ describe('neutralPeriods', () => {
 describe('insightsOf', () => {
   it('opens with the win and the margin, then the biggest climber', () => {
     const [win, climber] = insightsOf(debrief());
-    expect(win).toEqual({ kind: 'win', winner: 'AAA', runnerUp: 'BBB', third: 'CCC', marginSec: 4 });
-    expect(climber).toEqual({ kind: 'biggest-climber', driver: 'CCC', fromPosition: 9, toPosition: 3, gained: 6 });
+    expect(win).toEqual({ kind: 'win', winner: 'AAA', runnerUp: 'BBB', third: 'CCC', marginSec: 4, finishedUnder: null, marginBeforeNeutralisationSec: null });
+    expect(climber).toEqual({ kind: 'biggest-climber', climbers: [{ driver: 'CCC', fromPosition: 9, toPosition: 3 }], gained: 6 });
+  });
+
+  it('says when the race finished behind the safety car, with the gap before it', () => {
+    const [win] = insightsOf(debrief({ neutralisedLaps: [{ lap: 49, kind: 'SC' }, { lap: 50, kind: 'SC' }], gapsToLeader: { BBB: Array.from({ length: 50 }, (_, i) => (i === 47 ? 32.5 : 1)) } }));
+    expect(win).toMatchObject({ finishedUnder: 'SC', marginBeforeNeutralisationSec: 32.5 });
+  });
+
+  it('names a retirement from the front', () => {
+    const insights = insightsOf(debrief({
+      classification: [row('AAA', 1), row('BBB', 2), row('DDD', 3, { status: 'DNF', lapsCompleted: 47 })],
+      positionsByLap: { DDD: Array.from({ length: 47 }, () => 3) },
+    }));
+    expect(insights.find((insight) => insight.kind === 'retirement')).toEqual({ kind: 'retirement', driver: 'DDD', lap: 48, position: 3 });
   });
 
   it('tells the safety-car story only when enough drivers used it, with the SC discount', () => {
@@ -42,12 +55,22 @@ describe('insightsOf', () => {
     expect(three.find((insight) => insight.kind === 'neutralised-stops')).toEqual({ kind: 'neutralised-stops', period: { kind: 'SC', fromLap: 20, toLap: 21 }, stops: 3, savingSec: 10 });
   });
 
+  it('counts each driver once, ignores red-flag tyre changes and shifts lapped cars to the leader lap', () => {
+    const neutralisedLaps = [{ lap: 20, kind: 'SC' as const }, { lap: 21, kind: 'SC' as const }];
+    const classification = [row('AAA', 1), row('BBB', 2), row('CCC', 3, { lapsCompleted: 48, gapToWinnerSec: null }), row('EEE', 4)];
+    const insights = insightsOf(debrief({
+      neutralisedLaps, classification,
+      pitStops: [stop('AAA', 20), stop('AAA', 21), stop('BBB', 21, { underNeutralisation: 'RED' }), stop('CCC', 18), stop('EEE', 20)],
+    }));
+    expect(insights.find((insight) => insight.kind === 'neutralised-stops')).toMatchObject({ stops: 3 }); // AAA, CCC (L18 + 2 laps down), EEE
+  });
+
   it('calls out a slow green-flag stop but never a garage visit', () => {
-    const insights = insightsOf(debrief({ pitStops: [stop('BBB', 30, { pitLaneSec: 28, deltaToMedianSec: 6 }), stop('CCC', 31, { pitLaneSec: 300, deltaToMedianSec: 278, anomaly: 'long' })] }));
+    const insights = insightsOf(debrief({ pitStops: [stop('AAA', 1, { pitLaneSec: 40, deltaToMedianSec: 18 }), stop('BBB', 30, { pitLaneSec: 28, deltaToMedianSec: 6 }), stop('CCC', 31, { pitLaneSec: 300, deltaToMedianSec: 278, anomaly: 'long' })] }));
     expect(insights.find((insight) => insight.kind === 'costly-stop')).toEqual({ kind: 'costly-stop', driver: 'BBB', lap: 30, pitLaneSec: 28, deltaSec: 6 });
   });
 
   it('summarises a one-phase race by its most common strategy', () => {
-    expect(insightsOf(debrief()).find((insight) => insight.kind === 'common-strategy')).toEqual({ kind: 'common-strategy', stops: 1, drivers: 3, winnerCompounds: ['MEDIUM', 'HARD'] });
+    expect(insightsOf(debrief()).find((insight) => insight.kind === 'common-strategy')).toEqual({ kind: 'common-strategy', stops: 1, drivers: 3, winnerStops: 1, winnerCompounds: ['MEDIUM', 'HARD'], winnerRedFlagChange: false });
   });
 });
