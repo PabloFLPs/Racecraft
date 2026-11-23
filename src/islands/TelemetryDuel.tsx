@@ -137,7 +137,7 @@ function DuelChart({ data, a, b, corners, t, f }: {
             <g key={`s-${v}`}><line className="grid" x1={box.left} x2={box.width - box.right} y1={round(ySpeed(v))} y2={round(ySpeed(v))} /><text x={box.left - 6} y={round(ySpeed(v)) + 4} textAnchor="end">{v}</text></g>
           ))}
           <text x={box.left} y={14} fontSize={11}>{copy.speed}</text>
-          {corners.filter((corner) => corner.distanceM <= maxDistance).map((corner) => (
+          {corners.filter((corner, i, all) => corner.distanceM <= maxDistance && (i === 0 || x(corner.distanceM) - x(all[i - 1]?.distanceM ?? 0) > 22)).map((corner) => (
             <g key={`c-${corner.number}`}>
               <line x1={round(x(corner.distanceM))} x2={round(x(corner.distanceM))} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-line)" strokeDasharray="2 4" />
               <text x={round(x(corner.distanceM))} y={box.height - 10} textAnchor="middle" fontSize={10}>T{corner.number}</text>
@@ -148,13 +148,16 @@ function DuelChart({ data, a, b, corners, t, f }: {
           <text x={box.width - box.right} y={speedBottom + 26} textAnchor="end" fontSize={10}>{copy.braking}</text>
           <polyline points={line(traceA.speedKmh, ySpeed)} fill="none" stroke={a.color} strokeWidth={1.8} />
           <polyline points={line(traceB.speedKmh, ySpeed)} fill="none" stroke={colorB} strokeWidth={1.8} strokeDasharray="5 3" />
+          {yDelta.ticks(4).filter((v) => v !== 0).map((v) => (
+            <g key={`d-${v}`}><line className="grid" x1={box.left} x2={box.width - box.right} y1={round(yDelta(v))} y2={round(yDelta(v))} /><text x={box.left - 6} y={round(yDelta(v)) + 4} textAnchor="end" fontSize={10}>{f.signed(v, 2)}</text></g>
+          ))}
           <line className="axis-zero" x1={box.left} x2={box.width - box.right} y1={round(yDelta(0))} y2={round(yDelta(0))} />
           <text x={box.left + 4} y={round(yDelta(extent * 0.75))} fontSize={10}>{copy.bLoses(b.code)}</text>
           <text x={box.left + 4} y={round(yDelta(-extent * 0.75))} fontSize={10}>{copy.bGains(b.code)}</text>
           <polyline points={line(duel.deltaSec, yDelta)} fill="none" stroke="var(--color-flag)" strokeWidth={2} />
           <text x={box.width - box.right} y={round(yDelta(duel.finalDeltaSec)) - 6} textAnchor="end" fontWeight={700} style={{ fill: 'var(--color-flag)' }}>{f.signed(duel.finalDeltaSec, 3)} s</text>
-          <text x={box.left + 90} y={14} fontWeight={700} style={{ fill: a.color }}>— {a.code} {t.units.lap(traceA.lap)} {f.lapTime(traceA.lapTimeSec)}</text>
-          <text x={box.left + 320} y={14} fontWeight={700} style={{ fill: colorB }}>- - {b.code} {t.units.lap(traceB.lap)} {f.lapTime(traceB.lapTimeSec)}</text>
+          <text x={box.left + 140} y={14} fontWeight={700} style={{ fill: a.color }}>— {a.code} {t.units.lap(traceA.lap)} {f.lapTime(traceA.lapTimeSec)}</text>
+          <text x={box.left + 360} y={14} fontWeight={700} style={{ fill: colorB }}>- - {b.code} {t.units.lap(traceB.lap)} {f.lapTime(traceB.lapTimeSec)}</text>
         </svg>
       </div>
     </>
