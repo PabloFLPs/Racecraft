@@ -90,7 +90,7 @@ export function debriefView(debrief: Debrief, { t, f, writeInsight }: I18n): Deb
 
   const stopCounts = new Map<number, string[]>();
   for (const row of debrief.classification) stopCounts.set(row.pitStops, [...(stopCounts.get(row.pitStops) ?? []), row.driver]);
-  const stopsNote = t.debrief.strategy.stopsNote([...stopCounts.entries()].sort((a, b) => a[0] - b[0]).map(([stops, drivers]) => `${t.debriefIndex.stops(stops)}: ${drivers.length}`).join(', '));
+  const stopsNote = t.debrief.strategy.stopsNote([...stopCounts.entries()].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]).map(([stops, drivers]) => t.debrief.strategy.stopsGroup(drivers.length, stops)).join(', '));
 
   const switches = debrief.switchWindows.map((window, index) => {
     const valid = window.entries.filter((entry) => entry.netGainVsFieldSec !== null);

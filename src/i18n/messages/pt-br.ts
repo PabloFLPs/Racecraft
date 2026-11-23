@@ -55,7 +55,7 @@ export const ptBr = {
     hover: { lap: (n: number) => `Volta ${n}` },
     strategy: {
       title: 'Estratégia', lede: 'Stints de cada piloto na ordem de chegada. Cada barra é um jogo de pneus.',
-      usedTyre: 'pneu usado', stopsNote: (counts: string) => `Paradas por piloto: ${counts}.`,
+      usedTyre: 'pneu usado', stopsNote: (groups: string) => `Paradas: ${groups}.`, stopsGroup: (drivers: number, stops: number) => `${plural(drivers, 'piloto', 'pilotos')} com ${plural(stops, 'parada', 'paradas')}`,
       anomaly: { long: 'tempo de box muito longo (reparo na garagem ou erro de cronometragem)', short: 'tempo de box curto demais (provável erro de cronometragem)' },
       battlesTitle: 'Duelos de pit stop', battlesLede: 'Carros a até 3 s um do outro em que um parou e o rival respondeu em até 6 voltas.',
       noBattles: 'Nenhum duelo de pit stop claro nesta corrida.',

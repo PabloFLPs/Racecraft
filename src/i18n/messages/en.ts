@@ -52,7 +52,7 @@ export const en: Messages = {
     hover: { lap: (n: number) => `Lap ${n}` },
     strategy: {
       title: 'Strategy', lede: 'Each driver’s stints in finishing order. Each bar is one set of tyres.',
-      usedTyre: 'used set', stopsNote: (counts: string) => `Stops per driver: ${counts}.`,
+      usedTyre: 'used set', stopsNote: (groups: string) => `Stops: ${groups}.`, stopsGroup: (drivers: number, stops: number) => `${plural(drivers, 'driver', 'drivers')} with ${plural(stops, 'stop', 'stops')}`,
       anomaly: { long: 'very long pit time (garage repair or a timing glitch)', short: 'pit time too short (likely a timing glitch)' },
       battlesTitle: 'Pit-stop battles', battlesLede: 'Cars within 3 s of each other where one stopped and the rival answered within 6 laps.',
       noBattles: 'No clear pit-stop battle in this race.',
