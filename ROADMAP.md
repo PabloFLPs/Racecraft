@@ -55,8 +55,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 3.2 A short course per track: 5–7 key corners in order, with the challenge as the exercise.
 3.3 Trail-braking and energy-recovery terms in the physics, behind a "realistic" toggle; keep the
     simple model for lessons.
-3.4 ✅ Car marker (original top-down silhouette, facing the direction of travel) in the 3D view and
-    on 2D maps (2026-11-23, v0.14). Still to do: camera that follows the car; keyboard controls for the 3D view.
+3.4 Camera that follows the car in the 3D view; keyboard controls for the 3D view. (A car-silhouette
+    marker was built in v0.14 and removed in v0.18 at Pablo's request: dots read better.)
 3.5 More corner names (community-sourced, per circuit).
 3.7 ✅ Downforce lesson (2026-11-23, v0.17): slider model of how downforce raises cornering speed,
     with the no-grip-limit case. A model, not data.

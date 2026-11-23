@@ -2,10 +2,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ComponentRef } from 'react';
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Shape, ShapeGeometry, Vector3, type Group } from 'three';
-import { CAR_BODY, CAR_DETAIL, CAR_LENGTH, type Polygon } from '../components/car-shape.ts';
-import { easeAngleRad } from '../core/track/heading.ts';
-import { useReducedMotion, useThemeToken } from './browser-state.ts';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Vector3 } from 'three';
 import type { ExplorerProfile } from './lab-types.ts';
 
 interface Props {
@@ -89,70 +86,6 @@ function curtainGeometry({ positions }: Layout): BufferGeometry {
   return geometry;
 }
 
-/** Car marker length in world units (~0.4 = ~200 m on a 5 km lap): exaggerated so it reads at map scale. */
-const CAR_WORLD_LENGTH = 0.42;
-const CAR_LIFT = 0.05;
-
-/** Flat geometry from the shared silhouette, lying in the XZ plane with the nose along +x. */
-function carGeometry(polygons: readonly Polygon[]): ShapeGeometry {
-  const scale = CAR_WORLD_LENGTH / CAR_LENGTH;
-  const shapes = polygons.map((polygon) => {
-    const shape = new Shape();
-    polygon.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x * scale, y * scale) : shape.lineTo(x * scale, y * scale)));
-    shape.closePath();
-    return shape;
-  });
-  // Shape space is XY; rotating −90° about X lays it flat (shape +y → world −z, the map's "up").
-  return new ShapeGeometry(shapes).rotateX(-Math.PI / 2);
-}
-
-/** Yaw on the relief, from the neighbours of a point (world units; matches the map heading). */
-function yawAt(positions: Layout['positions'], index: number): number {
-  const n = positions.length;
-  const before = positions[(index - 3 + n) % n] ?? positions[index];
-  const after = positions[(index + 3) % n] ?? positions[index];
-  if (before === undefined || after === undefined) return 0;
-  // World −z is the map's +y, so the map heading is atan2(−Δz, Δx).
-  return Math.atan2(-(after[2] - before[2]), after[0] - before[0]);
-}
-
-/**
- * The car on the relief. Turns smoothly toward the direction of travel; under reduced motion it
- * snaps. Position follows the cursor directly (the cursor already moves in small steps).
- */
-function Car({ layout: shape, cursor }: { readonly layout: Layout; readonly cursor: number }) {
-  const body = useMemo(() => carGeometry(CAR_BODY), []);
-  const detail = useMemo(() => carGeometry(CAR_DETAIL), []);
-  const accent = useThemeToken('--color-accent', '#f2c230');
-  const ink = useThemeToken('--color-on-accent', '#1c2026');
-  const reduced = useReducedMotion();
-  const group = useRef<Group>(null);
-  const target = yawAt(shape.positions, cursor);
-  const point = shape.positions[cursor] ?? shape.positions[0] ?? [0, 0, 0];
-
-  useEffect(() => () => {
-    body.dispose();
-    detail.dispose();
-  }, [body, detail]);
-
-  useFrame((_, deltaSec) => {
-    const car = group.current;
-    if (car === null) return;
-    car.rotation.y = reduced ? target : easeAngleRad(car.rotation.y, target, deltaSec);
-  });
-
-  return (
-    <group ref={group} position={[point[0], point[1] + CAR_LIFT, point[2]]}>
-      <mesh geometry={body}>
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.35} side={DoubleSide} />
-      </mesh>
-      <mesh geometry={detail} position={[0, 0.004, 0]}>
-        <meshBasicMaterial color={ink} side={DoubleSide} />
-      </mesh>
-    </group>
-  );
-}
-
 const FLIGHT_MS = 520;
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 const START_DIRECTION = new Vector3(...CAMERA_START).normalize();
@@ -226,6 +159,7 @@ export default function Relief3D({ profile, cursor, exaggeration, resetKey, zoom
   const ribbon = useMemo(() => ribbonGeometry(shape), [shape]);
   const curtain = useMemo(() => curtainGeometry(shape), [shape]);
   const controls = useRef<Controls>(null);
+  const car = shape.positions[cursor] ?? shape.positions[0] ?? [0, 0, 0];
   const start = shape.positions[0] ?? [0, 0, 0];
   return (
     // Transparent canvas: the chart frame behind it carries the theme's surface colour.
@@ -243,7 +177,10 @@ export default function Relief3D({ profile, cursor, exaggeration, resetKey, zoom
         <boxGeometry args={[0.04, 0.24, 0.04]} />
         <meshBasicMaterial color="#8a929c" />
       </mesh>
-      <Car layout={shape} cursor={cursor} />
+      <mesh position={[car[0], car[1] + 0.09, car[2]]}>
+        <sphereGeometry args={[0.11, 20, 20]} />
+        <meshStandardMaterial color="#e5483f" emissive="#e5483f" emissiveIntensity={0.4} />
+      </mesh>
       <CameraRig resetKey={resetKey} zoom={zoom} controls={controls} />
       {/* Wheel zoom off: over a full-width canvas it trapped page scrolling. Zoom has its own buttons. */}
       <OrbitControls ref={controls} enableDamping enablePan={false} enableZoom={false} minDistance={4} maxDistance={22} maxPolarAngle={Math.PI / 2.05} target={[0, 0, 0]} />

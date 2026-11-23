@@ -93,32 +93,3 @@ export function useStoredJson<T>(key: string, fallback: T, isValid: (value: unkn
   };
   return [value, write] as const;
 }
-
-/**
- * Current value of a CSS colour token (e.g. '--color-accent'), following theme switches (the toggle
- * flips data-theme on <html>; the system theme can change too). For places CSS can't reach (WebGL).
- */
-export function useThemeToken(name: string, fallback: string): string {
-  const subscribe = useCallback((notify: () => void) => {
-    const observer = new MutationObserver(notify);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    const scheme = window.matchMedia('(prefers-color-scheme: light)');
-    scheme.addEventListener('change', notify);
-    return () => {
-      observer.disconnect();
-      scheme.removeEventListener('change', notify);
-    };
-  }, []);
-  const read = (): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-  return useSyncExternalStore(subscribe, read, () => fallback);
-}
-
-/** true when the reader asked for reduced motion; follows changes. false on the server. */
-export function useReducedMotion(): boolean {
-  const subscribe = useCallback((notify: () => void) => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    query.addEventListener('change', notify);
-    return () => query.removeEventListener('change', notify);
-  }, []);
-  return useSyncExternalStore(subscribe, () => window.matchMedia('(prefers-reduced-motion: reduce)').matches, () => false);
-}

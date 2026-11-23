@@ -48,9 +48,8 @@ Sentence case, no all-caps labels.
   - layout: race filters and track sorting animate through the View Transitions API; pages cross-fade (`@view-transition`);
   - camera: Recenter glides the 3D camera back in 520 ms.
   Everything collapses under `prefers-reduced-motion` (durations → 0.01 ms, view transitions off, the braking run jumps to the result).
-- The car marker is an original top-down open-wheel silhouette (`src/components/car-shape.ts`), not
-  any real car and no livery: accent colour in the lab, team colour in duels (teammate outlined). It
-  is exaggerated in size (≈ 200 m long on the 3D relief) so it reads at map scale.
+- Cars are dots: accent in the lab, team colour in the ghost lap (teammate outlined). A silhouette
+  marker was tried in v0.14 and dropped (poor visibility at map scale).
 - Every scrollable region is focusable; every control is a real button or input with a label.
 - Copy is plain and specific: buttons say what happens ("Download PNG", "Brake"), errors say what to do.
 

@@ -166,7 +166,7 @@ test('lab: play becomes pause with a visible label', async ({ page }) => {
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('lab: without WebGL, a 2D map shows the car and it follows the cursor', async ({ page }) => {
+test('lab: without WebGL, a 2D map shows the dot and it follows the cursor', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     // Pretend the browser has no WebGL; 2D canvases keep working.
@@ -178,10 +178,10 @@ test('lab: without WebGL, a 2D map shows the car and it follows the cursor', asy
   await page.locator('#relief').scrollIntoViewIfNeeded();
   const map = page.getByRole('img', { name: 'Mapa da pista com o carro na posição do cursor' });
   await expect(map).toBeVisible();
-  const car = map.locator('g[transform]');
-  const before = await car.getAttribute('transform');
+  const car = map.locator('circle[data-car]');
+  const before = await car.getAttribute('cx');
   await page.getByRole('group', { name: 'Perfil de altitude' }).press('Shift+ArrowRight');
-  await expect(car).not.toHaveAttribute('transform', before ?? '');
+  await expect(car).not.toHaveAttribute('cx', before ?? '');
 });
 
 test('ghost lap: both cars on the map, play/pause, keyboard scrubbing and a shared cursor', async ({ page }) => {
@@ -189,7 +189,7 @@ test('ghost lap: both cars on the map, play/pause, keyboard scrubbing and a shar
   await page.locator('#duel').scrollIntoViewIfNeeded();
   const map = page.getByRole('img', { name: 'Track map with NOR and VER on the same ghost lap' });
   await expect(map).toBeVisible();
-  await expect(map.locator('g[transform]')).toHaveCount(2);
+  await expect(map.locator('circle[data-car]')).toHaveCount(2);
   await expect(page.getByTestId('ghost-gap')).toHaveText('Side by side');
   const slider = page.getByRole('slider', { name: /Lap time/ });
   await slider.focus();

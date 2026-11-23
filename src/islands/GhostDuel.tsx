@@ -1,10 +1,9 @@
 // Ghost lap: the duel's two best laps replayed on one clock, as two cars on the track map.
 // Part of the duel island (same data, same pair, same ?duel= link). Shares the cursor with the duel
 // chart through the racecraft:cursor event: moving one moves the other.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TrackCursorMap } from '../components/charts/TrackCursorMap.tsx';
 import { distanceAtTime, ghostDurationSec, ghostFrame, roundGap, timeAtDistance } from '../core/race/ghost.ts';
-import { headingsRad } from '../core/track/heading.ts';
 import type { DriverLapTrace, TrackPath } from '../core/race/types.ts';
 import { i18n } from '../i18n/index.ts';
 import { CURSOR_EVENT, emitCursor } from './lab-types.ts';
@@ -33,7 +32,6 @@ const STEP_SEC = 0.1;
 
 export function GhostDuel({ t, f, distanceM, stepM, path, a, b, sameColor }: Props) {
   const copy = t.debrief.duel.ghost;
-  const headings = useMemo(() => headingsRad(path.x, path.y, 2), [path]);
   const duration = ghostDurationSec(a.trace.timeSec, b.trace.timeSec);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -104,8 +102,8 @@ export function GhostDuel({ t, f, distanceM, stepM, path, a, b, sameColor }: Pro
       <div className="chart-frame mx-auto w-full max-w-[22rem]">
         <TrackCursorMap mapX={path.x} mapY={path.y} label={copy.map(a.code, b.code)} cars={[
           // B first, so A is drawn on top when they overlap.
-          { key: b.code, index: indexB, headingRad: headings[indexB] ?? 0, color: b.color, hollow: sameColor },
-          { key: a.code, index: indexA, headingRad: headings[indexA] ?? 0, color: a.color },
+          { key: b.code, index: indexB, color: b.color, hollow: sameColor },
+          { key: a.code, index: indexA, color: a.color },
         ]} />
       </div>
       <div>

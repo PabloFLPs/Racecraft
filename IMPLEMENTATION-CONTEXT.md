@@ -3,6 +3,13 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (late night) — car icons back to dots
+
+- **Pablo:** didn't like the car icons (poor visibility); back to dots. Removed the silhouette, the
+  heading code and the theme/reduced-motion hooks that only the 3D car used; the 3D relief has its
+  original sphere again. The 2D maps (no-WebGL fallback, ghost lap) draw dots; a second car of the
+  same team is an outlined dot.
+
 ## 2026-11-23 (night) — phase E: downforce lesson
 
 - **Proposed:** lesson 3 in the lab (the zones table becomes lesson 4). `corneringLimit` returns

@@ -1,13 +1,10 @@
-// Flat track map with one or more car markers, each placed at a point of the path and facing the
-// direction of travel. Used as the lab's 2D view (no WebGL) and by the ghost duel.
+// Flat track map with one or more car dots, each placed at a point of the path. Used as the lab's 2D view (no WebGL) and by the ghost duel.
 import { useMemo } from 'react';
-import { CarIcon } from '../CarIcon.tsx';
 
 export interface MapCar {
   readonly key: string;
   /** Index into mapX/mapY. */
   readonly index: number;
-  readonly headingRad: number;
   readonly color: string;
   readonly hollow?: boolean;
 }
@@ -20,8 +17,8 @@ interface Props {
   readonly label: string;
   /** Viewbox size (square). */
   readonly size?: number;
-  /** Car length as a share of the viewbox, exaggerated so the marker is readable at map scale. */
-  readonly carShare?: number;
+  /** Dot radius as a share of the viewbox. */
+  readonly dotShare?: number;
   readonly className?: string;
 }
 
@@ -48,7 +45,7 @@ function projection(mapX: readonly number[], mapY: readonly number[], size: numb
   return { path: `M${points.join('L')}Z`, project };
 }
 
-export function TrackCursorMap({ mapX, mapY, cars, label, size = 320, carShare = 0.075, className = 'block h-auto w-full' }: Props) {
+export function TrackCursorMap({ mapX, mapY, cars, label, size = 320, dotShare = 0.024, className = 'block h-auto w-full' }: Props) {
   const { path, project } = useMemo(() => projection(mapX, mapY, size), [mapX, mapY, size]);
   const start = project(0);
   return (
@@ -58,7 +55,10 @@ export function TrackCursorMap({ mapX, mapY, cars, label, size = 320, carShare =
       <circle cx={start[0]} cy={start[1]} r={4} fill="var(--color-chalk)" />
       {cars.map((car) => {
         const [x, y] = project(car.index);
-        return <CarIcon key={car.key} x={x} y={y} headingRad={car.headingRad} length={size * carShare} color={car.color} hollow={car.hollow ?? false} />;
+        // Teammates share a colour: the second dot is outlined, like the dashed teammate line.
+        return car.hollow === true
+          ? <circle key={car.key} data-car={car.key} cx={x} cy={y} r={size * dotShare} fill="var(--color-surface)" stroke={car.color} strokeWidth={3} />
+          : <circle key={car.key} data-car={car.key} cx={x} cy={y} r={size * dotShare} fill={car.color} stroke="var(--color-surface)" strokeWidth={2} />;
       })}
     </svg>
   );
