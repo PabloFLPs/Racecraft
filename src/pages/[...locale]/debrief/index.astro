@@ -3,7 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import MiniStrip from '../../../components/MiniStrip.astro';
 import { neutralPeriods } from '../../../core/race/insights.ts';
 import { races, driverLookup } from '../../../lib/data.ts';
-import { eventName } from '../../../i18n/events.ts';
+import { circuitName, eventName } from '../../../i18n/events.ts';
 import { i18n } from '../../../i18n/index.ts';
 import { localeFromParam, localePath, localeStaticParams } from '../../../i18n/locales.ts';
 
@@ -21,7 +21,7 @@ const cards = entries.map((entry) => {
     slug: `${entry.year}-${entry.slug}`,
     href: localePath(locale, `/debrief/${entry.year}/${entry.slug}/`),
     title: eventName(locale, d.meta.eventName).short,
-    meta: `${d.meta.circuitName}, ${f.shortDate(d.meta.dateIso)}`,
+    meta: `${circuitName(locale, d.meta.circuitName)}, ${f.shortDate(d.meta.dateIso)}`,
     totalLaps: d.meta.totalLaps ?? winner?.lapsCompleted ?? 1,
     phases: d.phases,
     neutral: neutralPeriods(d.neutralisedLaps),

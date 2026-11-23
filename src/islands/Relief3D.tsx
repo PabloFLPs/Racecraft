@@ -143,7 +143,8 @@ export default function Relief3D({ profile, cursor, exaggeration, resetKey }: Pr
         <meshStandardMaterial color="#e5483f" emissive="#e5483f" emissiveIntensity={0.4} />
       </mesh>
       <CameraReset resetKey={resetKey} controls={controls} />
-      <OrbitControls ref={controls} enableDamping enablePan={false} minDistance={4} maxDistance={22} maxPolarAngle={Math.PI / 2.05} target={[0, 0, 0]} />
+      {/* Wheel zoom off: over a full-width canvas it trapped page scrolling. Drag still rotates. */}
+      <OrbitControls ref={controls} enableDamping enablePan={false} enableZoom={false} minDistance={4} maxDistance={22} maxPolarAngle={Math.PI / 2.05} target={[0, 0, 0]} />
     </Canvas>
   );
 }

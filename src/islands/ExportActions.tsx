@@ -37,6 +37,32 @@ function download(dataUrl: string, name: string): void {
   link.click();
 }
 
+/**
+ * html-to-image copies computed styles of HTML elements, but SVG text drawn by stylesheet rules
+ * (`.chart text { fill: … }`) comes out black. Inline the computed paint on every SVG text for the
+ * capture, then put the original inline styles back.
+ */
+async function withInlinedSvgText<T>(root: HTMLElement, capture: () => Promise<T>): Promise<T> {
+  const texts = [...root.querySelectorAll<SVGTextElement>('svg text')];
+  const saved = texts.map((text) => text.getAttribute('style'));
+  for (const text of texts) {
+    const computed = getComputedStyle(text);
+    text.style.fill = computed.fill;
+    text.style.fontFamily = computed.fontFamily;
+    text.style.fontSize = computed.fontSize;
+    text.style.fontWeight = computed.fontWeight;
+  }
+  try {
+    return await capture();
+  } finally {
+    texts.forEach((text, index) => {
+      const original = saved[index];
+      if (original === null || original === undefined) text.removeAttribute('style');
+      else text.setAttribute('style', original);
+    });
+  }
+}
+
 const ignore = (node: HTMLElement): boolean => !(node instanceof HTMLElement && node.dataset['exportIgnore'] !== undefined);
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -87,7 +113,7 @@ async function renderStory(section: HTMLElement, title: string, subtitle: string
   y += 90;
   const chart = section.querySelector<HTMLElement>('.chart-frame');
   if (chart !== null) {
-    const image = await loadImage(await toPng(chart, { pixelRatio: 2, backgroundColor: colors.surface, filter: ignore }));
+    const image = await loadImage(await withInlinedSvgText(chart, () => toPng(chart, { pixelRatio: 2, backgroundColor: colors.surface, filter: ignore })));
     const height = Math.min(820, (image.height / image.width) * width);
     context.drawImage(image, STORY.pad, y, width, height);
     y += height + 70;
@@ -150,7 +176,10 @@ export default function ExportActions({ locale, targetId, fileName, storyTitle, 
       {image && (
         <>
           <button type="button" className="btn" disabled={busy !== null} aria-busy={busy === 'png'} onClick={() => run('png', async () => {
-            download(await toPng(section(), { pixelRatio: 2, backgroundColor: palette().background, filter: ignore, style: { padding: '24px' } }), `${fileName}.png`);
+            const element = section();
+            // No extra padding or margin in the capture: html-to-image keeps the element's own box, so
+            // padding pushed the right and bottom edges out of the image.
+            download(await withInlinedSvgText(element, () => toPng(element, { pixelRatio: 2, backgroundColor: palette().background, filter: ignore, style: { margin: '0' } })), `${fileName}.png`);
             return copy.downloaded;
           }, copy.failed)}>{copy.png}</button>
           <button type="button" className="btn" disabled={busy !== null} aria-busy={busy === 'story'} title={copy.storyHint} onClick={() => run('story', async () => {

@@ -27,8 +27,8 @@ export default function VerticalLesson({ locale }: { readonly locale: Locale }) 
           <button type="button" className="btn" aria-pressed={shape === 'crest'} onClick={() => setShape('crest')}>{copy.crest}</button>
           <button type="button" className="btn" aria-pressed={shape === 'sag'} onClick={() => setShape('sag')}>{copy.sag}</button>
         </div>
-        <label className="field">{copy.speed} <output>{speed} km/h</output><input type="range" min={60} max={320} step={5} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label>
-        <label className="field">{copy.radius} <output>{f.num(radius, 0)} m</output><input type="range" min={300} max={3000} step={50} value={radius} onChange={(e) => setRadius(Number(e.target.value))} /></label>
+        <label className="field">{copy.speed} <output>{speed} km/h</output><input type="range" aria-label={copy.speed} aria-valuetext={`${speed} km/h`} min={60} max={320} step={5} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label>
+        <label className="field">{copy.radius} <output>{f.num(radius, 0)} m</output><input type="range" aria-label={copy.radius} aria-valuetext={`${f.num(radius, 0)} m`} min={300} max={3000} step={50} value={radius} onChange={(e) => setRadius(Number(e.target.value))} /></label>
       </div>
       <div aria-live="polite">
         <p className="heading text-2xl">{copy.result(f.num(Math.max(0, load), 2))}</p>

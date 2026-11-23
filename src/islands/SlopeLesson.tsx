@@ -34,9 +34,9 @@ export default function SlopeLesson({ locale, airDensity }: { readonly locale: L
     <div className="grid gap-6 md:grid-cols-2">
       <div className="grid content-start gap-4">
         <CarPicker value={car} onChange={setCar} labels={t.cars} group={copy.car} />
-        {field(copy.entry, `${entry} km/h`, <input id={`${id}-entry`} type="range" min={120} max={320} step={5} value={entry} onChange={(e) => setEntry(Number(e.target.value))} />)}
-        {field(copy.corner, `${exit} km/h`, <input type="range" min={50} max={200} step={5} value={corner} onChange={(e) => setCorner(Number(e.target.value))} />)}
-        {field(copy.grade, `${f.signed(grade, 1)}% ${grade < 0 ? copy.downhill : grade > 0 ? copy.uphill : ''}`, <input type="range" min={-15} max={15} step={0.5} value={grade} onChange={(e) => setGrade(Number(e.target.value))} />)}
+        {field(copy.entry, `${entry} km/h`, <input id={`${id}-entry`} aria-label={copy.entry} aria-valuetext={`${entry} km/h`} type="range" min={120} max={320} step={5} value={entry} onChange={(e) => setEntry(Number(e.target.value))} />)}
+        {field(copy.corner, `${exit} km/h`, <input aria-label={copy.corner} aria-valuetext={`${exit} km/h`} type="range" min={50} max={200} step={5} value={corner} onChange={(e) => setCorner(Number(e.target.value))} />)}
+        {field(copy.grade, `${f.signed(grade, 1)}% ${grade < 0 ? copy.downhill : grade > 0 ? copy.uphill : ''}`, <input aria-label={copy.grade} aria-valuetext={`${f.signed(grade, 1)}%`} type="range" min={-15} max={15} step={0.5} value={grade} onChange={(e) => setGrade(Number(e.target.value))} />)}
       </div>
       <div aria-live="polite">
         <p className="heading text-2xl">{copy.result(f.num(sloped, 1))}</p>

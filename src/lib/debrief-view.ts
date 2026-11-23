@@ -5,7 +5,7 @@ import { decisiveBattles, insightsOf, neutralPeriods, type NeutralPeriod } from 
 import type { ClassificationRow, Compound, Debrief, Phase, PitBattle, SwitchWindow, TelemetryGap } from '../core/race/types.ts';
 import { whatIfCandidates, type WhatIfCandidate } from '../core/race/what-if.ts';
 import type { I18n } from '../i18n/index.ts';
-import { eventName } from '../i18n/events.ts';
+import { circuitName, eventName } from '../i18n/events.ts';
 import { plainText, type RichText } from '../i18n/rich.ts';
 import { driverLookup } from './data.ts';
 
@@ -27,8 +27,8 @@ export interface DebriefView {
   readonly totalLaps: number;
   readonly winner: ClassificationRow;
   readonly title: string;
-  /** "São Paulo", "Bélgica" / "Belgium": the big title on the race page. */
-  readonly shortName: string;
+  /** "GP da Bélgica" / "Belgian Grand Prix": the big title on the race page. */
+  readonly fullName: string;
   readonly subtitle: string;
   readonly neutral: readonly NeutralPeriod[];
   readonly insights: readonly RichText[];
@@ -124,8 +124,8 @@ export function debriefView(debrief: Debrief, { locale, t, f, writeInsight }: I1
     totalLaps,
     winner,
     title: `${eventName(locale, debrief.meta.eventName).full} ${debrief.meta.year}`,
-    shortName: eventName(locale, debrief.meta.eventName).short,
-    subtitle: t.debrief.subtitle(debrief.meta.circuitName, f.date(debrief.meta.dateIso), totalLaps),
+    fullName: eventName(locale, debrief.meta.eventName).full,
+    subtitle: t.debrief.subtitle(circuitName(locale, debrief.meta.circuitName), f.date(debrief.meta.dateIso), totalLaps),
     neutral,
     insights: insightsOf(debrief).map((insight) => writeInsight(insight, name)),
     chips,

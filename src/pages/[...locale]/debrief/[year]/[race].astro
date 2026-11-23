@@ -48,7 +48,7 @@ const gapSeries = debrief.gapsToLeader;
 <Base locale={locale} title={view.title} description={view.subtitle} source={meta.source}>
   <header class="pt-6">
     <p class="text-sm text-fog"><a href={`${locale === 'pt-br' ? '' : '/en'}/debrief/`}>{t.site.nav.debrief}</a> / {entry.year}</p>
-    <h1 class="display mt-2 text-5xl md:text-7xl">{view.shortName}<span class="block text-fog text-3xl md:text-4xl mt-1 font-[650]">{t.debrief.grandPrix(meta.year)}</span></h1>
+    <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{view.fullName}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">{t.debrief.season(meta.year)}</span></h1>
     <p class="mt-3 text-fog">{view.subtitle}</p>
     <RaceStrip totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} winnerStints={debrief.stints[view.winner.driver] ?? []} winnerName={name(view.winner.driver)} t={t} />
   </header>

@@ -36,7 +36,7 @@ export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutral
         <g key={`phase-${phase.fromLap}`}>
           <rect x={x(phase.fromLap - 0.5)} y={top} width={x(phase.toLap + 0.5) - x(phase.fromLap - 0.5)} height={bottom - top} fill={PHASE_FILL[phase.family]} />
           {showPhaseLabels && (
-            <text x={(x(phase.fromLap - 0.5) + x(phase.toLap + 0.5)) / 2} y={top + 13} textAnchor="middle" fontSize={11}>
+            <text x={(x(phase.fromLap - 0.5) + x(phase.toLap + 0.5)) / 2} y={top - 6} textAnchor="middle" fontSize={11}>
               {familyLabel(phase.family)}
             </text>
           )}

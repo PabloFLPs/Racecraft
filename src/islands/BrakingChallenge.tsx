@@ -96,7 +96,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
   const marker = (s: number, color: string, label: string, dashed: boolean) => (
     <g>
       <line x1={x(s)} x2={x(s)} y1={dashed ? top + 10 : top - 8} y2={height - bottom} stroke={color} strokeWidth={2} strokeDasharray={dashed ? '4 3' : undefined} />
-      <text x={x(s)} y={dashed ? top + 4 : top - 12} textAnchor={dashed ? 'end' : 'middle'} dx={dashed ? -4 : 0} fontWeight={700} style={{ fill: color }}>{label}</text>
+      <text x={x(s)} y={dashed ? top + 4 : top - 12} textAnchor={!dashed ? 'middle' : s > ideal ? 'end' : 'start'} dx={!dashed ? 0 : s > ideal ? -6 : 6} fontWeight={700} style={{ fill: color }}>{label}</text>
     </g>
   );
   const verdict = current?.judgement.verdict;
@@ -133,7 +133,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
       <div className="mt-4 flex flex-wrap items-end gap-4">
         <label className="field min-w-64 grow" htmlFor={`${id}-brake`}>
           <span>{copy.brakeAt} <output>{brakeAt} m</output> {copy.fromApex}</span>
-          <input id={`${id}-brake`} type="range" min={20} max={400} step={1} value={brakeAt} onChange={(event) => { setBrakeAt(Number(event.target.value)); setResult(null); }} />
+          <input id={`${id}-brake`} aria-valuetext={`${brakeAt} m`} type="range" min={20} max={400} step={1} value={brakeAt} onChange={(event) => { setBrakeAt(Number(event.target.value)); setResult(null); }} />
         </label>
         <button type="button" className="btn btn-primary" onClick={brake} disabled={runAt !== null}>{copy.go}</button>
         <button type="button" className="btn" onClick={() => setRevealedKey(scenarioKey)}>{copy.reveal}</button>
@@ -151,7 +151,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
           </div>
         )}
         {revealed && (
-          <p className="anim-rise mt-2 text-sm">{copy.revealed(f.num(ideal, 0), f.num(flat, 0), f.num(Math.abs(ideal - flat), 1), ideal >= flat ? 'earlier' : 'later')}</p>
+          <p className="anim-rise mt-2 text-sm">{copy.revealed(f.num(ideal, 0), f.num(flat, 0), f.num(Math.abs(Math.round(ideal) - Math.round(flat)), 0), ideal >= flat ? 'earlier' : 'later')}</p>
         )}
       </div>
       {scoreRows.length > 0 && (
@@ -162,7 +162,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
           </div>
           <table className="data-table mt-2"><tbody>
             {scoreRows.map((row) => (
-              <tr key={row.key}><td>{row.label}</td><td>{row.car}</td><td className="num">{row.best.ok ? copy.lost(f.num(row.best.lossSec, 2)) : copy.offTrack}</td><td className="num">{copy.attempts(row.best.attempts)}</td></tr>
+              <tr key={row.key}><td>{row.label}</td><td>{row.car}</td><td className="num">{row.best.ok ? copy.lost(f.num(row.best.lossSec, row.best.lossSec < 0.1 ? 3 : 2)) : copy.offTrack}</td><td className="num">{copy.attempts(row.best.attempts)}</td></tr>
             ))}
           </tbody></table>
         </div>

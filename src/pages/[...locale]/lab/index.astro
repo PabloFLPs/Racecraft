@@ -2,7 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import TrackMap from '../../../components/TrackMap.astro';
 import { tracks } from '../../../lib/data.ts';
-import { eventName } from '../../../i18n/events.ts';
+import { circuitName, eventName } from '../../../i18n/events.ts';
 import { i18n } from '../../../i18n/index.ts';
 import { localeFromParam, localePath, localeStaticParams } from '../../../i18n/locales.ts';
 
@@ -16,7 +16,7 @@ const cards = (await tracks()).map((entry) => {
   return {
     slug: `${entry.year}-${entry.slug}`,
     href: localePath(locale, `/lab/${entry.year}/${entry.slug}/`),
-    circuit: meta.circuitName,
+    circuit: circuitName(locale, meta.circuitName),
     event: eventName(locale, meta.eventName).full,
     date: meta.raceDateIso,
     qualifying: meta.session !== 'Race',

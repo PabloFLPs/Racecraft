@@ -3,6 +3,21 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 — two QA agents (UI and content), and fixes
+
+- **Content QA** recomputed summaries from the raw cache. Fixed: SC finish margins, red-flag tyre
+  changes and duplicates in "stopped under the safety car", lapped cars' laps, stop counts that
+  disagreed between summary and strategy, VER's retirement from P3 missing, a P15 battle chosen
+  over the fight for the win, tied climbers, lap-1 damage stops called "the most expensive stop",
+  "Velocidade máxima" that was only the speed trap. PT-BR: ~25 strings (pelotão, one term per
+  concept, full GP name as the race title, Singapura/Cidade do México, penalty wording).
+- **UI QA** drove every control in both themes. Fixed: black chart text and cropping in exports,
+  mobile title overflow on Spa, wheel trapped by the 3D canvas, hover readout covering chart labels
+  (now under the chart, every driver, arrow keys), keyboard scrubbing on the elevation profile,
+  unnamed sliders, focus after "Levar ao desafio", the what-if input fighting edits, phase labels
+  under lines, the 12× scale breaking the view (max 8×), a T14 row without explanation.
+- Left for later: ROADMAP 5.A.
+
 ## 2026-11-23 — light theme, motion, PT-BR pass (asked by Pablo)
 
 - **Pablo:** wants a light theme and quality-of-life animations "like Marksage" while staying fast;

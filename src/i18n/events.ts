@@ -48,3 +48,15 @@ export function eventName(locale: Locale, upstream: string): EventName {
   if (locale === 'pt-br') return PT_BR[upstream] ?? { short: bare, full: upstream };
   return { short: EN_SHORT[upstream] ?? bare, full: upstream };
 }
+
+/** Circuit names are proper nouns; only the ones Brazilians write differently are translated. */
+const PT_BR_CIRCUITS: Readonly<Record<string, string>> = {
+  Singapore: 'Singapura',
+  'Mexico City': 'Cidade do México',
+  Shanghai: 'Xangai',
+  Catalunya: 'Catalunha',
+};
+
+export function circuitName(locale: Locale, upstream: string): string {
+  return locale === 'pt-br' ? (PT_BR_CIRCUITS[upstream] ?? upstream) : upstream;
+}

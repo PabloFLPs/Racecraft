@@ -10,7 +10,7 @@ export const COMPOUND_COLOR: Readonly<Record<Compound, string>> = {
 };
 
 export const FAMILY_COLOR: Readonly<Record<TyreFamily, string>> = {
-  slick: 'color-mix(in srgb, var(--color-hard) 22%, var(--color-surface))',
+  slick: 'color-mix(in srgb, var(--color-fog) 28%, var(--color-surface))',
   inter: 'var(--color-inter)',
   wet: 'var(--color-wet)',
   unknown: 'var(--color-line)',

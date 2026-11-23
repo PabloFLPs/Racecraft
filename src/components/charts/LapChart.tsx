@@ -37,7 +37,8 @@ export interface LapChartProps {
 /** One chart for every "value per lap" view: positions, gap to leader, lap times. Renders on the server or in an island. */
 export function LapChart(props: LapChartProps) {
   const { totalLaps, series, yDomain, invert = false, mode, height = 360, endLabels = mode === 'line', highlightLap = null } = props;
-  const box = makeFrame(height, { right: endLabels ? 56 : 16 });
+  // Top margin holds the phase labels, so lines and dots never run over them.
+  const box = makeFrame(height, { top: 24, right: endLabels ? 56 : 16 });
   const x = lapScale(totalLaps, box);
   const y = scaleLinear().domain(invert ? [yDomain[1], yDomain[0]] : [yDomain[0], yDomain[1]]).range([box.height - box.bottom, box.top]);
   const clampY = (value: number): number => y(Math.min(Math.max(value, Math.min(...yDomain)), Math.max(...yDomain)));

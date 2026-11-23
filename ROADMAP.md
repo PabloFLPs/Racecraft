@@ -57,6 +57,20 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 ## 5. Tech debt and known limits
 
+5.A From the QA pass of 2026-11-23, not fixed yet:
+- 3D view: wheel zoom is off (it trapped page scrolling); add zoom buttons, and fit the camera to the
+  track on narrow screens (Spa is cropped left/right on mobile).
+- `THREE.Clock` deprecation warning (from react-three-fiber) and a WebGL "GPU stall due to ReadPixels"
+  from `preserveDrawingBuffer: true`; drop the flag if the 3D view never needs to be exported.
+- A penalty with no reason in its message (Albon, Silverstone) could take the reason of the incident
+  message with the same timestamp.
+- Switch windows measure gaps to the lap leader, so the leader can never show a gain; compare against
+  the field median gap instead.
+- One incident split by a red flag (SC → red → SC, Mexico) still appears as separate insights.
+- Ties in pace and top speed are not named (only the biggest climber is).
+- Lap times use a dot (1:33.850) next to comma decimals elsewhere in PT-BR; it is the motorsport
+  convention, but decide it explicitly.
+
 5.0 Upstream data: the 2026 Bahrain folder's `corners.json` names the circuit "Kuala Lumpur", and the pages show it. Confirm with TracingInsights before overriding.
 
 5.1 Chart text scales with width on large screens (fixed viewBox, ADR 0005).

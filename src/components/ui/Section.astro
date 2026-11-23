@@ -9,7 +9,7 @@ const { id, title, lede } = Astro.props;
 <section id={id} aria-labelledby={`${id}-title`} class="mt-14 scroll-mt-6" data-export-root>
   <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h2 id={`${id}-title`} class="heading text-2xl" data-export-title>{title}</h2>
+      <h2 id={`${id}-title`} class="heading text-2xl focus:outline-none" tabindex="-1" data-export-title>{title}</h2>
       {lede && <p class="lede mt-1 text-sm">{lede}</p>}
     </div>
     <div class="flex flex-wrap gap-2"><slot name="actions" /></div>

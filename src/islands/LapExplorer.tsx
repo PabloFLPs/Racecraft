@@ -93,7 +93,22 @@ export default function LapExplorer(props: Props) {
   return (
     <div>
       <DriverPicker drivers={props.drivers} selected={selected} onChange={setSelected} labels={{ group: t.debrief.picker.label, top: t.debrief.picker.top(5), all: t.debrief.picker.all, none: t.debrief.picker.none }} />
-      <div className="chart-frame relative overflow-x-auto" tabIndex={0}>
+      <div
+        className="chart-frame relative overflow-x-auto"
+        tabIndex={0}
+        aria-keyshortcuts="ArrowLeft ArrowRight"
+        onKeyDown={(event) => {
+          // Keyboard reading: arrows step one lap, Home/End jump to the ends, Escape clears.
+          const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+          if (step !== 0) {
+            event.preventDefault();
+            setHoverLap(Math.min(props.totalLaps, Math.max(1, (hoverLap ?? (step > 0 ? 0 : props.totalLaps + 1)) + step)));
+          } else if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            setHoverLap(event.key === 'Home' ? 1 : props.totalLaps);
+          } else if (event.key === 'Escape') setHoverLap(null);
+        }}
+      >
         <div ref={svgHost} className="min-w-[640px] touch-pan-y" onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={() => setHoverLap(null)}>
           <LapChart
             totalLaps={props.totalLaps} phases={props.phases} neutral={props.neutral} series={series}
@@ -102,12 +117,19 @@ export default function LapExplorer(props: Props) {
             highlightLap={hoverLap} ariaLabel={props.ariaLabel}
           />
         </div>
-        <div aria-live="polite" className="pointer-events-none absolute right-3 top-3 min-w-28 rounded-md bg-asphalt/90 px-2 py-1 text-xs shadow-sm transition-opacity duration-150" style={{ opacity: hoverLap === null || readout.length === 0 ? 0 : 1 }}>
-          {hoverLap !== null && <div className="mb-0.5 font-semibold">{t.debrief.hover.lap(hoverLap)}</div>}
-          {readout.slice(0, 10).map(({ s, value }) => (
-            <div key={s.id} className="flex justify-between gap-3"><span style={{ color: s.color }}>{s.label}</span><span>{valueText(value)}</span></div>
-          ))}
-        </div>
+      </div>
+      {/* The readout sits under the chart, never over its labels, and lists every selected driver. */}
+      <div aria-live="polite" className="mt-2 flex min-h-6 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+        {hoverLap === null || readout.length === 0 ? (
+          <span className="text-fog">{t.debrief.hover.hint}</span>
+        ) : (
+          <>
+            <span className="font-semibold">{t.debrief.hover.lap(hoverLap)}</span>
+            {readout.map(({ s, value }) => (
+              <span key={s.id} className="whitespace-nowrap"><span style={{ color: s.color }} className="font-semibold">{s.label}</span> {valueText(value)}</span>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );

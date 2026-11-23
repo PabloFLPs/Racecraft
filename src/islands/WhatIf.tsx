@@ -20,6 +20,8 @@ export default function WhatIf({ locale, classification, candidates, names }: Pr
   const first = candidates[0];
   const [driver, setDriver] = useState(first?.driver ?? '');
   const [saved, setSaved] = useState(first?.lossSec ?? 0);
+  // The field keeps what is typed (empty, "2", "25") and the number is clamped to 0–120 s.
+  const [draft, setDraft] = useState(String(first?.lossSec ?? 0));
   if (first === undefined) return null;
   const actual = candidates.find((c) => c.driver === driver)?.actualPosition ?? first.actualPosition;
   const newPosition = positionIfFaster(finishers, driver, saved) ?? actual;
@@ -33,13 +35,20 @@ export default function WhatIf({ locale, classification, candidates, names }: Pr
             const next = candidates.find((c) => c.driver === event.target.value);
             setDriver(event.target.value);
             setSaved(next?.lossSec ?? 0);
+            setDraft(String(next?.lossSec ?? 0));
           }}>
             {candidates.map((c) => <option key={c.driver} value={c.driver}>{names[c.driver] ?? c.driver}</option>)}
           </select>
         </label>
         <label className="field" htmlFor={`${id}-saved`}>
           {copy.saved}
-          <input id={`${id}-saved`} className="input w-24" type="number" min={0} max={120} step={0.5} value={saved} onChange={(event) => setSaved(Math.max(0, Number(event.target.value) || 0))} />
+          <input id={`${id}-saved`} className="input w-24" type="text" inputMode="decimal" value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              const value = Number(event.target.value.replace(',', '.'));
+              setSaved(Number.isFinite(value) ? Math.min(120, Math.max(0, value)) : 0);
+            }}
+            onBlur={() => setDraft(String(saved))} />
         </label>
         <output key={`${driver}-${newPosition}`} htmlFor={`${id}-driver ${id}-saved`} className="anim-pop inline-block pb-2 font-semibold" style={{ color: newPosition < actual ? 'var(--color-good)' : undefined }} aria-live="polite">
           {copy.result(newPosition, actual)}

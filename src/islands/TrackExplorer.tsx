@@ -110,14 +110,28 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
         </div>
         <label className="field min-w-48">
           <span>{copy.exaggeration} <output>{exaggeration}×</output></span>
-          <input type="range" min={1} max={12} step={1} value={exaggeration} onChange={(event) => setExaggeration(Number(event.target.value))} />
+          <input type="range" min={1} max={8} step={1} value={exaggeration} aria-label={copy.exaggeration} aria-valuetext={`${exaggeration}×`} onChange={(event) => setExaggeration(Number(event.target.value))} />
         </label>
         <button type="button" className="btn" onClick={() => setResetKey(resetKey + 1)} disabled={gl !== 'yes'}>
           <svg key={resetKey} className={resetKey > 0 ? 'icon anim-spin-in' : 'icon'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
           {copy.reset}
         </button>
       </div>
-      <div className="chart-frame mt-6 overflow-x-auto" tabIndex={0}>
+      <div
+        className="chart-frame mt-6 overflow-x-auto"
+        tabIndex={0}
+        role="group"
+        aria-label={t.lab.profile.title}
+        aria-keyshortcuts="ArrowLeft ArrowRight"
+        onKeyDown={(event) => {
+          // Arrows move 50 m along the lap (Shift: 250 m); the 3D car follows.
+          const metres = event.key === 'ArrowRight' ? 50 : event.key === 'ArrowLeft' ? -50 : 0;
+          if (metres === 0) return;
+          event.preventDefault();
+          const count = profile.distanceM.length;
+          scrub((((cursor + Math.round((metres * (event.shiftKey ? 5 : 1)) / profile.stepM)) % count) + count) % count);
+        }}
+      >
         <div className="min-w-[640px]">
           <ElevationProfile profile={profile} cursor={cursor} onCursor={scrub} corners={corners}
             labels={{ elevation: t.lab.profile.elevation, speed: t.lab.profile.speed, braking: t.lab.profile.braking, aria: t.lab.profile.title }} />
