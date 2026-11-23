@@ -119,6 +119,14 @@ export default function ExportActions({ locale, targetId, fileName, storyTitle, 
     if (element === null) throw new Error(`Section #${targetId} not found`);
     return element;
   };
+  // Sections whose heading or lede change in the browser (the duel follows the picked pair) are read
+  // at export time, so the image and the text describe what is on screen.
+  const live = (): { subtitle: string; lines: readonly string[] } => {
+    const element = section();
+    const title = element.querySelector('[data-export-title]')?.textContent?.trim();
+    const lede = element.querySelector('[data-export-lede]')?.textContent?.trim();
+    return { subtitle: title !== undefined && title !== '' ? title : storySubtitle, lines: lines.length === 0 && lede !== undefined ? [lede] : lines };
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-export-ignore>
@@ -129,13 +137,15 @@ export default function ExportActions({ locale, targetId, fileName, storyTitle, 
             return copy.downloaded;
           }, copy.failed)}>{copy.png}</button>
           <button type="button" className="btn" disabled={busy} title={copy.storyHint} onClick={() => run(async () => {
-            download(await renderStory(section(), storyTitle, storySubtitle, lines), `${fileName}-9x16.png`);
+            const { subtitle, lines: storyLines } = live();
+            download(await renderStory(section(), storyTitle, subtitle, storyLines), `${fileName}-9x16.png`);
             return copy.downloaded;
           }, copy.failed)}>{copy.story}</button>
         </>
       )}
       <button type="button" className="btn" disabled={busy} onClick={() => run(async () => {
-        await navigator.clipboard.writeText([`${storyTitle} — ${storySubtitle}`, ...lines].join('\n'));
+        const { subtitle, lines: textLines } = live();
+        await navigator.clipboard.writeText([`${storyTitle} — ${subtitle}`, ...textLines].join('\n'));
         return copy.copied;
       }, copy.copyFailed)}>{copy.copy}</button>
       <span role="status" className="text-xs text-fog">{status}</span>

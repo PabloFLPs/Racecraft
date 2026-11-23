@@ -3,6 +3,21 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 — independent review of v0.7, and fixes
+
+An agent that had not seen the work reviewed docs against code and the built pages. Confirmed and fixed:
+- Cars out on lap 1 with no timed lap showed as "+44 laps" with a position (Belgium RUS and four more).
+- "Gap to the leader" was the gap to the eventual winner (negative values drawn at 0); now the lap
+  leader. **Schema v2** — regenerate `data/`.
+- Dry pace counted lap 1 though the page said it didn't.
+- "Challenge" buttons did nothing until the challenge island had hydrated (`client:visible`).
+- With localStorage blocked, the scoreboard was not kept even for the page.
+- Pit-stop counts differed between the index and the race page (red-flag tyre changes).
+- The duel's export kept the default pair; the unreliable-race heading showed "A × B".
+- `npm run data` could do nothing and exit 0 (`--offline --refresh`, `--concurrency abc`).
+- Doc mismatches (signatures, the determinism claim, the React lint wording).
+Left as is, recorded in ROADMAP 5.0: upstream names the Bahrain circuit "Kuala Lumpur".
+
 ## 2026-11-23 — v0.7: the MVPs rebuilt as Racecraft
 
 - **Pablo:** name *Racecraft*; proprietary license; PT-BR + EN from day one; Astro + React islands

@@ -20,8 +20,10 @@ Missing values arrive as `null` or `"None"`; `src/pipeline/source/coerce.ts` tur
 ## Cache and modes
 
 - Every file lands in `.cache/<year>/<event>/<session>/…` on first download.
-- `--offline`: cache only; a missing file is a `DataSourceError`, never a silent skip.
-- `--refresh`: download everything again (TracingInsights sometimes fixes data after a race).
+- `--offline`: cache only. A race whose `session_info.json` is not cached is listed as "Not in the cache"
+  and skipped; any other missing file of a cached race is a `DataSourceError`. No race at all → error.
+- `--refresh`: download everything again (TracingInsights sometimes fixes data after a race). Cannot be combined with `--offline`.
+- `--concurrency` must be a positive integer.
 - Behind an HTTP proxy, Node's `fetch` needs `NODE_USE_ENV_PROXY=1`.
 
 ## What gets written
@@ -45,8 +47,9 @@ Missing values arrive as `null` or `"None"`; `src/pipeline/source/coerce.ts` tur
 
 ## Reproducibility
 
-`npm run data -- --offline --generated-at 2026-11-23T00:00:00Z` twice → byte-identical `data/`.
-`src/pipeline/real-race.test.ts` checks it (plus golden numbers) on the cached São Paulo GP and is
+`npm run data -- --offline --generated-at 2026-11-23T00:00:00Z` twice → byte-identical `data/`
+(checked by hand on 2026-11-23; not automated). `src/pipeline/real-race.test.ts` automates the core of
+it — two in-memory runs of the cached São Paulo GP serialise identically — plus golden numbers, and is
 reported as skipped when that race is not cached.
 
 ## Adding a season or a race

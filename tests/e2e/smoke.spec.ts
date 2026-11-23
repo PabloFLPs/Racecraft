@@ -50,13 +50,33 @@ test('race index filters to wet races', async ({ page }) => {
   expect(wet).toBeLessThan(all);
 });
 
-test('lab: a zone goes to the challenge and an attempt is judged and saved', async ({ page }) => {
+test('lab: a zone goes to the challenge before it has hydrated, and an attempt is judged and saved', async ({ page }) => {
   await page.goto(`/en${TRACK}`);
-  await page.locator('[data-challenge]').first().click();
-  await page.locator('#challenge input[type=range]').fill('300');
+  const button = page.locator('[data-challenge]').nth(1); // not the default zone
+  const zone = await button.getAttribute('data-challenge');
+  await button.click(); // the challenge section is still off-screen and not hydrated here
+  await expect(page.locator('#challenge select')).toHaveValue(zone ?? '');
+  await page.locator('#challenge input[type=range]').fill('380');
   await page.getByRole('button', { name: 'Brake', exact: true }).click();
   await expect(page.locator('#challenge').getByText('Safe, but early')).toBeVisible({ timeout: 5000 });
   await expect(page.locator('#challenge').getByText('Your best results')).toBeVisible();
+});
+
+test('lab: the scoreboard still works for the page when localStorage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+  });
+  await page.goto(`/en${TRACK}`);
+  await page.locator('#challenge').scrollIntoViewIfNeeded();
+  await page.locator('#challenge input[type=range]').fill('380');
+  await page.getByRole('button', { name: 'Brake', exact: true }).click();
+  await expect(page.locator('#challenge').getByText('Your best results')).toBeVisible({ timeout: 5000 });
+});
+
+test('race page: lapped cars and retirements are told apart', async ({ page }) => {
+  await page.goto('/en/debrief/2026/belgian/');
+  const russell = page.locator('#classification tr', { hasText: 'Russell' });
+  await expect(russell).toContainText('Retired');
 });
 
 test.describe('accessibility (axe, serious and critical)', () => {

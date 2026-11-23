@@ -27,7 +27,7 @@ interface Props {
   readonly options: readonly DuelOption[];
   readonly defaultPair: readonly [string, string];
   readonly corners: readonly Corner[];
-  /** Emits the current pair so the section title and export follow it. */
+  /** Heading element to keep in sync with the picked pair (the export reads it at click time). */
   readonly titleId: string;
 }
 
@@ -49,6 +49,7 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
       })
       .then((data) => setLoad({ state: 'ready', data }))
       .catch((error: unknown) => {
+        // Aborted because the island unmounted (navigation): nothing to show, nothing went wrong.
         if (error instanceof DOMException && error.name === 'AbortError') return;
         console.error('Telemetry duel failed to load', error);
         setLoad({ state: 'failed' });

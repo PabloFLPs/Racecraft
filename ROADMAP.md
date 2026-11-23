@@ -55,6 +55,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 ## 5. Tech debt and known limits
 
+5.0 Upstream data: the 2026 Bahrain folder's `corners.json` names the circuit "Kuala Lumpur", and the pages show it. Confirm with TracingInsights before overriding.
+
 5.1 Chart text scales with width on large screens (fixed viewBox, ADR 0005).
 5.2 three.js chunk is 936 KB (245 KB gzipped), loaded only on lab pages when the relief is visible; try importing OrbitControls from three's examples instead of drei, and measure.
 5.3 Export e2e checks the downloads happen and are named right, not the image content; add a visual check.

@@ -81,6 +81,7 @@ export const ptBr = {
       whatIf: { label: 'E se…', driver: 'Piloto', saved: 'segundos a menos', result: (newPosition: number, actual: number) => `terminaria em P${newPosition}${newPosition < actual ? `, ganhando ${plural(actual - newPosition, 'posição', 'posições')}` : ', na mesma posição'}`, note: 'Só pilotos que terminaram na volta do líder podem ser reordenados pelo tempo de prova.' },
     },
     duel: {
+      heading: 'Duelo de telemetria',
       title: (a: string, b: string) => `Duelo de telemetria: ${a} × ${b}`,
       lede: 'Melhor volta de cada um na corrida, ponto a ponto. Escolha quaisquer dois pilotos.',
       pickA: 'Piloto A', pickB: 'Piloto B', swap: 'Trocar A e B',

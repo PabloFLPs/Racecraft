@@ -63,8 +63,10 @@ Rules that follow:
 - Errors are explicit and typed (`DataSourceError`, `TrackDataError`, `DebriefError`). No empty
   `catch`, no swallowed errors: log with context or rethrow. `catch` that ignores an `AbortError` must say so.
 - Intention-revealing names, no abbreviations. Functional style; classes only for errors/clients.
-- React: no manual memoisation unless measured (React Compiler lint is on); browser-only state goes
-  through `src/islands/browser-state.ts` (`useSyncExternalStore`), not effects that copy state.
+- React: oxlint's React plugin includes the React Compiler checks (`purity`, `set-state-in-effect`,
+  `preserve-manual-memoization`). Memoise only expensive work (e.g. 3D geometry, telemetry
+  comparisons), never by default. Browser-only state goes through `src/islands/browser-state.ts`
+  (`useSyncExternalStore`), not effects that copy state.
 - Charts: React SVG components in `src/components/charts/`. They render on the server; islands reuse
   them. Colours come from CSS variables (`src/styles/global.css`), never hard-coded in a chart.
 - Accessibility: every interactive control is a real button/input with a label; scrollable regions
@@ -87,7 +89,8 @@ Rules that follow:
 - localStorage: `racecraft:challenge:<year>/<slug>` → `{ "<zoneKey>|<car>": { ok, lossSec, attempts } }`.
   Treat storage as optional; the app must work when it throws.
 - Cross-island events: `racecraft:cursor` (distance in m), `racecraft:challenge-zone` (zone key)
-  — see `src/islands/lab-types.ts`.
+  — see `src/islands/lab-types.ts`. Islands hydrate on `client:visible`, so a request that must
+  survive until hydration is also stored in the DOM (`#challenge[data-zone]`), not only sent as an event.
 
 ## Commits and versions
 

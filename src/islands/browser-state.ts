@@ -26,13 +26,15 @@ export function useWebGl(): 'unknown' | 'yes' | 'no' {
 
 const listeners = new Map<string, Set<() => void>>();
 const cache = new Map<string, { readonly raw: string | null; readonly value: unknown }>();
+/** Fallback when localStorage throws: values then live as long as the page. */
+const memory = new Map<string, string>();
 
 function readRaw(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return localStorage.getItem(key) ?? memory.get(key) ?? null;
   } catch (error: unknown) {
-    console.warn(`localStorage unavailable for ${key}`, error);
-    return null;
+    console.warn(`localStorage unavailable for ${key}; keeping it for this page only`, error);
+    return memory.get(key) ?? null;
   }
 }
 
@@ -73,10 +75,12 @@ export function useStoredJson<T>(key: string, fallback: T, isValid: (value: unkn
     const raw = JSON.stringify(next);
     try {
       localStorage.setItem(key, raw);
+      memory.delete(key);
     } catch (error: unknown) {
-      console.warn(`Could not save ${key}`, error);
+      console.warn(`Could not save ${key}; keeping it for this page only`, error);
+      memory.set(key, raw);
     }
-    cache.set(key, { raw: readRaw(key) ?? raw, value: next });
+    cache.set(key, { raw: readRaw(key), value: next });
     for (const notify of listeners.get(key) ?? []) notify();
   };
   return [value, write] as const;

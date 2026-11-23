@@ -36,7 +36,7 @@ pipeline and tests use, so there is one implementation of every rule.
 | Layer | Folder | Responsibility | Depends on |
 | --- | --- | --- | --- |
 | Domain | `src/core/race`, `src/core/track` | Classification, phases, switch windows, stints, pit stops and battles, telemetry set, insights (facts), duel, what-if; elevation profile, braking physics, zone reading, challenge judgement | nothing |
-| Application | `src/application` | Use cases: `buildDebrief(session, telemetryPort, source, clock)`, `buildTrackPage(inputs, laps, source, clock)`. Dataset contracts + schema versions | core |
+| Application | `src/application` | Use cases: `buildDebrief(session, telemetryPort, source, generatedAt: Date)`, `buildTrackPage(inputs, lapCount, source, generatedAt: Date)`. Dataset contracts + schema versions | core |
 | Infrastructure | `src/pipeline` | HTTP + cache client, columnar parsing, adapters to domain types, CLI with bounded concurrency, Qualifying fallback, report | core, application, Node |
 | Presentation | `src/pages`, `src/components`, `src/islands`, `src/layouts`, `src/lib`, `src/i18n`, `src/content` | Routes, view models (`src/lib/debrief-view.ts`), charts, islands, words | core, application types |
 
@@ -60,7 +60,8 @@ pipeline and tests use, so there is one implementation of every rule.
 3. Lessons are MDX entries per locale (`src/content/lessons/<locale>/`); the page puts the matching
    physics widget under each one.
 4. Islands talk through two window events (`racecraft:cursor`, `racecraft:challenge-zone`), so the
-   zones table (plain HTML) can drive the 3D view and the challenge.
+   zones table (plain HTML) can drive the 3D view and the challenge. The requested challenge zone is
+   also kept on `#challenge[data-zone]`, because the island may not be hydrated yet when it is asked.
 
 ## Errors and data quality
 

@@ -6,15 +6,16 @@ How each number is computed, and its limits. Code is the reference: file names p
 
 | Analysis | How | Limits |
 | --- | --- | --- |
-| Classification (`analysis.ts`) | Laps completed = last lap with a time; finish order from the final lap; DNF vs lapped from laps completed | Grid position is not in the data: "places gained" is measured from the end of lap 1 |
+| Classification (`analysis.ts`) | Laps completed = last lap with a time; finish order from the final lap; retired (DNF) when the last timed lap ends before the winner finishes or there is no timed lap at all, otherwise lapped | Grid position is not in the data: "places gained" is measured from the end of lap 1 |
 | Tyre phases (`detectPhases`) | Majority tyre family per lap across the field (inters and full wets count as one wet-weather family), merged into phases | — |
 | Neutralisations (`track-status.ts`) | FastF1 track status on the winner's laps: 4 = SC, 5 = red flag, 6/7 = VSC | — |
 | Pit stops (`strategy.ts`) | Pit exit − pit entry; delta vs the median of green-flag stops (all stops when fewer than 3 are green) | Stops < 0.7× or > 2× the median are anomalies (garage repair, timing glitch) and leave highlights and battles; red-flag tyre changes are not stops |
 | Pit battles (`pitBattles`) | Adjacent cars ≤ 3 s apart when one stops; rival stops within 6 laps; gap compared before the first stop and 2 laps after the second | Ignores stops under SC/VSC and weather calls, on purpose |
 | Switch windows (`analyseSwitchWindow`) | Change in gap to the **virtual leader** (first across the line each lap) across the window, minus the 5-lap median trend before it, vs the field median | Mixes the call, the stop, the out lap and traffic (hence the split columns); windows with SC/VSC/red flag are flagged and kept out of the summary |
 | What-if (`what-if.ts`) | Remove X s from a lead-lap finisher's race time and re-rank | No traffic or interaction; lapped cars cannot be re-ranked |
-| Dry pace (`dryPaceRanking`) | Median of clean laps in the longest slick phase: green flag, no pit in/out, ≤ 107% | Not fuel-corrected |
+| Dry pace (`dryPaceRanking`) | Median of clean laps in the longest slick phase: never lap 1, green flag, no pit in/out, ≤ 107% of the driver's median, ≥ 5 laps | Not fuel-corrected |
 | Telemetry duel (`buildTelemetrySet`, `duel.ts`) | Each driver's best race lap resampled every 10 m on a shared grid; delta = elapsed time B − A; biggest loss/gain over 300 m windows, located at the nearest corner | Best laps differ in compound, fuel and moment. Gates: > 107% of the fastest lap, length > 3% off the median, time profile > 3% off the median (corrupt distance channel; healthy 2026 races stay ≤ 1.74%, Hungary 7–14%) |
+| Gap to the leader (`gapsToVirtualLeader`) | Session time at the line minus the first car across the line on that lap (≥ 0) | Since schema v2; v1 measured the gap to the eventual winner |
 | Insights (`insights.ts`) | Facts with thresholds: a notable loss is > 4 s; a costly stop is > 4 s over the median; a neutralisation story needs ≥ 3 stops | Wording is per locale in `src/i18n/insights/` |
 | Penalties (`penalties.ts`) | Race-control "N SECOND … PENALTY FOR CAR n (DRV) - REASON", grouped by driver, seconds, kind and reason | Unknown reasons keep the upstream text |
 

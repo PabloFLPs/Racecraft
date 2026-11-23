@@ -1,13 +1,13 @@
 // "Where would you brake?": drive a real braking zone of this track, metre by metre, then compare
 // with the ideal point and with what a flat track would ask for. Personal bests stay in this browser.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 import { APPROACH_M, elevationAt, judgeAttempt, mergeBest, zoneScenario, type AttemptJudgement, type BestAttempt, type CarKey } from '../core/track/braking.ts';
 import { CARS } from '../core/track/physics.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { useStoredJson } from './browser-state.ts';
 import { CarPicker } from './CarPicker.tsx';
-import { CHALLENGE_EVENT, type ChallengeProfile } from './lab-types.ts';
+import { CHALLENGE_EVENT, requestChallengeZone, requestedChallengeZone, type ChallengeProfile } from './lab-types.ts';
 
 interface ZoneOption {
   readonly key: string;
@@ -30,46 +30,40 @@ const isScores = (value: unknown): value is Scores =>
     typeof entry === 'object' && entry !== null && 'ok' in entry && 'lossSec' in entry && 'attempts' in entry);
 const NO_SCORES: Scores = {};
 
+const subscribeToZoneRequests = (notify: () => void): (() => void) => {
+  window.addEventListener(CHALLENGE_EVENT, notify);
+  return () => window.removeEventListener(CHALLENGE_EVENT, notify);
+};
+
 export default function BrakingChallenge({ locale, profile, zones, storageKey }: Props) {
   const { t, f } = i18n(locale);
   const copy = t.lab.challenge;
   const id = useId();
-  const [zoneKey, setZoneKey] = useState(zones[0]?.key ?? '');
+  // The selected zone lives on the #challenge section, so a request made before hydration is not lost.
+  const requested = useSyncExternalStore(subscribeToZoneRequests, requestedChallengeZone, () => null);
   const [car, setCar] = useState<CarKey>('gt3');
   const [brakeAt, setBrakeAt] = useState(150);
-  const [result, setResult] = useState<{ judgement: AttemptJudgement; improved: boolean } | null>(null);
-  const [revealed, setRevealed] = useState(false);
+  // Results and the reveal belong to one zone + car; changing either hides them.
+  const [result, setResult] = useState<{ key: string; judgement: AttemptJudgement; improved: boolean } | null>(null);
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [runAt, setRunAt] = useState<number | null>(null); // metres before apex of the animated car
   const [scores, saveScores] = useStoredJson<Scores>(storageKey, NO_SCORES, isScores);
-  const host = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onPick = (event: Event): void => {
-      if (!(event instanceof CustomEvent) || typeof event.detail !== 'string') return;
-      if (!zones.some((zone) => zone.key === event.detail)) return;
-      setZoneKey(event.detail);
-      setResult(null);
-      setRevealed(false);
-      host.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-    window.addEventListener(CHALLENGE_EVENT, onPick);
-    return () => window.removeEventListener(CHALLENGE_EVENT, onPick);
-  }, [zones]);
-
-  const option = zones.find((zone) => zone.key === zoneKey) ?? zones[0];
+  const option = zones.find((zone) => zone.key === requested) ?? zones[0];
   const zone = option === undefined ? undefined : profile.brakingZones[option.zoneIndex];
   if (option === undefined || zone === undefined) return null;
   const scenario = zoneScenario(profile, zone, CARS[car]);
-  const reset = (): void => { setResult(null); setRevealed(false); };
+  const scenarioKey = `${option.key}|${car}`;
+  const current = result !== null && result.key === scenarioKey ? result : null;
+  const revealed = revealedKey === scenarioKey;
 
   const brake = (): void => {
     const judgement = judgeAttempt(scenario, brakeAt);
-    const key = `${option.key}|${car}`;
-    const merged = mergeBest(scores[key], { ok: judgement.verdict !== 'overshoot', lossSec: judgement.lossSec });
-    const next = { ...scores, [key]: merged.best };
+    const merged = mergeBest(scores[scenarioKey], { ok: judgement.verdict !== 'overshoot', lossSec: judgement.lossSec });
+    const next = { ...scores, [scenarioKey]: merged.best };
     const finish = (): void => {
       setRunAt(null);
-      setResult({ judgement, improved: merged.improved });
+      setResult({ key: scenarioKey, judgement, improved: merged.improved });
       saveScores(next);
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
@@ -96,8 +90,8 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
   const y = (elevation: number): number => height - bottom - ((elevation - minE) / (maxE - minE)) * (height - top - bottom);
   const yAtDistance = (s: number): number => y(elevationAt(profile, scenario.apexM - s));
   const line = heights.map((h) => `${x(h.s).toFixed(1)},${y(h.e).toFixed(1)}`).join(' ');
-  const ideal = result?.judgement.idealBrakeM ?? judgeAttempt(scenario, brakeAt).idealBrakeM;
-  const flat = result?.judgement.flatBrakeM ?? judgeAttempt(scenario, brakeAt).flatBrakeM;
+  const ideal = current?.judgement.idealBrakeM ?? judgeAttempt(scenario, brakeAt).idealBrakeM;
+  const flat = current?.judgement.flatBrakeM ?? judgeAttempt(scenario, brakeAt).flatBrakeM;
   // Dashed markers (the flat-track point) label on a second row so they never collide with "ideal".
   const marker = (s: number, color: string, label: string, dashed: boolean) => (
     <g>
@@ -105,7 +99,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
       <text x={x(s)} y={dashed ? top + 4 : top - 12} textAnchor={dashed ? 'end' : 'middle'} dx={dashed ? -4 : 0} fontWeight={700} style={{ fill: color }}>{label}</text>
     </g>
   );
-  const verdict = result?.judgement.verdict;
+  const verdict = current?.judgement.verdict;
   const scoreRows = Object.entries(scores).flatMap(([key, best]) => {
     const [zonePart, carPart] = key.split('|');
     const label = zones.find((z) => z.key === zonePart)?.label;
@@ -113,14 +107,14 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
   });
 
   return (
-    <div ref={host} className="scroll-mt-6">
+    <div>
       <div className="flex flex-wrap items-end gap-4">
         <label className="field" htmlFor={`${id}-zone`}>{copy.zone}
-          <select id={`${id}-zone`} className="select" value={option.key} onChange={(event) => { setZoneKey(event.target.value); reset(); }}>
+          <select id={`${id}-zone`} className="select" value={option.key} onChange={(event) => requestChallengeZone(event.target.value)}>
             {zones.map((z) => <option key={z.key} value={z.key}>{z.label}</option>)}
           </select>
         </label>
-        <CarPicker value={car} onChange={(next) => { setCar(next); reset(); }} labels={t.cars} group={copy.car} />
+        <CarPicker value={car} onChange={setCar} labels={t.cars} group={copy.car} />
       </div>
       <p className="mt-2 text-sm text-fog">{copy.scenario(scenario.entryKmh, scenario.targetKmh)}</p>
       <div className="chart-frame mt-3 overflow-x-auto" tabIndex={0}>
@@ -142,18 +136,18 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
           <input id={`${id}-brake`} type="range" min={20} max={400} step={1} value={brakeAt} onChange={(event) => { setBrakeAt(Number(event.target.value)); setResult(null); }} />
         </label>
         <button type="button" className="btn btn-primary" onClick={brake} disabled={runAt !== null}>{copy.go}</button>
-        <button type="button" className="btn" onClick={() => setRevealed(true)}>{copy.reveal}</button>
+        <button type="button" className="btn" onClick={() => setRevealedKey(scenarioKey)}>{copy.reveal}</button>
       </div>
       <div aria-live="polite" className="mt-4 min-h-6">
-        {result !== null && verdict !== undefined && (
+        {current !== null && verdict !== undefined && (
           <div className="rounded-lg border border-line p-3">
             <p className="heading text-xl" style={{ color: verdict === 'overshoot' ? 'var(--color-bad)' : verdict === 'on-target' ? 'var(--color-good)' : undefined }}>{copy[verdict].title}</p>
             <p className="text-sm">
               {verdict === 'overshoot'
-                ? copy.overshoot.body(f.num(result.judgement.attempt.apexKmh, 0), f.num(result.judgement.overKmh, 0))
-                : copy[verdict].body(f.num(Math.abs(result.judgement.missM), 0), f.num(result.judgement.lossSec, verdict === 'early' ? 2 : 3))}
+                ? copy.overshoot.body(f.num(current.judgement.attempt.apexKmh, 0), f.num(current.judgement.overKmh, 0))
+                : copy[verdict].body(f.num(Math.abs(current.judgement.missM), 0), f.num(current.judgement.lossSec, verdict === 'early' ? 2 : 3))}
             </p>
-            {result.improved && <p className="mt-1 text-sm text-good">{copy.personalBest}</p>}
+            {current.improved && <p className="mt-1 text-sm text-good">{copy.personalBest}</p>}
           </div>
         )}
         {revealed && (

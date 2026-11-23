@@ -78,6 +78,7 @@ export const en: Messages = {
       whatIf: { label: 'What if…', driver: 'Driver', saved: 'seconds less', result: (newPosition: number, actual: number) => `would have finished P${newPosition}${newPosition < actual ? `, ${plural(actual - newPosition, 'place', 'places')} up` : ', the same place'}`, note: 'Only drivers who finished on the lead lap can be re-ranked by race time.' },
     },
     duel: {
+      heading: 'Telemetry duel',
       title: (a: string, b: string) => `Telemetry duel: ${a} × ${b}`,
       lede: 'Each driver’s fastest race lap, point by point. Pick any two drivers.',
       pickA: 'Driver A', pickB: 'Driver B', swap: 'Swap A and B',

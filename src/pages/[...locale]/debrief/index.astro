@@ -26,7 +26,8 @@ const cards = entries.map((entry) => {
     podium: d.classification.slice(0, 3).map((row) => ({ name: name(row.driver), color: color(row.driver) })),
     wet: d.phases.some((p) => p.family !== 'slick'),
     neutralised: d.neutralisedLaps.some((n) => n.kind !== 'RED'),
-    facts: [t.debriefIndex.stops(d.pitStops.length), t.debriefIndex.undercuts(d.pitBattles.filter((b) => b.outcome === 'undercut' || b.outcome === 'overcut').length)].join(' · '),
+    // Same count as the race page KPI (red-flag tyre changes are not stops).
+    facts: [t.debriefIndex.stops(d.classification.reduce((sum, row) => sum + row.pitStops, 0)), t.debriefIndex.undercuts(d.pitBattles.filter((b) => b.outcome === 'undercut' || b.outcome === 'overcut').length)].join(' · '),
   };
 });
 ---
