@@ -49,8 +49,8 @@ export function ElevationProfile({ profile, cursor, onCursor, corners, labels }:
         {corners.filter((c, i, all) => c.distanceM <= profile.lengthM && (i === 0 || x(c.distanceM) - x(all[i - 1]?.distanceM ?? 0) > 26)).map((corner) => (
           <text key={corner.number} x={round(x(corner.distanceM))} y={box.height - 10} textAnchor="middle" fontSize={10}>T{corner.number}</text>
         ))}
-        <line x1={round(cursorX)} x2={round(cursorX)} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-medium)" strokeWidth={2} />
-        <circle cx={round(cursorX)} cy={round(yElevation(profile.elevationM[cursor] ?? 0))} r={4.5} fill="var(--color-medium)" />
+        <line x1={round(cursorX)} x2={round(cursorX)} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-accent)" strokeWidth={2} />
+        <circle cx={round(cursorX)} cy={round(yElevation(profile.elevationM[cursor] ?? 0))} r={4.5} fill="var(--color-accent)" />
       </svg>
       <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-fog" aria-hidden="true">
         <span><i className="mr-1 inline-block h-2 w-3 bg-wet align-middle" />{labels.elevation}</span>

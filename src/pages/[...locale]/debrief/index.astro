@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import MiniStrip from '../../../components/MiniStrip.astro';
 import { neutralPeriods } from '../../../core/race/insights.ts';
 import { races, driverLookup } from '../../../lib/data.ts';
+import { eventName } from '../../../i18n/events.ts';
 import { i18n } from '../../../i18n/index.ts';
 import { localeFromParam, localePath, localeStaticParams } from '../../../i18n/locales.ts';
 
@@ -17,8 +18,9 @@ const cards = entries.map((entry) => {
   const { name, color } = driverLookup(d);
   const winner = d.classification[0];
   return {
+    slug: `${entry.year}-${entry.slug}`,
     href: localePath(locale, `/debrief/${entry.year}/${entry.slug}/`),
-    title: d.meta.eventName.replace(' Grand Prix', ''),
+    title: eventName(locale, d.meta.eventName).short,
     meta: `${d.meta.circuitName}, ${f.shortDate(d.meta.dateIso)}`,
     totalLaps: d.meta.totalLaps ?? winner?.lapsCompleted ?? 1,
     phases: d.phases,
@@ -45,10 +47,10 @@ const cards = entries.map((entry) => {
       </fieldset>
       <ol class="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" id="race-list">
         {cards.map((card) => (
-          <li data-wet={String(card.wet)} data-neutralised={String(card.neutralised)}>
+          <li data-wet={String(card.wet)} data-neutralised={String(card.neutralised)} style={`view-transition-name: race-${card.slug}`}>
             <a href={card.href} class="group block no-underline">
               <MiniStrip totalLaps={card.totalLaps} phases={card.phases} neutral={card.neutral} />
-              <h2 class="heading mt-3 text-2xl group-hover:underline decoration-medium decoration-2">{card.title}</h2>
+              <h2 class="heading mt-3 text-2xl group-hover:underline decoration-accent decoration-2">{card.title}</h2>
               <p class="text-sm text-fog">{card.meta}</p>
               <p class="mt-2 flex flex-wrap gap-x-3 text-sm">
                 {card.podium.map((p, i) => <span><span class="text-fog">P{i + 1}</span> <span style={`border-bottom: 2px solid ${p.color}`}>{p.name}</span></span>)}
@@ -69,14 +71,19 @@ const cards = entries.map((entry) => {
   for (const button of buttons) {
     button.addEventListener('click', () => {
       const filter = button.dataset['filter'] ?? 'all';
-      let shown = 0;
       for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
-      for (const item of items) {
-        const visible = filter === 'all' || item.dataset[filter] === 'true';
-        item.hidden = !visible;
-        if (visible) shown++;
-      }
-      if (empty !== null) empty.hidden = shown > 0;
+      const apply = (): void => {
+        let shown = 0;
+        for (const item of items) {
+          const visible = filter === 'all' || item.dataset[filter] === 'true';
+          item.hidden = !visible;
+          if (visible) shown++;
+        }
+        if (empty !== null) empty.hidden = shown > 0;
+      };
+      // Cards glide to their new places instead of jumping (View Transitions; plain update elsewhere).
+      if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
+      else apply();
     });
   }
 </script>

@@ -88,13 +88,18 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
     <div>
       <div className="mb-3 flex flex-wrap items-end gap-3">
         {picker(0)}
-        <button type="button" className="btn" onClick={() => setPair([codeB, codeA])} aria-label={copy.swap} title={copy.swap}>⇄</button>
+        <button type="button" className="btn swap-button" onClick={() => setPair([codeB, codeA])} aria-label={copy.swap} title={copy.swap}>
+          <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
+        </button>
         {picker(1)}
       </div>
-      {load.state === 'loading' && <p className="note" aria-live="polite">{copy.loading}</p>}
+      {load.state === 'loading' && <div className="skeleton h-[470px]" role="status" aria-label={copy.loading} />}
       {load.state === 'failed' && <p className="callout" role="alert">{copy.loadFailed}</p>}
       {load.state === 'ready' && optionA !== undefined && optionB !== undefined && (
-        <DuelChart data={load.data} a={optionA} b={optionB} corners={corners} t={t} f={f} />
+        // Keyed by the pair: a new comparison fades in instead of snapping.
+        <div key={`${optionA.code}-${optionB.code}`} className="anim-fade">
+          <DuelChart data={load.data} a={optionA} b={optionB} corners={corners} t={t} f={f} />
+        </div>
       )}
     </div>
   );
@@ -155,8 +160,8 @@ function DuelChart({ data, a, b, corners, t, f }: {
           <line className="axis-zero" x1={box.left} x2={box.width - box.right} y1={round(yDelta(0))} y2={round(yDelta(0))} />
           <text x={box.left + 4} y={round(yDelta(extent * 0.75))} fontSize={10}>{copy.bLoses(b.code)}</text>
           <text x={box.left + 4} y={round(yDelta(-extent * 0.75))} fontSize={10}>{copy.bGains(b.code)}</text>
-          <polyline points={line(duel.deltaSec, yDelta)} fill="none" stroke="var(--color-flag)" strokeWidth={2} />
-          <text x={box.width - box.right} y={round(yDelta(duel.finalDeltaSec)) - 6} textAnchor="end" fontWeight={700} style={{ fill: 'var(--color-flag)' }}>{f.signed(duel.finalDeltaSec, 3)} s</text>
+          <polyline points={line(duel.deltaSec, yDelta)} fill="none" stroke="var(--color-accent)" strokeWidth={2} />
+          <text x={box.width - box.right} y={round(yDelta(duel.finalDeltaSec)) - 6} textAnchor="end" fontWeight={700} style={{ fill: 'var(--color-accent)' }}>{f.signed(duel.finalDeltaSec, 3)} s</text>
           <text x={box.left + 140} y={14} fontWeight={700} style={{ fill: a.color }}>— {a.code} {t.units.lap(traceA.lap)} {f.lapTime(traceA.lapTimeSec)}</text>
           <text x={box.left + 360} y={14} fontWeight={700} style={{ fill: colorB }}>- - {b.code} {t.units.lap(traceB.lap)} {f.lapTime(traceB.lapTimeSec)}</text>
         </svg>

@@ -102,7 +102,7 @@ export default function LapExplorer(props: Props) {
             highlightLap={hoverLap} ariaLabel={props.ariaLabel}
           />
         </div>
-        <div aria-live="polite" className="pointer-events-none absolute right-3 top-3 min-w-28 rounded-md bg-asphalt/90 px-2 py-1 text-xs" hidden={hoverLap === null || readout.length === 0}>
+        <div aria-live="polite" className="pointer-events-none absolute right-3 top-3 min-w-28 rounded-md bg-asphalt/90 px-2 py-1 text-xs shadow-sm transition-opacity duration-150" style={{ opacity: hoverLap === null || readout.length === 0 ? 0 : 1 }}>
           {hoverLap !== null && <div className="mb-0.5 font-semibold">{t.debrief.hover.lap(hoverLap)}</div>}
           {readout.slice(0, 10).map(({ s, value }) => (
             <div key={s.id} className="flex justify-between gap-3"><span style={{ color: s.color }}>{s.label}</span><span>{valueText(value)}</span></div>

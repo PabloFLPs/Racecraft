@@ -5,6 +5,7 @@ import { decisiveBattles, insightsOf, neutralPeriods, type NeutralPeriod } from 
 import type { ClassificationRow, Compound, Debrief, Phase, PitBattle, SwitchWindow, TelemetryGap } from '../core/race/types.ts';
 import { whatIfCandidates, type WhatIfCandidate } from '../core/race/what-if.ts';
 import type { I18n } from '../i18n/index.ts';
+import { eventName } from '../i18n/events.ts';
 import { plainText, type RichText } from '../i18n/rich.ts';
 import { driverLookup } from './data.ts';
 
@@ -26,6 +27,8 @@ export interface DebriefView {
   readonly totalLaps: number;
   readonly winner: ClassificationRow;
   readonly title: string;
+  /** "São Paulo", "Bélgica" / "Belgium": the big title on the race page. */
+  readonly shortName: string;
   readonly subtitle: string;
   readonly neutral: readonly NeutralPeriod[];
   readonly insights: readonly RichText[];
@@ -46,7 +49,7 @@ export function longestDryPhase(phases: readonly Phase[]): Phase | null {
   return [...phases].filter((phase) => phase.family === 'slick').sort((a, b) => b.toLap - b.fromLap - (a.toLap - a.fromLap))[0] ?? null;
 }
 
-export function debriefView(debrief: Debrief, { t, f, writeInsight }: I18n): DebriefView {
+export function debriefView(debrief: Debrief, { locale, t, f, writeInsight }: I18n): DebriefView {
   const { name, color } = driverLookup(debrief);
   const winner = debrief.classification[0];
   if (winner === undefined) throw new Error(`${debrief.meta.eventName}: empty classification`);
@@ -120,7 +123,8 @@ export function debriefView(debrief: Debrief, { t, f, writeInsight }: I18n): Deb
   return {
     totalLaps,
     winner,
-    title: `${debrief.meta.eventName} ${debrief.meta.year}`,
+    title: `${eventName(locale, debrief.meta.eventName).full} ${debrief.meta.year}`,
+    shortName: eventName(locale, debrief.meta.eventName).short,
     subtitle: t.debrief.subtitle(debrief.meta.circuitName, f.date(debrief.meta.dateIso), totalLaps),
     neutral,
     insights: insightsOf(debrief).map((insight) => writeInsight(insight, name)),

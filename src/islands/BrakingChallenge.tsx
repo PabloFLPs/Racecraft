@@ -123,7 +123,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
           <polyline points={line} fill="none" stroke="var(--color-wet)" strokeWidth={3} />
           <circle cx={x(0)} cy={yAtDistance(0)} r={6} fill="var(--color-chalk)" />
           <text x={x(0) - 8} y={height - 12} textAnchor="end">{copy.apex}</text>
-          {marker(brakeAt, 'var(--color-medium)', copy.you, false)}
+          {marker(brakeAt, 'var(--color-accent)', copy.you, false)}
           {revealed && marker(ideal, 'var(--color-good)', copy.ideal, false)}
           {revealed && Math.abs(flat - ideal) > 1 && marker(flat, 'var(--color-fog)', copy.flat, true)}
           {runAt !== null && <circle cx={x(runAt)} cy={yAtDistance(runAt) - 7} r={7} fill="var(--color-soft)" />}
@@ -140,7 +140,7 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
       </div>
       <div aria-live="polite" className="mt-4 min-h-6">
         {current !== null && verdict !== undefined && (
-          <div className="rounded-lg border border-line p-3">
+          <div key={`${current.key}-${current.judgement.attempt.timeSec}`} className="anim-rise rounded-lg border border-line p-3">
             <p className="heading text-xl" style={{ color: verdict === 'overshoot' ? 'var(--color-bad)' : verdict === 'on-target' ? 'var(--color-good)' : undefined }}>{copy[verdict].title}</p>
             <p className="text-sm">
               {verdict === 'overshoot'
@@ -151,11 +151,11 @@ export default function BrakingChallenge({ locale, profile, zones, storageKey }:
           </div>
         )}
         {revealed && (
-          <p className="mt-2 text-sm">{copy.revealed(f.num(ideal, 0), f.num(flat, 0), f.num(Math.abs(ideal - flat), 1), ideal >= flat ? 'earlier' : 'later')}</p>
+          <p className="anim-rise mt-2 text-sm">{copy.revealed(f.num(ideal, 0), f.num(flat, 0), f.num(Math.abs(ideal - flat), 1), ideal >= flat ? 'earlier' : 'later')}</p>
         )}
       </div>
       {scoreRows.length > 0 && (
-        <div className="mt-6">
+        <div className="anim-fade mt-6">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-fog">{copy.scoreboard}</p>
             <button type="button" className="btn" onClick={() => saveScores({})}>{copy.clear}</button>

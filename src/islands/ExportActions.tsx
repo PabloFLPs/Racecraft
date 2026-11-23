@@ -1,7 +1,7 @@
 // Export a debrief section: a PNG of the section, a 9:16 story image for Reels/Shorts, or the text.
 // Story text is prepared on the server (already localised) and passed in.
 import { toPng } from 'html-to-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 
@@ -18,7 +18,17 @@ interface Props {
 }
 
 const STORY = { width: 1080, height: 1920, pad: 72 } as const;
-const BACKGROUND = '#1c2026';
+/** Export in the theme on screen: read the current tokens instead of hard-coding the dark palette. */
+function token(name: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value === '' ? fallback : value;
+}
+const palette = () => ({
+  background: token('--color-asphalt', '#1c2026'),
+  surface: token('--color-surface', '#242a31'),
+  text: token('--color-chalk', '#ecebe5'),
+  muted: token('--color-fog', '#9ba4ae'),
+});
 
 function download(dataUrl: string, name: string): void {
   const link = document.createElement('a');
@@ -59,7 +69,8 @@ async function renderStory(section: HTMLElement, title: string, subtitle: string
   canvas.height = STORY.height;
   const context = canvas.getContext('2d');
   if (context === null) throw new Error('Canvas 2D is unavailable');
-  context.fillStyle = BACKGROUND;
+  const colors = palette();
+  context.fillStyle = colors.background;
   context.fillRect(0, 0, STORY.width, STORY.height);
   ['#e5483f', '#f2c230', '#e8e8e2', '#3cb46a', '#3d8be0'].forEach((color, index) => {
     context.fillStyle = color;
@@ -67,21 +78,21 @@ async function renderStory(section: HTMLElement, title: string, subtitle: string
   });
   const width = STORY.width - STORY.pad * 2;
   let y = STORY.pad + 130;
-  context.fillStyle = '#ecebe5';
+  context.fillStyle = colors.text;
   context.font = '800 74px "Archivo Variable", sans-serif';
   for (const line of wrap(context, title, width)) { context.fillText(line, STORY.pad, y); y += 84; }
-  context.fillStyle = '#9ba4ae';
+  context.fillStyle = colors.muted;
   context.font = '500 36px "Archivo Variable", sans-serif';
   context.fillText(subtitle, STORY.pad, y + 6);
   y += 90;
   const chart = section.querySelector<HTMLElement>('.chart-frame');
   if (chart !== null) {
-    const image = await loadImage(await toPng(chart, { pixelRatio: 2, backgroundColor: '#242a31', filter: ignore }));
+    const image = await loadImage(await toPng(chart, { pixelRatio: 2, backgroundColor: colors.surface, filter: ignore }));
     const height = Math.min(820, (image.height / image.width) * width);
     context.drawImage(image, STORY.pad, y, width, height);
     y += height + 70;
   }
-  context.fillStyle = '#ecebe5';
+  context.fillStyle = colors.text;
   context.font = '500 40px "Archivo Variable", sans-serif';
   for (const text of lines) {
     for (const line of wrap(context, text, width)) {
@@ -91,7 +102,7 @@ async function renderStory(section: HTMLElement, title: string, subtitle: string
     }
     y += 18;
   }
-  context.fillStyle = '#9ba4ae';
+  context.fillStyle = colors.muted;
   context.font = '600 32px "Archivo Variable", sans-serif';
   context.fillText('Racecraft', STORY.pad, STORY.height - STORY.pad);
   return canvas.toDataURL('image/png');
@@ -100,18 +111,24 @@ async function renderStory(section: HTMLElement, title: string, subtitle: string
 export default function ExportActions({ locale, targetId, fileName, storyTitle, storySubtitle, lines, image = true }: Props) {
   const { t } = i18n(locale);
   const copy = t.debrief.export;
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ readonly text: string; readonly at: number } | null>(null);
+  const [busy, setBusy] = useState<'png' | 'story' | 'copy' | null>(null);
+  // The confirmation fades in, then clears itself so the row returns to rest.
+  useEffect(() => {
+    if (status === null) return;
+    const timer = window.setTimeout(() => setStatus(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
-  const run = async (task: () => Promise<string>, failure: string): Promise<void> => {
-    setBusy(true);
+  const run = async (kind: 'png' | 'story' | 'copy', task: () => Promise<string>, failure: string): Promise<void> => {
+    setBusy(kind);
     try {
-      setStatus(await task());
+      setStatus({ text: await task(), at: Date.now() });
     } catch (error: unknown) {
       console.error(failure, error);
-      setStatus(failure);
+      setStatus({ text: failure, at: Date.now() });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const section = (): HTMLElement => {
@@ -132,23 +149,23 @@ export default function ExportActions({ locale, targetId, fileName, storyTitle, 
     <div className="flex flex-wrap items-center gap-2" data-export-ignore>
       {image && (
         <>
-          <button type="button" className="btn" disabled={busy} onClick={() => run(async () => {
-            download(await toPng(section(), { pixelRatio: 2, backgroundColor: BACKGROUND, filter: ignore, style: { padding: '24px' } }), `${fileName}.png`);
+          <button type="button" className="btn" disabled={busy !== null} aria-busy={busy === 'png'} onClick={() => run('png', async () => {
+            download(await toPng(section(), { pixelRatio: 2, backgroundColor: palette().background, filter: ignore, style: { padding: '24px' } }), `${fileName}.png`);
             return copy.downloaded;
           }, copy.failed)}>{copy.png}</button>
-          <button type="button" className="btn" disabled={busy} title={copy.storyHint} onClick={() => run(async () => {
+          <button type="button" className="btn" disabled={busy !== null} aria-busy={busy === 'story'} title={copy.storyHint} onClick={() => run('story', async () => {
             const { subtitle, lines: storyLines } = live();
             download(await renderStory(section(), storyTitle, subtitle, storyLines), `${fileName}-9x16.png`);
             return copy.downloaded;
           }, copy.failed)}>{copy.story}</button>
         </>
       )}
-      <button type="button" className="btn" disabled={busy} onClick={() => run(async () => {
+      <button type="button" className="btn" disabled={busy !== null} onClick={() => run('copy', async () => {
         const { subtitle, lines: textLines } = live();
         await navigator.clipboard.writeText([`${storyTitle} — ${subtitle}`, ...textLines].join('\n'));
         return copy.copied;
       }, copy.copyFailed)}>{copy.copy}</button>
-      <span role="status" className="text-xs text-fog">{status}</span>
+      <span role="status" className="min-w-24 text-xs text-fog">{status !== null && <span key={status.at} className="anim-rise inline-block">{status.text}</span>}</span>
     </div>
   );
 }

@@ -41,7 +41,7 @@ export default function WhatIf({ locale, classification, candidates, names }: Pr
           {copy.saved}
           <input id={`${id}-saved`} className="input w-24" type="number" min={0} max={120} step={0.5} value={saved} onChange={(event) => setSaved(Math.max(0, Number(event.target.value) || 0))} />
         </label>
-        <output htmlFor={`${id}-driver ${id}-saved`} className="pb-2 font-semibold" style={{ color: newPosition < actual ? 'var(--color-good)' : undefined }} aria-live="polite">
+        <output key={`${driver}-${newPosition}`} htmlFor={`${id}-driver ${id}-saved`} className="anim-pop inline-block pb-2 font-semibold" style={{ color: newPosition < actual ? 'var(--color-good)' : undefined }} aria-live="polite">
           {copy.result(newPosition, actual)}
         </output>
       </div>

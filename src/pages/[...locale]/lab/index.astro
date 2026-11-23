@@ -2,6 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import TrackMap from '../../../components/TrackMap.astro';
 import { tracks } from '../../../lib/data.ts';
+import { eventName } from '../../../i18n/events.ts';
 import { i18n } from '../../../i18n/index.ts';
 import { localeFromParam, localePath, localeStaticParams } from '../../../i18n/locales.ts';
 
@@ -13,9 +14,10 @@ const { t, f } = i18n(locale);
 const cards = (await tracks()).map((entry) => {
   const { meta, profile } = entry.track;
   return {
+    slug: `${entry.year}-${entry.slug}`,
     href: localePath(locale, `/lab/${entry.year}/${entry.slug}/`),
     circuit: meta.circuitName,
-    event: meta.eventName.replace(' Grand Prix', ''),
+    event: eventName(locale, meta.eventName).full,
     date: meta.raceDateIso,
     qualifying: meta.session !== 'Race',
     range: profile.summary.elevationRangeM,
@@ -39,11 +41,11 @@ const cards = (await tracks()).map((entry) => {
       </label>
       <ol class="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" id="track-list">
         {cards.map((card) => (
-          <li data-range={card.range} data-downhill={card.downhill} data-date={card.date}>
+          <li data-range={card.range} data-downhill={card.downhill} data-date={card.date} style={`view-transition-name: track-${card.slug}`}>
             <a href={card.href} class="group flex gap-4 no-underline">
               <TrackMap mapX={card.profile.mapX} mapY={card.profile.mapY} elevation={card.profile.elevationM} size={96} label={card.circuit} />
               <div>
-                <h2 class="heading text-xl group-hover:underline decoration-medium decoration-2">{card.circuit}</h2>
+                <h2 class="heading text-xl group-hover:underline decoration-accent decoration-2">{card.circuit}</h2>
                 <p class="text-sm text-fog">{card.event}</p>
                 <p class="mt-2 text-sm"><span class="heading text-lg">{f.num(card.range, 0)} m</span> <span class="text-fog">{t.labIndex.steepest(f.num(Math.abs(card.downhill), 1))}</span></p>
                 <p class="text-xs text-fog">{t.labIndex.zones(card.zones)}{card.qualifying ? `, ${t.labIndex.fromQualifying}` : ''}</p>
@@ -68,6 +70,8 @@ const cards = (await tracks()).map((entry) => {
       if (typeof va === 'string' && typeof vb === 'string') return vb.localeCompare(va);
       return key === 'downhill' ? Number(va) - Number(vb) : Number(vb) - Number(va);
     });
-    list.append(...items);
+    const apply = (): void => list.append(...items);
+    if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
+    else apply();
   });
 </script>

@@ -79,14 +79,37 @@ test('race page: lapped cars and retirements are told apart', async ({ page }) =
   await expect(russell).toContainText('Retired');
 });
 
-test.describe('accessibility (axe, serious and critical)', () => {
-  for (const path of ['/', '/debrief/', `/en${RACE}`, '/lab/', TRACK]) {
-    test(path, async ({ page }) => {
-      await page.goto(path);
-      await page.waitForLoadState('networkidle');
-      const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
-      const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      expect(blocking.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
-    });
+test.describe('accessibility (axe, serious and critical), both themes', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const path of ['/', '/debrief/', `/en${RACE}`, '/lab/', TRACK]) {
+      test(`${scheme} ${path}`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        if (scheme === 'light') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+        else await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+        const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+        const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        expect(blocking.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+      });
+    }
   }
+});
+
+test('theme toggle switches, persists and survives navigation', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/en/');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.goto('/en/debrief/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('lab: play becomes pause with a visible label', async ({ page }) => {
+  await page.goto(TRACK);
+  await page.getByRole('button', { name: 'Percorrer a volta' }).click();
+  const pause = page.getByRole('button', { name: 'Pausar' });
+  await expect(pause).toBeVisible();
+  await expect(pause).toHaveAttribute('aria-pressed', 'true');
 });

@@ -44,8 +44,8 @@ export default function SlopeLesson({ locale, airDensity }: { readonly locale: L
         <svg viewBox={`0 0 ${width} ${height}`} className="chart mt-3 w-full" aria-hidden="true">
           <polygon points={`${left},${yAt(0)} ${width - right},${yAt(1)} ${width - right},${height} ${left},${height}`} fill="var(--color-surface)" />
           <line x1={left} y1={yAt(0)} x2={width - right} y2={yAt(1)} stroke="var(--color-fog)" strokeWidth={3} />
-          <line x1={slopedPoint.x} x2={slopedPoint.x} y1={slopedPoint.y - 30} y2={slopedPoint.y} stroke="var(--color-medium)" strokeWidth={2.5} />
-          <text x={slopedPoint.x} y={slopedPoint.y - 36} textAnchor="middle" fontWeight={700} style={{ fill: 'var(--color-medium)' }}>{f.num(sloped, 0)} m</text>
+          <line x1={slopedPoint.x} x2={slopedPoint.x} y1={slopedPoint.y - 30} y2={slopedPoint.y} stroke="var(--color-accent)" strokeWidth={2.5} />
+          <text x={slopedPoint.x} y={slopedPoint.y - 36} textAnchor="middle" fontWeight={700} style={{ fill: 'var(--color-accent)' }}>{f.num(sloped, 0)} m</text>
           <line x1={flatPoint.x} x2={flatPoint.x} y1={flatPoint.y} y2={flatPoint.y + 30} stroke="var(--color-fog)" strokeWidth={2} strokeDasharray="4 3" />
           <text x={flatPoint.x} y={flatPoint.y + 46} textAnchor="middle">{t.lab.zones.flat}: {f.num(flat, 0)} m</text>
           <circle cx={width - right} cy={yAt(1)} r={5} fill="var(--color-chalk)" />

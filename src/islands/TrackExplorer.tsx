@@ -88,7 +88,7 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
         <div className="h-[340px] md:h-[440px]" role="img" aria-label={`${copy.title}. ${hud}`}>
           {gl === 'yes' && (
             <WebGlBoundary fallback={fallback}>
-              <Suspense fallback={<p className="note p-4">{t.common.loading}</p>}>
+              <Suspense fallback={<div className="skeleton m-4 h-[calc(100%-2rem)]" role="status" aria-label={t.common.loading} />}>
                 <Relief3D profile={profile} cursor={cursor} exaggeration={exaggeration} resetKey={resetKey} />
               </Suspense>
             </WebGlBoundary>
@@ -98,7 +98,13 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
         <output className="pointer-events-none absolute left-3 top-3 rounded-md bg-asphalt/85 px-2 py-1 text-xs" aria-live="off">{hud}</output>
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-4">
-        <button type="button" className="btn btn-primary" onClick={() => setPlaying(!playing)} aria-pressed={playing}>{playing ? copy.pause : copy.play}</button>
+        <button type="button" className="btn btn-primary min-w-40" onClick={() => setPlaying(!playing)} aria-pressed={playing}>
+          {/* key remounts the icon so it spins in on every switch */}
+          <svg key={playing ? 'pause' : 'play'} className="icon anim-spin-in" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {playing ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /> : <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />}
+          </svg>
+          {playing ? copy.pause : copy.play}
+        </button>
         <div role="group" aria-label={copy.speed} className="flex gap-1">
           {SPEEDS.map((value) => <button key={value} type="button" className="btn" aria-pressed={speed === value} onClick={() => setSpeed(value)}>{value}×</button>)}
         </div>
@@ -106,7 +112,10 @@ export default function TrackExplorer({ locale, profile, corners, initialCursor 
           <span>{copy.exaggeration} <output>{exaggeration}×</output></span>
           <input type="range" min={1} max={12} step={1} value={exaggeration} onChange={(event) => setExaggeration(Number(event.target.value))} />
         </label>
-        <button type="button" className="btn" onClick={() => setResetKey(resetKey + 1)}>{copy.reset}</button>
+        <button type="button" className="btn" onClick={() => setResetKey(resetKey + 1)} disabled={gl !== 'yes'}>
+          <svg key={resetKey} className={resetKey > 0 ? 'icon anim-spin-in' : 'icon'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+          {copy.reset}
+        </button>
       </div>
       <div className="chart-frame mt-6 overflow-x-auto" tabIndex={0}>
         <div className="min-w-[640px]">

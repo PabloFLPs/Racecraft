@@ -1,5 +1,7 @@
 /* Racecraft design tokens. Rationale in docs/design.md.
-   Palette: asphalt surfaces, chalk text, and the tyre-compound colours as the only accents. */
+   Palette: asphalt surfaces, chalk text, and the tyre-compound colours as the only accents.
+   Two themes share every token name: dark (default) and light ([data-theme='light'] on <html>,
+   set before first paint by the script in layouts/Base.astro). */
 @import 'tailwindcss';
 @import '@fontsource-variable/archivo/wdth.css';
 
@@ -22,11 +24,33 @@
   --color-good: #4cc47c;
   --color-bad: #ef6a5f;
   --color-flag: #f2c230;
+  /* Interactive highlight for text, strokes and focus: yellow on dark, deep amber on light. */
+  --color-accent: #f2c230;
+  --color-on-accent: #1c2026;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Light theme: cool paper, not cream; same compound hues, darkened where they carry text. */
+:root[data-theme='light'] {
+  --color-asphalt: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-raised: #e9ecef;
+  --color-line: #d3d8de;
+  --color-chalk: #1b2027;
+  --color-fog: #59626d;
+
+  --color-hard: #b8bdc4;
+  --color-good: #12733f;
+  --color-bad: #c4362c;
+  --color-accent: #6e5000;
 }
 
 @layer base {
   :root {
     color-scheme: dark;
+    accent-color: var(--color-medium);
     background: var(--color-asphalt);
     color: var(--color-chalk);
     font-family: var(--font-sans);
@@ -35,13 +59,17 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
+  :root[data-theme='light'] { color-scheme: light; }
   body { min-height: 100dvh; }
-  :focus-visible { outline: 2px solid var(--color-medium); outline-offset: 2px; border-radius: 3px; }
-  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  a:hover { text-decoration-color: var(--color-medium); }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 3px; transition: outline-offset 120ms var(--ease-out); }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color 150ms var(--ease-out), color 150ms var(--ease-out); }
+  a:hover { text-decoration-color: var(--color-accent); }
+  /* Theme switch: colours ease for 250 ms, only while switching (class set by the toggle). */
+  .theme-switching, .theme-switching * { transition: background-color 250ms var(--ease-out), border-color 250ms var(--ease-out), color 250ms var(--ease-out), fill 250ms var(--ease-out) !important; }
   ::selection { background: color-mix(in srgb, var(--color-medium) 40%, transparent); }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
 }
 
@@ -55,23 +83,34 @@
   .chart-frame svg { display: block; width: 100%; height: auto; }
 
   .btn {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 12px;
     border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-raised); color: var(--color-chalk);
-    font: inherit; font-size: 0.875rem; font-weight: 560; cursor: pointer;
+    font: inherit; font-size: 0.875rem; font-weight: 560; cursor: pointer; user-select: none;
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out), box-shadow 150ms var(--ease-out);
   }
   .btn:hover { border-color: var(--color-fog); }
-  .btn[aria-pressed='true'] { border-color: var(--color-medium); color: var(--color-medium); }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .btn[aria-pressed='true'] { border-color: var(--color-accent); color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-raised)); }
   .btn:disabled { opacity: 0.5; cursor: default; }
-  .btn-primary { background: var(--color-medium); color: #1c2026; border-color: var(--color-medium); font-weight: 700; }
-  .btn-primary:hover { border-color: var(--color-chalk); }
+  .btn[aria-busy='true'] { cursor: progress; background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-chalk) 12%, transparent), transparent); background-size: 200% 100%; animation: shimmer 1s linear infinite; }
+  .swap-button:active svg { transform: rotate(180deg); }
+  .swap-button svg { transition: transform 260ms var(--ease-spring); }
+  .btn-primary, .btn-primary[aria-pressed] { background: var(--color-medium); color: var(--color-on-accent); border-color: var(--color-medium); font-weight: 700; }
+  .btn-primary:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-medium) 30%, transparent); }
+  .btn .icon { width: 1em; height: 1em; flex: none; }
 
   .field { display: grid; gap: 4px; font-size: 0.875rem; color: var(--color-fog); }
   .field output { color: var(--color-chalk); font-weight: 650; }
   .select, .input {
     min-height: 36px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px;
     background: var(--color-raised); color: var(--color-chalk); font: inherit; font-size: 0.875rem;
+    transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
   }
-  input[type='range'] { accent-color: var(--color-medium); width: 100%; }
+  .select:hover, .input:hover { border-color: var(--color-fog); }
+  .select:focus-visible, .input:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+  input[type='range'] { accent-color: var(--color-medium); width: 100%; cursor: pointer; }
+  .data-table tbody tr { transition: background-color 150ms var(--ease-out); }
+  .data-table tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 60%, transparent); }
 
   .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   .data-table th { text-align: left; font-weight: 560; color: var(--color-fog); padding: 6px 8px; border-bottom: 1px solid var(--color-line); }
@@ -90,3 +129,46 @@
   .chart .axis-zero { stroke: var(--color-fog); stroke-opacity: 0.5; }
   .chart .label-strong { fill: var(--color-chalk); font-weight: 650; }
 }
+
+/* ---------- Motion ----------
+   Quality-of-life only: feedback for an action, or a change of state the reader should notice.
+   Fast (enter 160–260 ms, exit 120–220 ms), interruptible, and gone under prefers-reduced-motion. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } }
+@keyframes sink-out { to { opacity: 0; transform: translateY(6px); } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes draw { from { stroke-dashoffset: var(--length, 2000); } to { stroke-dashoffset: 0; } }
+
+@layer components {
+  .anim-fade { animation: fade-in 180ms var(--ease-out) both; }
+  .anim-rise { animation: rise-in 220ms var(--ease-out) both; }
+  .anim-pop { animation: pop 260ms var(--ease-spring) both; }
+  .anim-spin-in { animation: spin-in 260ms var(--ease-spring) both; }
+  .anim-sink-out { animation: sink-out 160ms var(--ease-out) both; }
+  .anim-stagger > * { animation: rise-in 260ms var(--ease-out) both; }
+  .anim-stagger > *:nth-child(2) { animation-delay: 30ms; }
+  .anim-stagger > *:nth-child(3) { animation-delay: 60ms; }
+  .anim-stagger > *:nth-child(4) { animation-delay: 90ms; }
+  .anim-stagger > *:nth-child(5) { animation-delay: 120ms; }
+  .anim-stagger > *:nth-child(n + 6) { animation-delay: 150ms; }
+  /* Loading placeholder: a soft sweep, not a spinner. */
+  .skeleton {
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--color-raised) 25%, color-mix(in srgb, var(--color-raised) 40%, var(--color-surface)) 50%, var(--color-raised) 75%);
+    background-size: 200% 100%; animation: shimmer 1.4s linear infinite;
+  }
+  /* Chart series fade in when added (a driver picked); existing ones never re-animate. */
+  .chart .series-enter { animation: fade-in 220ms var(--ease-out) both; }
+  .chart .cursor-line { transition: x1 80ms linear, x2 80ms linear; }
+}
+
+/* Page-to-page: a short cross-fade between documents (no JS; browsers without support just navigate). */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: fade-out-vt 120ms var(--ease-out) both; }
+  ::view-transition-new(root) { animation: fade-in 180ms var(--ease-out) both; }
+  header.site-header { view-transition-name: site-header; }
+}
+@keyframes fade-out-vt { to { opacity: 0; } }

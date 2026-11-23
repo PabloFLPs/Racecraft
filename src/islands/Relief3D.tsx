@@ -1,8 +1,8 @@
 // WebGL relief of the track (react-three-fiber). Loaded lazily by TrackExplorer, client-side only.
 import { OrbitControls } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
-import { useMemo } from 'react';
-import { BufferAttribute, BufferGeometry, Color, DoubleSide } from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, type ComponentRef } from 'react';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Vector3 } from 'three';
 import type { ExplorerProfile } from './lab-types.ts';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 
 /** World units: the longest side of the track spans 10 units. */
 const SPAN = 10;
+const CAMERA_START: [number, number, number] = [0, 7, 9.5];
 const RIBBON = 0.07;
 const LOW = new Color('#3d8be0');
 const HIGH = new Color('#f2c230');
@@ -83,18 +84,50 @@ function curtainGeometry({ positions }: Layout): BufferGeometry {
   return geometry;
 }
 
+const RESET_MS = 520;
+const easeOut = (t: number): number => 1 - (1 - t) ** 3;
+
+/** "Recenter": glide the camera and the orbit target back to the starting view (instant under reduced motion). */
+function CameraReset({ resetKey, controls }: { readonly resetKey: number; readonly controls: { readonly current: ComponentRef<typeof OrbitControls> | null } }) {
+  const camera = useThree((state) => state.camera);
+  const flight = useRef<{ from: Vector3; target: Vector3; started: number } | null>(null);
+  useEffect(() => {
+    if (resetKey === 0) return; // the mount itself: nothing to undo
+    const orbit = controls.current;
+    if (orbit === null) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      orbit.reset();
+      return;
+    }
+    flight.current = { from: camera.position.clone(), target: orbit.target.clone(), started: performance.now() };
+  }, [resetKey, camera, controls]);
+  useFrame(() => {
+    const orbit = controls.current;
+    const current = flight.current;
+    if (orbit === null || current === null) return;
+    const t = Math.min(1, (performance.now() - current.started) / RESET_MS);
+    const k = easeOut(t);
+    camera.position.lerpVectors(current.from, new Vector3(...CAMERA_START), k);
+    orbit.target.lerpVectors(current.target, new Vector3(0, 0, 0), k);
+    orbit.update();
+    if (t === 1) flight.current = null;
+  });
+  return null;
+}
+
 export default function Relief3D({ profile, cursor, exaggeration, resetKey }: Props) {
   const shape = useMemo(() => layout(profile, exaggeration), [profile, exaggeration]);
   const ribbon = useMemo(() => ribbonGeometry(shape), [shape]);
   const curtain = useMemo(() => curtainGeometry(shape), [shape]);
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const car = shape.positions[cursor] ?? shape.positions[0] ?? [0, 0, 0];
   const start = shape.positions[0] ?? [0, 0, 0];
   return (
-    <Canvas camera={{ position: [0, 7, 9.5], fov: 42 }} dpr={[1, 2]} gl={{ antialias: true, preserveDrawingBuffer: true }}>
-      <color attach="background" args={['#242a31']} />
+    // Transparent canvas: the chart frame behind it carries the theme's surface colour.
+    <Canvas camera={{ position: CAMERA_START, fov: 42 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}>
       <ambientLight intensity={0.75} />
       <directionalLight position={[4, 10, 6]} intensity={1.4} />
-      <gridHelper args={[SPAN * 1.3, 26, '#3b434d', '#2d343c']} />
+      <gridHelper args={[SPAN * 1.3, 26, '#7d8692', '#7d8692']} material-transparent material-opacity={0.28} />
       <mesh geometry={curtain}>
         <meshBasicMaterial color="#3d8be0" transparent opacity={0.12} side={DoubleSide} depthWrite={false} />
       </mesh>
@@ -103,13 +136,14 @@ export default function Relief3D({ profile, cursor, exaggeration, resetKey }: Pr
       </mesh>
       <mesh position={[start[0], start[1] + 0.12, start[2]]}>
         <boxGeometry args={[0.04, 0.24, 0.04]} />
-        <meshBasicMaterial color="#ecebe5" />
+        <meshBasicMaterial color="#8a929c" />
       </mesh>
       <mesh position={[car[0], car[1] + 0.09, car[2]]}>
         <sphereGeometry args={[0.11, 20, 20]} />
         <meshStandardMaterial color="#e5483f" emissive="#e5483f" emissiveIntensity={0.4} />
       </mesh>
-      <OrbitControls key={resetKey} enablePan={false} minDistance={4} maxDistance={22} maxPolarAngle={Math.PI / 2.05} target={[0, 0, 0]} />
+      <CameraReset resetKey={resetKey} controls={controls} />
+      <OrbitControls ref={controls} enableDamping enablePan={false} minDistance={4} maxDistance={22} maxPolarAngle={Math.PI / 2.05} target={[0, 0, 0]} />
     </Canvas>
   );
 }

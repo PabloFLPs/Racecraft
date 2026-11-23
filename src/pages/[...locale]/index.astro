@@ -5,6 +5,7 @@ import TrackMap from '../../components/TrackMap.astro';
 import { neutralPeriods, insightsOf } from '../../core/race/insights.ts';
 import { RichText } from '../../components/ui/RichText.tsx';
 import { races, tracks, driverLookup } from '../../lib/data.ts';
+import { eventName } from '../../i18n/events.ts';
 import { i18n } from '../../i18n/index.ts';
 import { localeFromParam, localePath, localeStaticParams } from '../../i18n/locales.ts';
 
@@ -25,7 +26,7 @@ const latestView = latest === undefined ? null : (() => {
   const firstInsight = insightsOf(d)[0];
   return {
     href: localePath(locale, `/debrief/${latest.year}/${latest.slug}/`),
-    title: d.meta.eventName.replace(' Grand Prix', ''),
+    title: eventName(locale, d.meta.eventName).short,
     meta: `${d.meta.circuitName}, ${f.date(d.meta.dateIso)}`,
     totalLaps: d.meta.totalLaps ?? winner?.lapsCompleted ?? 1,
     phases: d.phases, neutral: neutralPeriods(d.neutralisedLaps), stints: winner ? d.stints[winner.driver] ?? [] : [], winnerName: winner ? name(winner.driver) : '',
@@ -41,7 +42,7 @@ const latestView = latest === undefined ? null : (() => {
   {latestView && (
     <section class="mt-14" aria-labelledby="latest-title">
       <p class="text-sm text-fog">{t.home.latest}</p>
-      <h2 id="latest-title" class="display mt-1 text-4xl"><a href={latestView.href} class="no-underline hover:underline decoration-medium">{latestView.title}</a></h2>
+      <h2 id="latest-title" class="display mt-1 text-4xl"><a href={latestView.href} class="no-underline hover:underline decoration-accent">{latestView.title}</a></h2>
       <p class="text-fog">{latestView.meta}</p>
       {latestView.lede && <p class="measure mt-3"><RichText value={latestView.lede} /></p>}
       <RaceStrip totalLaps={latestView.totalLaps} phases={latestView.phases} neutral={latestView.neutral} winnerStints={latestView.stints} winnerName={latestView.winnerName} t={t} />

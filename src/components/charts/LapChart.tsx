@@ -53,17 +53,17 @@ export function LapChart(props: LapChartProps) {
       {lapTicks(totalLaps).map((lap) => (
         <text key={`x-${lap}`} x={round(x(lap))} y={box.height - 8} textAnchor="middle">{lap}</text>
       ))}
-      {highlightLap !== null && <line x1={x(highlightLap)} x2={x(highlightLap)} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-chalk)" strokeOpacity={0.35} />}
+      {highlightLap !== null && <line className="cursor-line" x1={x(highlightLap)} x2={x(highlightLap)} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-chalk)" strokeOpacity={0.35} />}
       {series.map((s) =>
         mode === 'line' ? (
-          <g key={s.id}>
+          <g key={s.id} className="series-enter">
             {segments(s.values, (index) => x(index + 1), clampY).map((points, index) => (
               <polyline key={index} points={points} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed === true ? '5 4' : undefined} strokeLinejoin="round" />
             ))}
             {endLabels && <EndLabel series={s} x={x} y={clampY} />}
           </g>
         ) : (
-          <g key={s.id}>
+          <g key={s.id} className="series-enter">
             {s.values.map((value, index) =>
               value === null ? null : (
                 <circle key={index} cx={round(x(index + 1))} cy={round(clampY(value))} r={2.6} fill={s.pointColors?.[index] ?? s.color} stroke={s.color} strokeWidth={s.pointColors === undefined ? 0 : 0.8} />

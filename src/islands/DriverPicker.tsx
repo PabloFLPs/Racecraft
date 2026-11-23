@@ -27,7 +27,7 @@ export function DriverPicker({ drivers, selected, onChange, labels }: Props) {
       <span className="mx-1 w-px self-stretch bg-line" aria-hidden="true" />
       {drivers.map((driver) => (
         <button key={driver.code} type="button" className="btn !min-h-8 !px-2 !py-1" aria-pressed={selected.has(driver.code)} onClick={() => toggle(driver.code)}>
-          <span className="h-2.5 w-2.5 rounded-full" style={{ background: driver.color, opacity: selected.has(driver.code) ? 1 : 0.35 }} aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-full transition-[opacity,transform] duration-200 ease-[var(--ease-spring)]" style={{ background: driver.color, opacity: selected.has(driver.code) ? 1 : 0.35, transform: selected.has(driver.code) ? 'scale(1)' : 'scale(0.7)' }} aria-hidden="true" />
           {driver.label}
         </button>
       ))}

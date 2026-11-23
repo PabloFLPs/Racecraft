@@ -10,6 +10,7 @@ import BrakingChallenge from '../../../../islands/BrakingChallenge.tsx';
 import { challengeZones, readZone, trackAirDensity, verticalExtremes, ZONE_THRESHOLDS } from '../../../../core/track/braking.ts';
 import { tracks } from '../../../../lib/data.ts';
 import { cornerLabel } from '../../../../lib/corner-names.ts';
+import { eventName } from '../../../../i18n/events.ts';
 import { i18n } from '../../../../i18n/index.ts';
 import { localeFromParam, localeParam, localePath, LOCALES } from '../../../../i18n/locales.ts';
 
@@ -52,12 +53,12 @@ const stats = [
   { label: t.lab.stats.compression, value: `${f.num(summary.maxVerticalLoad, 2)}×`, hint: t.lab.stats.loadHint },
 ];
 ---
-<Base locale={locale} title={meta.circuitName} description={t.lab.subtitle(meta.eventName, meta.session)} source={meta.source}>
+<Base locale={locale} title={meta.circuitName} description={t.lab.subtitle(eventName(locale, meta.eventName).full, meta.session)} source={meta.source}>
   <header class="flex flex-wrap items-end justify-between gap-6 pt-6">
     <div>
       <p class="text-sm text-fog"><a href={localePath(locale, '/lab/')}>{t.site.nav.lab}</a> / {entry.year}</p>
       <h1 class="display mt-2 text-5xl md:text-7xl">{meta.circuitName}</h1>
-      <p class="mt-3 text-fog">{t.lab.subtitle(meta.eventName, meta.session)}</p>
+      <p class="mt-3 text-fog">{t.lab.subtitle(eventName(locale, meta.eventName).full, meta.session)}</p>
     </div>
     <TrackMap mapX={profile.mapX} mapY={profile.mapY} elevation={profile.elevationM} size={150} label={meta.circuitName} />
   </header>
