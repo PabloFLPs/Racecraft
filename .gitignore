@@ -1,8 +1,8 @@
 node_modules/
-dist/
+/dist/
 .astro/
-.cache/
-data/
+/.cache/
+/data/
 test-results/
 playwright-report/
 .DS_Store
