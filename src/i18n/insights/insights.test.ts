@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import type { Insight } from '../../core/race/insights.ts';
+import { i18n } from '../index.ts';
+import { LOCALES } from '../locales.ts';
+import { plainText } from '../rich.ts';
+
+// One sample of every insight kind: a new kind without wording fails tsc (exhaustive switch) and this test.
+const samples: Insight[] = [
+  { kind: 'win', winner: 'NOR', runnerUp: 'VER', third: 'HAD', marginSec: 14.602 },
+  { kind: 'phases', phases: [{ fromLap: 1, toLap: 16, family: 'inter' }, { fromLap: 17, toLap: 71, family: 'slick' }] },
+  { kind: 'biggest-climber', driver: 'HAD', fromPosition: 9, toPosition: 3, gained: 6 },
+  { kind: 'switch-window', windowIndex: 0, fromFamily: 'inter', toFamily: 'slick', fromLap: 15, toLap: 19, best: { driver: 'NOR', netGainSec: 3.2, stopLap: 16 }, worst: { driver: 'BEA', netGainSec: -9.1, extraPitLaneSec: 14.9, extraOutLapSec: null } },
+  { kind: 'decisive-battle', battle: { firstStopper: 'RUS', secondStopper: 'LEC', firstInLap: 30, secondInLap: 31, firstWasAhead: false, gapBeforeSec: 1.2, gapAfterSec: -0.8, firstStopperGainSec: 2, outcome: 'undercut', comparedAtLap: 33 } },
+  { kind: 'neutralised-stops', period: { kind: 'SC', fromLap: 40, toLap: 43 }, stops: 8, savingSec: 10.2 },
+  { kind: 'red-flag', laps: [12] },
+  { kind: 'costly-stop', driver: 'HAM', lap: 30, pitLaneSec: 28.4, deltaSec: 6.1 },
+  { kind: 'common-strategy', stops: 1, drivers: 14, winnerCompounds: ['MEDIUM', 'HARD'] },
+  { kind: 'dry-pace', leader: 'NOR', medianLapSec: 72.345, second: 'VER', deltaSec: 0.12 },
+  { kind: 'fastest-lap', driver: 'VER', lap: 55, timeSec: 71.2 },
+  { kind: 'penalties', groups: [{ driver: 'STR', seconds: 5, kind: 'time', reason: 'track-limits', rawReason: 'TRACK LIMITS', count: 3 }] },
+];
+
+describe.each(LOCALES)('insight wording (%s)', (locale) => {
+  const { writeInsight } = i18n(locale);
+  it.each(samples.map((sample) => [sample.kind, sample] as const))('words "%s" as a full sentence', (_kind, sample) => {
+    const text = plainText(writeInsight(sample, (code) => `<${code}>`));
+    expect(text.length).toBeGreaterThan(10);
+    expect(text).toMatch(/[.)]$/);
+    expect(text).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  it('keeps upstream names as data (emphasis is a segment, not markup)', () => {
+    const rich = writeInsight(samples[0] as Insight, (code) => `<b>${code}</b>`);
+    expect(rich[0]).toEqual({ strong: '<b>NOR</b>' });
+  });
+});
