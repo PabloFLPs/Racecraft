@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.17.0 — 2026-11-23
+
+### Features
+
+- **lab:** downforce lesson — how wings raise the speed through a flat corner (68f83e8)
+
 ## 0.16.0 — 2026-11-23
 
 ### Features
