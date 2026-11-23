@@ -3,6 +3,18 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.14.0 — 2026-11-23
+
+### Features
+
+- **lab:** car marker that faces the direction of travel, in 3D and on a 2D map (2ea48cd)
+
+## 0.13.1 — 2026-11-23
+
+### Fixes
+
+- **web:** track the telemetry endpoint that .gitignore's data/ rule hid (99ad557)
+
 ## 0.13.0 — 2026-11-23
 
 ### Features
