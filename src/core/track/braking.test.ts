@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARS } from './physics.ts';
 import type { BrakingZone } from './profile.ts';
-import { challengeZones, judgeAttempt, mergeBest, readZone, zoneScenario, type ShapeSource } from './braking.ts';
+import { challengeZones, judgeAttempt, mergeBest, readZone, verticalExtremes, zoneScenario, type ShapeSource } from './braking.ts';
 
 const N = 1000; // 5 km at 5 m
 const shapeWith = (gradientPct: number, curvature = 0): ShapeSource => ({
@@ -50,5 +50,16 @@ describe('braking lessons', () => {
     const clean = mergeBest(first.best, { ok: true, lossSec: 0.2 });
     expect(clean).toEqual({ best: { ok: true, lossSec: 0.2, attempts: 2 }, improved: true });
     expect(mergeBest(clean.best, { ok: true, lossSec: 0.5 })).toEqual({ best: { ok: true, lossSec: 0.2, attempts: 3 }, improved: false });
+  });
+});
+
+describe('verticalExtremes', () => {
+  it('finds a crest and a compression, strongest first, and ignores gentle bumps', () => {
+    const n = 400; // 2 km at 5 m
+    const curvature = Array.from({ length: n }, (_, i) => (i === 100 ? -1 / 400 : i === 300 ? 1 / 800 : i === 200 ? 1 / 20000 : 0));
+    const extremes = verticalExtremes({ distanceM: Array.from({ length: n }, (_, i) => i * 5), verticalCurvature: curvature, referenceSpeedKmh: Array.from({ length: n }, () => 250) });
+    expect(extremes.map((e) => [e.kind, e.distanceM])).toEqual([['crest', 500], ['compression', 1500]]);
+    expect(extremes[0]?.load).toBeLessThan(1);
+    expect(extremes[0]?.radiusM).toBeCloseTo(400, 5);
   });
 });

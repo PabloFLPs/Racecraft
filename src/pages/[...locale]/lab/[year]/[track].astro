@@ -1,0 +1,161 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../../../layouts/Base.astro';
+import Section from '../../../../components/ui/Section.astro';
+import TrackMap from '../../../../components/TrackMap.astro';
+import TrackExplorer from '../../../../islands/TrackExplorer.tsx';
+import SlopeLesson from '../../../../islands/SlopeLesson.tsx';
+import VerticalLesson from '../../../../islands/VerticalLesson.tsx';
+import BrakingChallenge from '../../../../islands/BrakingChallenge.tsx';
+import { challengeZones, readZone, trackAirDensity, verticalExtremes } from '../../../../core/track/braking.ts';
+import { tracks } from '../../../../lib/data.ts';
+import { cornerLabel } from '../../../../lib/corner-names.ts';
+import { i18n } from '../../../../i18n/index.ts';
+import { localeFromParam, localeParam, localePath, LOCALES } from '../../../../i18n/locales.ts';
+
+export async function getStaticPaths() {
+  const entries = await tracks();
+  return LOCALES.flatMap((locale) => entries.map((entry) => ({ params: { locale: localeParam(locale), year: entry.year, track: entry.slug }, props: { entry, others: entries } })));
+}
+
+const { entry, others } = Astro.props;
+const locale = localeFromParam(Astro.params.locale);
+const { t, f } = i18n(locale);
+const { meta, profile, corners } = entry.track;
+const summary = profile.summary;
+const rho = trackAirDensity(profile);
+const label = (corner: number | null) => cornerLabel(meta.circuitName, corner);
+const zones = profile.brakingZones.map((zone, index) => ({ zone, index, reading: readZone(profile, zone) }));
+const challenge = challengeZones(profile, profile.brakingZones).map((zone) => {
+  const index = profile.brakingZones.indexOf(zone);
+  return { key: `Z${index}`, label: label(zone.cornerNumber), zoneIndex: index };
+});
+const challengeKeys = new Set(challenge.map((c) => c.key));
+const extremes = verticalExtremes(profile);
+const meaning = (reading: (typeof zones)[number]['reading']) => {
+  const parts = [reading.slope && t.lab.zones.slope[reading.slope], reading.vertical && t.lab.zones.vertical[reading.vertical]].filter(Boolean).join(' + ');
+  const verdict = reading.barelyBrakes ? t.lab.zones.barely
+    : Math.abs(reading.gt3.effectM) < 2 ? t.lab.zones.small
+    : reading.gt3.effectM > 0 ? t.lab.zones.earlier(f.num(reading.gt3.effectM, 0)) : t.lab.zones.later(f.num(-reading.gt3.effectM, 0));
+  return [parts && `${parts[0]?.toUpperCase()}${parts.slice(1)}.`, verdict, reading.twist && t.lab.zones.twist[reading.twist]].filter(Boolean).join(' ');
+};
+const lessons = (await getCollection('lessons', (lesson) => lesson.id.startsWith(`${locale}/`))).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(lessons.map(async (lesson) => ({ lesson, Content: (await render(lesson)).Content })));
+const explorerProfile = { lengthM: profile.lengthM, stepM: profile.stepM, baseAltitudeM: profile.baseAltitudeM, distanceM: profile.distanceM, elevationM: profile.elevationM, gradientPct: profile.gradientPct, referenceSpeedKmh: profile.referenceSpeedKmh, referenceBrake: profile.referenceBrake, mapX: profile.mapX, mapY: profile.mapY };
+const challengeProfile = { stepM: profile.stepM, baseAltitudeM: profile.baseAltitudeM, gradientPct: profile.gradientPct, verticalCurvature: profile.verticalCurvature, elevationM: profile.elevationM, brakingZones: profile.brakingZones };
+const firstZone = profile.brakingZones[0];
+const stats = [
+  { label: t.lab.stats.range, value: `${f.num(summary.elevationRangeM, 0)} m` },
+  { label: t.lab.stats.downhill, value: `${f.signed(summary.steepestDownhillPct, 1)}%` },
+  { label: t.lab.stats.uphill, value: `${f.signed(summary.steepestUphillPct, 1)}%` },
+  { label: t.lab.stats.crest, value: `${f.num(summary.minVerticalLoad, 2)}×`, hint: t.lab.stats.loadHint },
+  { label: t.lab.stats.compression, value: `${f.num(summary.maxVerticalLoad, 2)}×`, hint: t.lab.stats.loadHint },
+];
+---
+<Base locale={locale} title={meta.circuitName} description={t.lab.subtitle(meta.eventName, meta.session)} source={meta.source}>
+  <header class="flex flex-wrap items-end justify-between gap-6 pt-6">
+    <div>
+      <p class="text-sm text-fog"><a href={localePath(locale, '/lab/')}>{t.site.nav.lab}</a> / {entry.year}</p>
+      <h1 class="display mt-2 text-5xl md:text-7xl">{meta.circuitName}</h1>
+      <p class="mt-3 text-fog">{t.lab.subtitle(meta.eventName, meta.session)}</p>
+    </div>
+    <TrackMap mapX={profile.mapX} mapY={profile.mapY} elevation={profile.elevationM} size={150} label={meta.circuitName} />
+  </header>
+  <dl class="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+    {stats.map((s) => <div><dt class="text-xs text-fog" title={s.hint}>{s.label}</dt><dd class="heading text-2xl">{s.value}</dd></div>)}
+  </dl>
+
+  <Section id="relief" title={t.lab.relief.title} lede={t.lab.relief.lede}>
+    <TrackExplorer client:visible locale={locale} profile={explorerProfile} corners={corners} initialCursor={firstZone ? Math.round(firstZone.startM / profile.stepM) : 0} />
+  </Section>
+
+  {rendered.map(({ lesson, Content }) => (
+    <Section id={`lesson-${lesson.data.order}`} title={lesson.data.title}>
+      <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(lesson.data.order)}</p>
+      <div class="lesson measure mb-6 space-y-3"><Content /></div>
+      {lesson.data.widget === 'slope' && <SlopeLesson client:visible locale={locale} airDensity={rho} />}
+      {lesson.data.widget === 'vertical' && (
+        <>
+          <VerticalLesson client:visible locale={locale} />
+          {extremes.length > 0 && (
+            <div class="mt-6">
+              <h3 class="heading text-lg">{t.lab.vertical.extremes}</h3>
+              <p class="note">{t.lab.vertical.extremesHint}</p>
+              <div class="table-scroll"><table class="data-table mt-2"><tbody>
+                {extremes.map((e) => (
+                  <tr>
+                    <td>{e.kind === 'crest' ? t.lab.vertical.crest : t.lab.vertical.sag}</td>
+                    <td><button type="button" class="underline decoration-dotted underline-offset-4" data-cursor={e.distanceM}>{t.lab.profile.at(f.num(e.distanceM, 0))}</button></td>
+                    <td class="num">{f.num(e.speedKmh, 0)} km/h</td>
+                    <td class="num">R ≈ {f.num(e.radiusM, 0)} m</td>
+                    <td class="num font-semibold">{f.num(e.load, 2)}×</td>
+                  </tr>
+                ))}
+              </tbody></table></div>
+            </div>
+          )}
+        </>
+      )}
+    </Section>
+  ))}
+
+  <Section id="zones" title={t.lab.zones.title} lede={t.lab.zones.lede}>
+    <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(3)}</p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>{t.lab.zones.columns.corner}</th><th class="num">{t.lab.zones.columns.speeds}</th><th class="num">{t.lab.zones.columns.gradient}</th><th class="num">{t.lab.zones.columns.load}</th><th>{t.lab.zones.columns.meaning}</th><th></th></tr></thead>
+        <tbody>
+          {zones.map(({ zone, index, reading }) => (
+            <tr>
+              <td class="whitespace-nowrap"><button type="button" class="underline decoration-dotted underline-offset-4" data-cursor={zone.startM}>{label(zone.cornerNumber)}</button></td>
+              <td class="num">{zone.entryKmh} → {zone.exitKmh} km/h</td>
+              <td class="num">{f.signed(zone.meanGradientPct, 1)}%</td>
+              <td class="num">{f.num(zone.meanVerticalLoadFactor, 2)}×</td>
+              <td class="min-w-64 text-sm">{meaning(reading)}</td>
+              <td>{challengeKeys.has(`Z${index}`) && <button type="button" class="btn" data-challenge={`Z${index}`}>{t.lab.zones.challenge}</button>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </Section>
+
+  {challenge.length > 0 && (
+    <Section id="challenge" title={t.lab.challenge.title} lede={t.lab.challenge.lede}>
+      <BrakingChallenge client:visible locale={locale} profile={challengeProfile} zones={challenge} storageKey={`racecraft:challenge:${entry.id}`} />
+    </Section>
+  )}
+
+  <Section id="method" title={t.lab.method.title}>
+    <ul class="measure list-disc space-y-2 pl-5 text-sm text-fog">
+      <li>{t.lab.method.relief(profile.lapsUsed.length, f.num(profile.lapToLapElevationStdM, 2))}</li>
+      <li>{t.lab.method.physics(f.num(rho, 3))}</li>
+      <li>{t.lab.method.cars}</li>
+      <li>{t.lab.method.limits}</li>
+    </ul>
+  </Section>
+
+  <nav aria-labelledby="other-tracks" class="mt-14">
+    <h2 id="other-tracks" class="heading text-lg">{t.lab.otherTracks}</h2>
+    <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {others.filter((o) => o.id !== entry.id).map((o) => <li><a href={localePath(locale, `/lab/${o.year}/${o.slug}/`)} class="text-fog hover:text-chalk">{o.track.meta.circuitName}</a></li>)}
+    </ul>
+  </nav>
+</Base>
+<script>
+  import { CHALLENGE_EVENT, emitCursor } from '../../../../islands/lab-types.ts';
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-cursor], [data-challenge]') : null;
+    if (target === null) return;
+    const cursor = target.dataset['cursor'];
+    if (cursor !== undefined) {
+      emitCursor(Number(cursor));
+      document.getElementById('relief')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    const zone = target.dataset['challenge'];
+    if (zone !== undefined) window.dispatchEvent(new CustomEvent<string>(CHALLENGE_EVENT, { detail: zone }));
+  });
+</script>
+<style>
+  .lesson :global(strong) { color: var(--color-chalk); }
+</style>

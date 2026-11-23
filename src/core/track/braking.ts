@@ -1,7 +1,7 @@
 // Braking lessons on a real track: turn a braking zone of a TrackProfile into a physics scenario,
 // measure what the elevation changes, and judge a player's attempt. Pure; shared by pages, islands and tests.
 
-import { airDensityAt, CARS, idealBrakePoint, simulateApproach, type ApproachResult, type ApproachScenario, type CarModel } from './physics.ts';
+import { airDensityAt, CARS, idealBrakePoint, simulateApproach, verticalLoad, type ApproachResult, type ApproachScenario, type CarModel } from './physics.ts';
 import type { BrakingZone, TrackProfile } from './profile.ts';
 
 export type CarKey = keyof typeof CARS;
@@ -82,9 +82,10 @@ export function readZone(shape: ShapeSource, zone: BrakingZone): ZoneReading {
   const scenario = zoneScenario(shape, zone, CARS.gt3);
   const barelyBrakes = scenario.targetKmh >= scenario.entryKmh - 5;
   const effectM = barelyBrakes ? 0 : elevationEffectM(scenario);
+  // Only name a twist when the vertical shape that explains it is really there.
   const twist =
-    slope === 'uphill' && effectM > ZONE_THRESHOLDS.smallEffectM ? 'crest-beats-climb'
-    : slope === 'downhill' && effectM < -ZONE_THRESHOLDS.smallEffectM ? 'compression-beats-descent'
+    slope === 'uphill' && vertical === 'crest' && effectM > ZONE_THRESHOLDS.smallEffectM ? 'crest-beats-climb'
+    : slope === 'downhill' && vertical === 'compression' && effectM < -ZONE_THRESHOLDS.smallEffectM ? 'compression-beats-descent'
     : null;
   return { slope, vertical, barelyBrakes, gt3: { entryKmh: scenario.entryKmh, targetKmh: scenario.targetKmh, effectM }, twist };
 }
@@ -129,4 +130,46 @@ export function mergeBest(previous: BestAttempt | undefined, attempt: { readonly
   const attempts = (previous?.attempts ?? 0) + 1;
   const better = previous === undefined || (attempt.ok && (!previous.ok || attempt.lossSec < previous.lossSec));
   return { best: better ? { ...attempt, attempts } : { ...previous, attempts }, improved: better && previous !== undefined };
+}
+
+export interface VerticalExtreme {
+  readonly index: number;
+  readonly distanceM: number;
+  readonly kind: 'crest' | 'compression';
+  /** Vertical load factor at the reference car's real speed (1 = flat). */
+  readonly load: number;
+  readonly speedKmh: number;
+  readonly radiusM: number;
+}
+
+/** Strongest crests and compressions at real speed: local peaks of |load − 1| ≥ 8%, at least 250 m apart. */
+export function verticalExtremes(
+  profile: Pick<TrackProfile, 'distanceM' | 'verticalCurvature' | 'referenceSpeedKmh'>,
+  count = 5,
+): VerticalExtreme[] {
+  const n = profile.distanceM.length;
+  const loads = profile.referenceSpeedKmh.map((speed, i) => verticalLoad(speed, profile.verticalCurvature[i] ?? 0));
+  const deviation = (i: number): number => (loads[((i % n) + n) % n] ?? 1) - 1;
+  const peaks: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const value = deviation(i);
+    if (Math.abs(value) < 0.08) continue;
+    let isPeak = true;
+    for (let k = -10; k <= 10 && isPeak; k++) if (k !== 0 && Math.sign(value) * deviation(i + k) > Math.abs(value)) isPeak = false;
+    if (isPeak && !peaks.some((p) => Math.abs((profile.distanceM[p] ?? 0) - (profile.distanceM[i] ?? 0)) < 250)) peaks.push(i);
+  }
+  return peaks
+    .sort((a, b) => Math.abs(deviation(b)) - Math.abs(deviation(a)))
+    .slice(0, count)
+    .map((index) => {
+      const load = loads[index] ?? 1;
+      return {
+        index,
+        distanceM: profile.distanceM[index] ?? 0,
+        kind: load < 1 ? 'crest' : 'compression',
+        load,
+        speedKmh: profile.referenceSpeedKmh[index] ?? 0,
+        radiusM: Math.abs(1 / (profile.verticalCurvature[index] ?? Number.POSITIVE_INFINITY)),
+      };
+    });
 }
