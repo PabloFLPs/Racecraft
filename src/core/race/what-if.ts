@@ -18,7 +18,9 @@ export function estimatedLossSec(entry: SwitchEntry): number {
 }
 
 /** Finishing position if `driver` had crossed the line `savedSec` earlier. Null if not a lead-lap finisher. */
-export function positionIfFaster(finishers: readonly Finisher[], driver: string, savedSec: number): number | null {
+export type FinishTime = Pick<Finisher, 'driver' | 'finishSessionTimeSec'>;
+
+export function positionIfFaster(finishers: readonly FinishTime[], driver: string, savedSec: number): number | null {
   const own = finishers.find((row) => row.driver === driver);
   if (own === undefined) return null;
   const newTime = own.finishSessionTimeSec - Math.max(0, savedSec);

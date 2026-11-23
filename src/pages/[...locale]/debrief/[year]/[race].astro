@@ -6,6 +6,7 @@ import { RichText } from '../../../../components/ui/RichText.tsx';
 import { StintChart } from '../../../../components/charts/StintChart.tsx';
 import { DivergingBars } from '../../../../components/charts/DivergingBars.tsx';
 import LapExplorer from '../../../../islands/LapExplorer.tsx';
+import { encodeLapData } from '../../../../islands/lap-payload.ts';
 import WhatIf from '../../../../islands/WhatIf.tsx';
 import TelemetryDuel from '../../../../islands/TelemetryDuel.tsx';
 import ExportActions from '../../../../islands/ExportActions.tsx';
@@ -97,7 +98,7 @@ const gapSeries = debrief.gapsToLeader;
 
   <Section id="positions" title={t.debrief.positions.title} lede={t.debrief.positions.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="positions" fileName={`${fileBase}-positions`} storyTitle={view.title} storySubtitle={t.debrief.positions.title} lines={storyText(view.insights, 2)} />
-    <LapExplorer client:visible locale={locale} metric="positions" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} values={debrief.positionsByLap} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.positions.title} />
+    <LapExplorer client:visible locale={locale} metric="positions" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: debrief.positionsByLap }, 0)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.positions.title} />
   </Section>
 
   <Section id="strategy" title={t.debrief.strategy.title} lede={t.debrief.strategy.lede}>
@@ -147,7 +148,7 @@ const gapSeries = debrief.gapsToLeader;
             />
           </div></div>
           <p class="note mt-2">{s.window.bySwitchLap.map((g) => t.debrief.switchWindow.byLap(g.switchOutLap - 1, `${f.signed(g.meanNetGainSec)} s`, g.drivers.length)).join('; ')}.</p>
-          {s.candidates.length > 0 && <WhatIf client:visible locale={locale} classification={debrief.classification} candidates={s.candidates} names={view.names} />}
+          {s.candidates.length > 0 && <WhatIf client:visible locale={locale} finishers={view.finishers} candidates={s.candidates} names={view.names} />}
           <p class="note mt-3">{t.debrief.switchWindow.method}</p>
         </>
       )}
@@ -156,7 +157,7 @@ const gapSeries = debrief.gapsToLeader;
 
   <Section id="trace" title={t.debrief.trace.title} lede={t.debrief.trace.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="trace" fileName={`${fileBase}-trace`} storyTitle={view.title} storySubtitle={t.debrief.trace.title} lines={storyText(view.insights, 2)} />
-    <LapExplorer client:visible locale={locale} metric="gaps" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} values={gapSeries} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.trace.title} />
+    <LapExplorer client:visible locale={locale} metric="gaps" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: gapSeries }, 1)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.trace.title} />
   </Section>
 
   <Section id="duel" title={defaultPair && telemetry !== null && !telemetry.unreliable ? t.debrief.duel.title(name(defaultPair[0]), name(defaultPair[1])) : t.debrief.duel.heading} lede={t.debrief.duel.lede}>
@@ -168,7 +169,7 @@ const gapSeries = debrief.gapsToLeader;
   </Section>
 
   <Section id="lap-times" title={t.debrief.lapTimes.title} lede={t.debrief.lapTimes.lede}>
-    <LapExplorer client:visible locale={locale} metric="lapTimes" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} values={view.lapTimes} compounds={view.lapCompounds} excludedLaps={view.excludedLaps} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
+    <LapExplorer client:visible locale={locale} metric="lapTimes" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: view.lapTimes, compounds: view.lapCompounds, excluded: view.excludedLaps }, 3)} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
   </Section>
 
 </Base>

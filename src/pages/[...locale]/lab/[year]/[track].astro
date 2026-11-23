@@ -7,6 +7,7 @@ import TrackExplorer from '../../../../islands/TrackExplorer.tsx';
 import SlopeLesson from '../../../../islands/SlopeLesson.tsx';
 import VerticalLesson from '../../../../islands/VerticalLesson.tsx';
 import BrakingChallenge from '../../../../islands/BrakingChallenge.tsx';
+import { encodeChallengeProfile, encodeExplorerProfile } from '../../../../islands/profile-payload.ts';
 import { challengeZones, readZone, trackAirDensity, verticalExtremes, ZONE_THRESHOLDS } from '../../../../core/track/braking.ts';
 import { tracks } from '../../../../lib/data.ts';
 import { cornerLabel } from '../../../../lib/corner-names.ts';
@@ -67,7 +68,7 @@ const stats = [
   </dl>
 
   <Section id="relief" title={t.lab.relief.title} lede={t.lab.relief.lede}>
-    <TrackExplorer client:visible locale={locale} profile={explorerProfile} corners={corners} initialCursor={firstZone ? Math.round(firstZone.startM / profile.stepM) : 0} />
+    <TrackExplorer client:visible locale={locale} profileJson={encodeExplorerProfile(explorerProfile)} corners={corners} initialCursor={firstZone ? Math.round(firstZone.startM / profile.stepM) : 0} />
   </Section>
 
   {rendered.map(({ lesson, Content }) => (
@@ -123,7 +124,7 @@ const stats = [
 
   {challenge.length > 0 && (
     <Section id="challenge" title={t.lab.challenge.title} lede={t.lab.challenge.lede}>
-      <BrakingChallenge client:visible locale={locale} profile={challengeProfile} zones={challenge} storageKey={`racecraft:challenge:${entry.id}`} />
+      <BrakingChallenge client:visible locale={locale} profileJson={encodeChallengeProfile(challengeProfile)} zones={challenge} storageKey={`racecraft:challenge:${entry.id}`} />
     </Section>
   )}
 

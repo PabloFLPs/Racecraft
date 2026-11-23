@@ -3,7 +3,7 @@
 
 import { decisiveBattles, insightsOf, neutralPeriods, type NeutralPeriod } from '../core/race/insights.ts';
 import type { ClassificationRow, Compound, Debrief, Phase, PitBattle, SwitchWindow, TelemetryGap } from '../core/race/types.ts';
-import { whatIfCandidates, type WhatIfCandidate } from '../core/race/what-if.ts';
+import { leadLapFinishers, whatIfCandidates, type FinishTime, type WhatIfCandidate } from '../core/race/what-if.ts';
 import type { I18n } from '../i18n/index.ts';
 import { circuitName, eventName } from '../i18n/events.ts';
 import { plainText, type RichText } from '../i18n/rich.ts';
@@ -41,6 +41,7 @@ export interface DebriefView {
   readonly battles: readonly { readonly battle: PitBattle; readonly head: string; readonly detail: string; readonly decisive: boolean }[];
   readonly stopsNote: string;
   readonly switches: readonly SwitchView[];
+  readonly finishers: readonly FinishTime[];
   readonly missingTelemetry: string;
   readonly gapText: (row: ClassificationRow) => string;
 }
@@ -137,6 +138,7 @@ export function debriefView(debrief: Debrief, { locale, t, f, writeInsight }: I1
     battles,
     stopsNote,
     switches,
+    finishers: leadLapFinishers(debrief.classification).map((row) => ({ driver: row.driver, finishSessionTimeSec: row.finishSessionTimeSec })),
     missingTelemetry,
     gapText,
   };

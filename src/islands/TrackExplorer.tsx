@@ -5,13 +5,15 @@ import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { useWebGl } from './browser-state.ts';
 import { ElevationProfile } from './ElevationProfile.tsx';
-import { CURSOR_EVENT, type ExplorerProfile } from './lab-types.ts';
+import { CURSOR_EVENT } from './lab-types.ts';
+import { decodeExplorerProfile } from './profile-payload.ts';
 
 const Relief3D = lazy(() => import('./Relief3D.tsx'));
 
 interface Props {
   readonly locale: Locale;
-  readonly profile: ExplorerProfile;
+  /** encodeExplorerProfile(...) on the server. */
+  readonly profileJson: string;
   readonly corners: readonly { readonly number: number; readonly distanceM: number }[];
   readonly initialCursor: number;
 }
@@ -34,7 +36,8 @@ const ZOOM_STEP = 1.25;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 1.95;
 
-export default function TrackExplorer({ locale, profile, corners, initialCursor }: Props) {
+export default function TrackExplorer({ locale, profileJson, corners, initialCursor }: Props) {
+  const [profile] = useState(() => decodeExplorerProfile(profileJson));
   const { t, f } = i18n(locale);
   const copy = t.lab.relief;
   const [cursor, setCursor] = useState(initialCursor);

@@ -3,13 +3,14 @@
 
 import { useRef, useState, type PointerEvent } from 'react';
 import type { NeutralPeriod } from '../core/race/insights.ts';
-import type { Compound, Phase } from '../core/race/types.ts';
+import type { Phase } from '../core/race/types.ts';
 import { COMPOUND_COLOR, dashedTeammates } from '../components/charts/colors.ts';
 import { frame, lapScale } from '../components/charts/geometry.ts';
 import { LapChart, type LapSeries } from '../components/charts/LapChart.tsx';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { DriverPicker, type PickerDriver } from './DriverPicker.tsx';
+import { decodeLapData } from './lap-payload.ts';
 
 export type LapMetric = 'positions' | 'gaps' | 'lapTimes';
 
@@ -20,12 +21,8 @@ interface Props {
   readonly phases: readonly Phase[];
   readonly neutral: readonly NeutralPeriod[];
   readonly drivers: readonly PickerDriver[];
-  /** values[code][lap - 1] */
-  readonly values: Readonly<Record<string, readonly (number | null)[]>>;
-  /** Lap-time charts colour each dot by compound. */
-  readonly compounds?: Readonly<Record<string, readonly Compound[]>>;
-  /** Lap-time charts: laps excluded from the scale (pit, neutralised). */
-  readonly excludedLaps?: Readonly<Record<string, readonly number[]>>;
+  /** encodeLapData(...) on the server: values per driver, compounds and excluded laps for lap times. */
+  readonly payload: string;
   readonly initial: readonly string[];
   readonly ariaLabel: string;
 }
@@ -36,6 +33,7 @@ function quantile(sorted: readonly number[], q: number): number {
 }
 
 export default function LapExplorer(props: Props) {
+  const [data] = useState(() => decodeLapData(props.payload));
   const { t, f } = i18n(props.locale);
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(props.initial));
   const [hoverLap, setHoverLap] = useState<number | null>(null);
@@ -45,10 +43,10 @@ export default function LapExplorer(props: Props) {
   const visible = dashedTeammates(props.drivers.filter((d) => selected.has(d.code)));
 
   const series: LapSeries[] = visible.map((driver) => {
-    const raw = props.values[driver.code] ?? [];
-    const excluded = new Set(props.excludedLaps?.[driver.code] ?? []);
+    const raw = data.values[driver.code] ?? [];
+    const excluded = new Set(data.excluded?.[driver.code] ?? []);
     const values = props.metric === 'lapTimes' ? raw.map((value, index) => (excluded.has(index + 1) ? null : value)) : raw;
-    const compounds = props.compounds?.[driver.code];
+    const compounds = data.compounds?.[driver.code];
     return {
       id: driver.code, label: driver.code, color: driver.color, dashed: driver.dashed, values,
       ...(compounds === undefined ? {} : { pointColors: compounds.map((compound) => COMPOUND_COLOR[compound]) }),

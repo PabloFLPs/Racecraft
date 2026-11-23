@@ -21,9 +21,13 @@ export function ElevationProfile({ profile, cursor, onCursor, corners, labels }:
   const maxElevation = Math.max(1, ...profile.elevationM);
   const yElevation = scaleLinear().domain([0, maxElevation * 1.1]).range([box.height - box.bottom, box.top]).nice();
   const ySpeed = scaleLinear().domain([0, 360]).range([box.height - box.bottom, box.top]);
-  const points = profile.distanceM.map((d, i) => [d, profile.elevationM[i] ?? 0, profile.referenceSpeedKmh[i] ?? 0] as const);
-  const elevationArea = area<(typeof points)[number]>().x((p) => x(p[0])).y0(box.height - box.bottom).y1((p) => yElevation(p[1]))(points) ?? '';
-  const speedLine = line<(typeof points)[number]>().x((p) => x(p[0])).y((p) => ySpeed(p[2]))(points) ?? '';
+  // ≤ ~500 points per path: the chart is 760 units wide, so finer sampling only adds HTML weight.
+  const stride = Math.max(1, Math.ceil(profile.distanceM.length / 500));
+  const points = profile.distanceM
+    .map((d, i) => [d, profile.elevationM[i] ?? 0, profile.referenceSpeedKmh[i] ?? 0] as const)
+    .filter((_, i, all) => i % stride === 0 || i === all.length - 1);
+  const elevationArea = area<(typeof points)[number]>().digits(1).x((p) => x(p[0])).y0(box.height - box.bottom).y1((p) => yElevation(p[1]))(points) ?? '';
+  const speedLine = line<(typeof points)[number]>().digits(1).x((p) => x(p[0])).y((p) => ySpeed(p[2]))(points) ?? '';
   const cursorX = x(profile.distanceM[cursor] ?? 0);
 
   const scrub = (event: PointerEvent<HTMLDivElement>): void => {

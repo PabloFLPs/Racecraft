@@ -1,22 +1,21 @@
 // "What if…": give a driver back the seconds lost in a tyre switch and re-rank the lead-lap finishers.
-import { useId, useMemo, useState } from 'react';
-import type { ClassificationRow } from '../core/race/types.ts';
-import { leadLapFinishers, positionIfFaster, type WhatIfCandidate } from '../core/race/what-if.ts';
+import { useId, useState } from 'react';
+import { positionIfFaster, type FinishTime, type WhatIfCandidate } from '../core/race/what-if.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 
 interface Props {
   readonly locale: Locale;
-  readonly classification: readonly ClassificationRow[];
+  /** Lead-lap finishers only (leadLapFinishers on the server): small props. */
+  readonly finishers: readonly FinishTime[];
   readonly candidates: readonly WhatIfCandidate[];
   readonly names: Readonly<Record<string, string>>;
 }
 
-export default function WhatIf({ locale, classification, candidates, names }: Props) {
+export default function WhatIf({ locale, finishers, candidates, names }: Props) {
   const { t } = i18n(locale);
   const copy = t.debrief.switchWindow.whatIf;
   const id = useId();
-  const finishers = useMemo(() => leadLapFinishers(classification), [classification]);
   const first = candidates[0];
   const [driver, setDriver] = useState(first?.driver ?? '');
   const [saved, setSaved] = useState(first?.lossSec ?? 0);

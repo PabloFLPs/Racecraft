@@ -7,7 +7,8 @@ import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { useStoredJson } from './browser-state.ts';
 import { CarPicker } from './CarPicker.tsx';
-import { CHALLENGE_EVENT, requestChallengeZone, requestedChallengeZone, type ChallengeProfile } from './lab-types.ts';
+import { CHALLENGE_EVENT, requestChallengeZone, requestedChallengeZone } from './lab-types.ts';
+import { decodeChallengeProfile } from './profile-payload.ts';
 
 interface ZoneOption {
   readonly key: string;
@@ -18,7 +19,8 @@ interface ZoneOption {
 
 interface Props {
   readonly locale: Locale;
-  readonly profile: ChallengeProfile;
+  /** encodeChallengeProfile(...) on the server. */
+  readonly profileJson: string;
   readonly zones: readonly ZoneOption[];
   readonly storageKey: string;
 }
@@ -35,7 +37,8 @@ const subscribeToZoneRequests = (notify: () => void): (() => void) => {
   return () => window.removeEventListener(CHALLENGE_EVENT, notify);
 };
 
-export default function BrakingChallenge({ locale, profile, zones, storageKey }: Props) {
+export default function BrakingChallenge({ locale, profileJson, zones, storageKey }: Props) {
+  const [profile] = useState(() => decodeChallengeProfile(profileJson));
   const { t, f } = i18n(locale);
   const copy = t.lab.challenge;
   const id = useId();
