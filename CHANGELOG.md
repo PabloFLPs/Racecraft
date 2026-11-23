@@ -3,6 +3,30 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.8.2 — 2026-11-23
+
+### Fixes
+
+- **web:** legible themed exports, keyboard chart reading, accessible sliders and focus, PT-BR/EN wording from QA (2615604)
+
+## 0.8.1 — 2026-11-23
+
+### Fixes
+
+- **core:** insights a journalist can quote — SC finishes, retirements, tied climbers, front battles first, honest stop counts (641df73)
+
+## 0.8.0 — 2026-11-23
+
+### Features
+
+- **web:** light theme and quality-of-life motion; fix the 3D lap button and recenter (80e91e5)
+
+## 0.7.6 — 2026-11-23
+
+### Fixes
+
+- **i18n:** rewrite awkward PT-BR strings per the PT-BR writing playbook; localised Grand Prix names (0521cee)
+
 ## 0.7.5 — 2026-11-23
 
 ### Fixes
