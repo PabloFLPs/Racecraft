@@ -15,6 +15,10 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 ## 1. Now — make it the tool Pablo uses after each race
 
+1.00 Done on 2026-11-23 (v0.13): section nav with scroll-spy, "my driver" across races, glossary
+     (popover per section + /glossary/), quick search (⌘K), compact island payloads and a size budget
+     in CI (pages ≤ 50 KB gz), driver chips that scroll on phones.
+
 1.0 Done on 2026-11-23: light theme, quality-of-life motion, PT-BR pass, play/recenter fixes (see IMPLEMENTATION-CONTEXT).
 
 1.1 Qatar and Abu Dhabi: `npm run data` as soon as TracingInsights publishes; check the report.
@@ -22,7 +26,7 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 1.3 Deploy (static): Cloudflare Pages or Vercel, CSP + security headers, a data step per ADR 0003
     (CI job running `npm run data` and caching `.cache/`).
 1.4 Verify Interlagos corner names T6–T8 (`src/lib/corner-names.ts`) — carried over from the MVP, not checked.
-1.5 Performance budget: race page HTML ≤ 150 KB (today ≈ 265 KB: island props for positions, gaps
+1.5 ✅ Size budget (scripts/size-budget.ts) — was: Performance budget: race page HTML ≤ 150 KB (today ≈ 265 KB: island props for positions, gaps
     and lap times are inline and partly duplicated) — pass compact arrays, share one data island per page.
 1.6 Split messages per locale in island bundles (ADR 0007).
 
@@ -33,8 +37,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.3 Shareable deep links: ✅ `?duel=NOR-VER`; still to do: selected drivers per chart, active section.
 2.4 Tyre degradation per stint (fuel-corrected slope) and "who managed tyres best".
 2.5 Race-control timeline (flags, investigations, penalties) aligned with the race strip.
-2.6 Open Graph image per race (race strip + headline) generated at build time.
-2.7 Keyboard lap stepping and a visible table alternative for the lap charts.
+2.6 Open Graph image per race (race strip + headline) generated at build time. Next up.
+2.6b Chart driver selection in the link (like ?duel=), and charts that render at the container width on phones instead of scrolling.
+2.7 ✅ Keyboard lap stepping. Still to do: a table alternative for the lap charts.
 2.8 Optional LLM pass that only rephrases insight facts, never computes numbers (ADR 0004).
 2.9 Previous seasons (TracingInsights/2025) and season-level views (who gained most from strategy).
 
@@ -54,6 +59,12 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
     something or ≥ 1 asks for the next race.
 4.2 Post a 30–60 s lab clip (Eau Rouge in 3D + Interlagos T1 challenge) in 2–3 sim-racing communities.
     Passes if ≥ 10 specific requests or ≥ 3 changed a braking point.
+
+## 7. Before publishing (owner decisions)
+
+7.1 Licence for an open-source release (ADR 0008 → new ADR): MIT, Apache-2.0 or AGPL-3.0.
+7.2 Contact for takedown requests and bug reports, in the footer and README.
+7.3 Deploy target and domain; run the CI workflow once on GitHub.
 
 ## 6. Data licensing (before anything public or paid)
 

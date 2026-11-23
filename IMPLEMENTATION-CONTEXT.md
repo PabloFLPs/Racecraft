@@ -3,6 +3,17 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (later) — next steps before deploying
+
+- **Pablo:** "implement the next steps before deploying"; asked if open-sourcing and a public,
+  non-monetised deploy is safe. Answer in docs/data-sources.md ("Publishing as open source").
+- Built: section nav, my driver, glossary, quick search, mobile chips, performance (payloads + budget).
+- **Proposed:** glossary popovers use the native popover API (no JS); search uses `<dialog>`;
+  "my driver" lives in localStorage and syncs islands through a same-tab event.
+- Not built yet (ROADMAP 2.6, 2.6b, 3.x): OG images, chart selection in links, width-responsive
+  charts, lab courses, sim-lap import.
+- Decisions left to Pablo (ROADMAP 7): licence for the open-source release, contact, deploy target.
+
 ## 2026-11-23 (afternoon) — editor TypeScript, footer, roadmap items, data provenance
 
 - **Pablo:** tsconfig showed errors in his editor. Cause: the editor's bundled TypeScript 5.x does not

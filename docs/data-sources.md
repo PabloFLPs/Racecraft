@@ -27,6 +27,26 @@ F1 live-timing feed (Formula One Management; what the official timing screens an
 | Sharing images/clips on social media, unmonetised | Low risk in practice (common in the F1 data community), same caveat as above |
 | A public site with ads, paid tiers, or selling data/analysis | **Not covered.** Needs a licensed source (F1 data partners) or explicit permission |
 
+## Publishing as open source, non-monetised (asked 2026-11-23)
+
+Short answer: low risk, not zero. This is the same footing as FastF1, TracingInsights' own site and
+many public F1-data projects. What keeps it low:
+
+- **The code is yours** and can be open source under any licence you choose (changing LICENSE is an
+  owner decision: ADR 0008). Apache-2.0 or MIT match the data's Apache-2.0; AGPL-3.0 matches Marksage.
+- **The repo holds no F1 data**: `data/` and `.cache/` are gitignored. The deployed site does serve
+  derived numbers and per-race telemetry JSON (`/data/telemetry/…`), which is a redistribution of
+  processed timing data. Keep it non-commercial and credited.
+- **No F1 or team branding**: no logos, official F1 typeface, photos or team marks. Driver names,
+  results and team colours as plain hex are facts. "Racecraft" does not use an F1 mark.
+- **Disclaimer on every page** (footer): unofficial, no ties to F1/FIA/teams, numbers are analysis.
+- **Be ready to comply**: put a contact (GitHub issues or e-mail) in the footer and README; if F1
+  asks, take the telemetry endpoints down first.
+- **LinkedIn**: post your own screenshots and code; avoid F1 imagery in the post itself.
+
+Anything with money attached (ads, sponsors, paid tiers, selling exports) changes the answer: see the
+table above. This is a risk summary, not legal advice.
+
 ## Reliability (accuracy, not licence)
 
 - Lap times, positions, pit timing, compounds and race-control messages come straight from the

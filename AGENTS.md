@@ -97,9 +97,14 @@ Rules that follow:
 - Routes: `/`, `/debrief/`, `/debrief/<year>/<slug>/`, `/lab/`, `/lab/<year>/<slug>/`, each also under
   `/en/`. Telemetry JSON: `/data/telemetry/<year>/<slug>.json` (fetched by the duel island).
 - localStorage: `racecraft:theme` → `'light' | 'dark'` (absent = follow the system);
+  `racecraft:my-driver` → `"HAM"` (JSON string) or absent;
   `racecraft:challenge:<year>/<slug>` → `{ "<zoneKey>|<car>": { ok, lossSec, attempts } }`.
   Treat storage as optional; the app must work when it throws.
-- Cross-island events: `racecraft:cursor` (distance in m), `racecraft:challenge-zone` (zone key)
+- Island props: never pass big arrays as props (Astro serialises each element). Encode them as one
+  JSON string (`src/islands/lap-payload.ts`, `profile-payload.ts`); `npm run size` guards the budget.
+- Glossary: new jargon in the UI gets an entry in `src/i18n/glossary.ts` (both locales) and goes in
+  the section's `terms` prop.
+- Cross-island events: `racecraft:stored` (a localStorage key changed, same tab), `racecraft:cursor` (distance in m), `racecraft:challenge-zone` (zone key)
   — see `src/islands/lab-types.ts`. Islands hydrate on `client:visible`, so a request that must
   survive until hydration is also stored in the DOM (`#challenge[data-zone]`), not only sent as an event.
 
