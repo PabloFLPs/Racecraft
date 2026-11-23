@@ -110,3 +110,32 @@ export function idealBrakePoint(scenario: ApproachScenario, flatTrack = false, t
   }
   return high;
 }
+
+export type CorneringLimit =
+  | { readonly kind: 'grip-limited'; readonly speedMs: number; readonly lateralG: number }
+  /** Downforce grows faster than the force needed to turn: this model has no grip limit at this radius. */
+  | { readonly kind: 'no-grip-limit'; readonly criticalRadiusM: number };
+
+export interface CorneringInput {
+  readonly radiusM: number;
+  readonly mu: number;
+  readonly massKg: number;
+  /** C_L·A in m² (0 = no downforce). */
+  readonly liftAreaM2: number;
+  readonly airDensity: number;
+}
+
+/**
+ * Steady flat corner at the grip limit with downforce: m·v²/r = μ(m·g + ½ρ·C_L·A·v²), so
+ * v² = μ·m·g / (m/r − ½μρ·C_L·A). When the denominator reaches zero (r ≥ 2m / (μρ·C_L·A)) the
+ * downforce outgrows the need for grip and the model gives no speed limit: power and drag set it.
+ * A lesson model (no load sensitivity, banking or tyre temperature), not a lap-time predictor.
+ */
+export function corneringLimit({ radiusM, mu, massKg, liftAreaM2, airDensity }: CorneringInput): CorneringLimit {
+  if (!(radiusM > 0) || !(mu > 0) || !(massKg > 0)) throw new RangeError(`corneringLimit needs positive radius, μ and mass (got r=${radiusM}, μ=${mu}, m=${massKg})`);
+  const aeroPerSpeedSquared = 0.5 * mu * airDensity * Math.max(0, liftAreaM2);
+  const denominator = massKg / radiusM - aeroPerSpeedSquared;
+  if (denominator <= 0) return { kind: 'no-grip-limit', criticalRadiusM: (2 * massKg) / (mu * airDensity * liftAreaM2) };
+  const speedMs = Math.sqrt((mu * massKg * GRAVITY) / denominator);
+  return { kind: 'grip-limited', speedMs, lateralG: speedMs ** 2 / radiusM / GRAVITY };
+}

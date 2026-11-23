@@ -3,6 +3,15 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (night) — phase E: downforce lesson
+
+- **Proposed:** lesson 3 in the lab (the zones table becomes lesson 4). `corneringLimit` returns
+  either a speed or "no grip limit" with the critical radius r = 2m/(μρ·CL·A), instead of dividing
+  by zero. Mass fixed at 768 kg (2026 minimum); sliders for radius, CL·A (0–7 m²) and μ (0.8–2.0);
+  air density of the track or sea level. Ranges and sources in docs/methods.md (confidence ~70%).
+- The lab page is now at 49.8 KB gz of the 50 KB budget: the next lab feature needs a trim first
+  (ROADMAP 5.A).
+
 ## 2026-11-23 (night) — phase D: setup fingerprint
 
 - **Pablo:** reference = field median.

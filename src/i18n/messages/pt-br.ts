@@ -178,6 +178,18 @@ export const ptBr = {
       liftOff: 'Nessa velocidade, o carro sai do chão: carga zero e nenhuma aderência.',
       extremes: 'Os extremos reais desta pista', extremesHint: 'Na velocidade do F1 de referência.',
     },
+    downforce: {
+      modelBadge: 'Modelo, não dados: os dados públicos não trazem aerodinâmica. Ajuste os números e veja o efeito.',
+      radius: 'Raio da curva', liftArea: 'Pressão aerodinâmica (CL·A)', mu: 'Aderência do pneu (μ)', air: 'Densidade do ar',
+      airTrack: (rho: string) => `Nesta pista (${rho} kg/m³)`, airSea: (rho: string) => `Nível do mar (${rho} kg/m³)`,
+      fixed: (mass: string) => `Massa fixa em ${mass} kg, o mínimo de 2026 (carro e piloto, sem combustível). Curva plana, sem inclinação lateral.`,
+      result: (speed: string, g: string) => `Velocidade máxima na curva: ${speed} km/h (${g} g)`,
+      compare: (without: string, gain: string) => `Sem pressão aerodinâmica seriam ${without} km/h: a asa soma ${gain} km/h.`,
+      noLimit: 'Neste raio, o modelo não tem limite de aderência',
+      noLimitWhy: (radius: string, without: string) => `A partir de ${radius} m de raio, a pressão aerodinâmica cresce mais rápido que a força necessária para curvar. Quem limita passa a ser a potência e o arrasto. Sem asa, o limite seria ${without} km/h.`,
+      axis: 'Velocidade máxima (km/h) por raio da curva',
+      legend: 'Linha cheia: com a pressão escolhida. Tracejada: sem pressão aerodinâmica. Linha pontilhada: raio a partir do qual não há limite de aderência no modelo.',
+    },
     zones: {
       title: 'As frenagens reais, curva a curva',
       lede: 'Dados da volta de referência. Inclinação e carga vertical são médias do trecho com o freio acionado. Escolha uma zona para levá-la ao desafio.',

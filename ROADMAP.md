@@ -58,6 +58,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 3.4 ✅ Car marker (original top-down silhouette, facing the direction of travel) in the 3D view and
     on 2D maps (2026-11-23, v0.14). Still to do: camera that follows the car; keyboard controls for the 3D view.
 3.5 More corner names (community-sourced, per circuit).
+3.7 ✅ Downforce lesson (2026-11-23, v0.17): slider model of how downforce raises cornering speed,
+    with the no-grip-limit case. A model, not data.
 3.6 Tracks outside the F1 calendar (Nordschleife, Curvelo) — needs another elevation source.
 
 ## 4. Validation (from the MVP plan, still open)
@@ -83,6 +85,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 ## 5. Tech debt and known limits
 
 5.A From the QA pass of 2026-11-23, not fixed yet:
+- Lab page HTML is at 49.8 KB gz of the 50 KB budget (after lesson 3): trim the island payloads
+  (explorer + challenge profiles share arrays) before adding more to the lab page.
 - ✅ 3D zoom buttons, camera fits portrait canvases, `preserveDrawingBuffer` dropped (2026-11-23).
 - `THREE.Clock` deprecation warning comes from react-three-fiber itself; wait for an r3f release.
 - A penalty with no reason in its message (Albon, Silverstone) could take the reason of the incident

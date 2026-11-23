@@ -29,7 +29,7 @@ const lessons = defineCollection({
   schema: z.object({
     order: z.number().int().positive(),
     title: z.string(),
-    widget: z.enum(['slope', 'vertical']),
+    widget: z.enum(['slope', 'vertical', 'downforce']),
   }),
 });
 

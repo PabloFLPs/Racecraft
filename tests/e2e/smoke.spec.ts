@@ -216,3 +216,20 @@ test('setup fingerprint: scatter and a table with time per corner type', async (
   const cells = await section.locator('tbody td.num:nth-child(n+4)').allTextContents();
   for (const text of cells) expect(text).toMatch(/^(—|[+−±-]?\d\.\d{2} s)$/);
 });
+
+test('lab: the downforce lesson raises the corner speed and handles the no-grip-limit case', async ({ page }) => {
+  await page.goto(`/en${TRACK}`);
+  const lesson = page.locator('#lesson-3');
+  await lesson.scrollIntoViewIfNeeded();
+  await expect(lesson).toContainText('A model, not data');
+  const result = lesson.getByTestId('downforce-result');
+  await expect(result).toContainText('Highest speed through the corner');
+  const radius = lesson.getByRole('slider', { name: 'Corner radius' });
+  await radius.focus();
+  await radius.press('End');
+  await expect(radius).toHaveAttribute('aria-valuetext', '400 m');
+  await expect(result).toHaveText('At this radius the model has no grip limit');
+  await lesson.getByRole('slider', { name: 'Downforce (CL·A)' }).press('Home');
+  await expect(result).toContainText('Highest speed through the corner');
+  await expect(page.locator('#zones [slot="actions"], #zones').first()).toContainText('Lesson 4');
+});

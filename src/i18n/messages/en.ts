@@ -175,6 +175,18 @@ export const en: Messages = {
       liftOff: 'At this speed the car leaves the ground: zero load, zero grip.',
       extremes: 'This track’s real extremes', extremesHint: 'At the reference F1 car’s speed.',
     },
+    downforce: {
+      modelBadge: 'A model, not data: the public data has no aerodynamics. Move the numbers and see the effect.',
+      radius: 'Corner radius', liftArea: 'Downforce (CL·A)', mu: 'Tyre grip (μ)', air: 'Air density',
+      airTrack: (rho: string) => `At this track (${rho} kg/m³)`, airSea: (rho: string) => `Sea level (${rho} kg/m³)`,
+      fixed: (mass: string) => `Mass fixed at ${mass} kg, the 2026 minimum (car and driver, no fuel). Flat corner, no banking.`,
+      result: (speed: string, g: string) => `Highest speed through the corner: ${speed} km/h (${g} g)`,
+      compare: (without: string, gain: string) => `Without downforce it would be ${without} km/h: the wings add ${gain} km/h.`,
+      noLimit: 'At this radius the model has no grip limit',
+      noLimitWhy: (radius: string, without: string) => `From a ${radius} m radius up, downforce grows faster than the force needed to turn. Power and drag become the limit. Without wings the limit would be ${without} km/h.`,
+      axis: 'Highest speed (km/h) by corner radius',
+      legend: 'Solid line: with the chosen downforce. Dashed: no downforce. Dotted line: the radius from which the model has no grip limit.',
+    },
     zones: {
       title: 'The real braking zones, corner by corner',
       lede: 'From the reference lap. Gradient and vertical load are averages over the stretch where the brake was on. Pick a zone to take it to the challenge.',

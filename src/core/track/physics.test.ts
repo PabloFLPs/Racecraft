@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'vitest';
-import { airDensityAt, brakingDistance, CARS, deceleration, GRAVITY, idealBrakePoint, simulateApproach, verticalLoad, type CarModel } from './physics.ts';
+import { describe, expect, it } from 'vitest';
+import { airDensityAt, brakingDistance, CARS, corneringLimit, deceleration, GRAVITY, idealBrakePoint, simulateApproach, verticalLoad, type CarModel } from './physics.ts';
 
 // A car with no aero, so the analytic answer is (v1² - v2²) / (2·μ·g).
 const brick: CarModel = { massKg: 1000, mu: 1, liftAreaM2: 0, dragAreaM2: 0, entryFactor: 1, exitFactor: 1 };
@@ -76,5 +76,48 @@ describe('airDensityAt', () => {
   });
   it('thin air means longer braking for a downforce car', () => {
     assert.ok(brakingDistance(300, 100, 0, 0, CARS.f1, airDensityAt(2240)) > brakingDistance(300, 100, 0, 0, CARS.f1, airDensityAt(0)));
+  });
+});
+
+describe('corneringLimit', () => {
+  const base = { radiusM: 100, mu: 1.7, massKg: 768, liftAreaM2: 0, airDensity: 1.225 };
+
+  it('without downforce is the textbook v = √(μ g r)', () => {
+    const limit = corneringLimit(base);
+    expect(limit.kind).toBe('grip-limited');
+    if (limit.kind === 'grip-limited') {
+      expect(limit.speedMs).toBeCloseTo(Math.sqrt(1.7 * GRAVITY * 100), 9);
+      expect(limit.lateralG).toBeCloseTo(1.7, 9);
+    }
+  });
+
+  it('downforce raises the limit, more in faster (wider) corners', () => {
+    const gain = (radiusM: number): number => {
+      const withAero = corneringLimit({ ...base, radiusM, liftAreaM2: 4.5 });
+      const without = corneringLimit({ ...base, radiusM });
+      if (withAero.kind !== 'grip-limited' || without.kind !== 'grip-limited') throw new Error('expected grip-limited');
+      return withAero.speedMs / without.speedMs;
+    };
+    expect(gain(30)).toBeGreaterThan(1);
+    expect(gain(150)).toBeGreaterThan(gain(30));
+  });
+
+  it('satisfies the force balance it solves', () => {
+    const input = { ...base, radiusM: 120, liftAreaM2: 4.5 };
+    const limit = corneringLimit(input);
+    if (limit.kind !== 'grip-limited') throw new Error('expected grip-limited');
+    const v = limit.speedMs;
+    expect((input.massKg * v * v) / input.radiusM).toBeCloseTo(input.mu * (input.massKg * GRAVITY + 0.5 * input.airDensity * input.liftAreaM2 * v * v), 6);
+  });
+
+  it('reports no grip limit when the denominator reaches zero, with the critical radius', () => {
+    const critical = (2 * 768) / (1.7 * 1.225 * 4.5);
+    expect(corneringLimit({ ...base, radiusM: critical + 1, liftAreaM2: 4.5 })).toEqual({ kind: 'no-grip-limit', criticalRadiusM: critical });
+    expect(corneringLimit({ ...base, radiusM: critical - 1, liftAreaM2: 4.5 }).kind).toBe('grip-limited');
+  });
+
+  it('refuses impossible inputs instead of returning NaN', () => {
+    expect(() => corneringLimit({ ...base, radiusM: 0 })).toThrow(RangeError);
+    expect(() => corneringLimit({ ...base, mu: -1 })).toThrow(RangeError);
   });
 });

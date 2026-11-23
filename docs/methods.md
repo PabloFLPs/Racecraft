@@ -45,6 +45,25 @@ gets its mean gradient and mean vertical load factor `1 + v²κ/g`.
 circuit's altitude, `ρ = 1.225·exp(−h / 8434)` (≈ 1.12 kg/m³ at Interlagos, ≈ 0.94 at Mexico City).
 Cars (road, GT3, F1) use illustrative parameters: they compare effects; they don't predict lap times.
 
+**Downforce lesson** (`corneringLimit` in `physics.ts`, lesson 3): steady flat corner at the grip
+limit, m·v²/r = μ(m·g + ½ρ·C_L·A·v²) → v² = μ·m·g / (m/r − ½μρ·C_L·A). When the denominator is ≤ 0
+(r ≥ 2m / (μρ·C_L·A)) the model has no grip limit and says so instead of dividing by zero. Labelled
+as a model on the page. Ranges and their sources:
+- Mass fixed at **768 kg**, the 2026 minimum (car + driver, no fuel): formula1.com, "12 rule changes
+  you need to know in 2026"; Red Bull Racing's 2026 regulations guide.
+- **C_L·A 0–7 m²**, default 4.5: Pat Symonds (Autosport, "The numbers that reveal F1's aerodynamic
+  efficiency improvements") gives a frontal reference area just under 1.5 m² and an illustrative
+  lift coefficient of 4.5 on that area (≈ 6.75 m²); the FIA expects 2026 cars to have ~30% less
+  downforce (formula1.com, "FIA unveils Formula 1 regulations for 2026…"), ≈ 4.7 m². 0 = no wings.
+  The braking lab's illustrative F1 (3.8 m²) sits inside this range.
+- **μ 0.8–2.0**, default 1.7: Motor Sport Magazine's "Technofile — the slick tyre" (July 1999) puts a
+  modern slick around 1.8; Vehicle Physics Pro's tyre notes give 1.7–1.9 for racing slicks. Real μ
+  falls as load rises (load sensitivity), which this model ignores.
+- **Air density**: this track's, from its altitude (formula above), or ISA sea level 1.225 kg/m³.
+- **Radius 20–400 m**: a model input, not a claim about any corner.
+Confidence: ~70% that these ranges bracket a 2026 F1 car — based on public, partly illustrative
+figures; teams don't publish theirs.
+
 **Car marker heading** (`heading.ts`): direction of the chord between the profile points 3 samples
 before and after (±15 m), so the ±2–3 m position noise doesn't make the marker wobble. It shows the
 direction of the shared path, not a driver's line (x/y can't show lines: docs/data-sources.md).

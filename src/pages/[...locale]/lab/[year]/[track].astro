@@ -5,6 +5,7 @@ import Section from '../../../../components/ui/Section.astro';
 import TrackMap from '../../../../components/TrackMap.astro';
 import SectionNav from '../../../../components/SectionNav.astro';
 import TrackExplorer from '../../../../islands/TrackExplorer.tsx';
+import DownforceLesson from '../../../../islands/DownforceLesson.tsx';
 import SlopeLesson from '../../../../islands/SlopeLesson.tsx';
 import VerticalLesson from '../../../../islands/VerticalLesson.tsx';
 import BrakingChallenge from '../../../../islands/BrakingChallenge.tsx';
@@ -71,7 +72,7 @@ const stats = [
   <SectionNav label={t.debrief.nav.label} items={[
     { id: 'relief', label: t.lab.relief.title },
     ...rendered.map(({ lesson }) => ({ id: `lesson-${lesson.data.order}`, label: t.lab.lessons.tag(lesson.data.order) })),
-    { id: 'zones', label: t.lab.lessons.tag(3) },
+    { id: 'zones', label: t.lab.lessons.tag(rendered.length + 1) },
     ...(challenge.length > 0 ? [{ id: 'challenge', label: t.lab.challenge.title }] : []),
     { id: 'method', label: t.lab.nav.method },
   ]} />
@@ -85,6 +86,7 @@ const stats = [
       <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(lesson.data.order)}</p>
       <div class="lesson measure mb-6 space-y-3"><Content /></div>
       {lesson.data.widget === 'slope' && <SlopeLesson client:visible locale={locale} airDensity={rho} />}
+      {lesson.data.widget === 'downforce' && <DownforceLesson client:visible locale={locale} airDensity={rho} />}
       {lesson.data.widget === 'vertical' && (
         <>
           <VerticalLesson client:visible locale={locale} />
@@ -111,7 +113,7 @@ const stats = [
   ))}
 
   <Section id="zones" locale={locale} terms={['gradient', 'crest', 'compression', 'vertical-load']} title={t.lab.zones.title} lede={t.lab.zones.lede}>
-    <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(3)}</p>
+    <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(rendered.length + 1)}</p>
     <div class="table-scroll" tabindex="0">
       <table class="data-table">
         <thead><tr><th>{t.lab.zones.columns.corner}</th><th class="num">{t.lab.zones.columns.speeds}</th><th class="num">{t.lab.zones.columns.gradient}</th><th class="num">{t.lab.zones.columns.load}</th><th>{t.lab.zones.columns.meaning}</th><th></th></tr></thead>
