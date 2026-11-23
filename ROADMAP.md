@@ -15,7 +15,7 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 ## 1. Now — make it the tool Pablo uses after each race
 
-1.00 Done on 2026-11-23 (v0.13): section nav with scroll-spy, "my driver" across races, glossary
+1.00 Done on 2026-11-23 (v0.12): section nav with scroll-spy, "my driver" across races, glossary
      (popover per section + /glossary/), quick search (⌘K), compact island payloads and a size budget
      in CI (pages ≤ 50 KB gz), driver chips that scroll on phones.
 

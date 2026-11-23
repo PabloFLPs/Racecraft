@@ -3,6 +3,18 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.12.0 — 2026-11-23
+
+### Features
+
+- **web:** section navigation, "my driver", glossary and quick search (6a14320)
+
+## 0.11.1 — 2026-11-23
+
+### Performance
+
+- **web:** compact island payloads and lighter SVG paths; size budget in CI (c81b3d2)
+
 ## 0.11.0 — 2026-11-23
 
 ### Features

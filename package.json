@@ -1,10 +1,10 @@
 {
   "name": "racecraft",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "description": "Racecraft \u2014 post-race F1 debriefs and an elevation-aware braking lab, built from public timing data.",
+  "description": "Racecraft — post-race F1 debriefs and an elevation-aware braking lab, built from public timing data.",
   "engines": {
     "node": ">=22.23.4"
   },
