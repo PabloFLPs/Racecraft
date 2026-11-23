@@ -8,7 +8,8 @@ export const en: Messages = {
     description: 'Debriefs of every F1 race and a braking lab built on each track’s real elevation.',
     theme: { toggle: 'Toggle theme', toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
     nav: { home: 'Home', debrief: 'Debrief', lab: 'Elevation lab', skip: 'Skip to content', language: 'Language', switchTo: 'Português' },
-    footer: (source: string) => `Data: ${source}. A personal, unofficial project with no ties to Formula 1, the FIA or the teams.`,
+    disclaimer: 'A personal, unofficial project with no ties to Formula 1, the FIA or the teams. The numbers are analysis, not official results.',
+    footerMeta: { explore: 'Explore', data: 'Data', sourceLead: 'Public timing and telemetry from every session, published by', via: 'processed with', version: (v: string) => `Version ${v}` },
     dataAsOf: (date: string) => `Data generated on ${date}.`,
   },
   home: {
@@ -131,7 +132,7 @@ export const en: Messages = {
     stats: { range: 'Elevation change', downhill: 'Steepest downhill', uphill: 'Steepest uphill', crest: 'Strongest crest', compression: 'Strongest compression', loadHint: 'F1 vertical load at real speed (1 = flat)' },
     relief: {
       title: 'The track in relief', lede: 'Drag to rotate the track. Height is exaggerated so the relief shows: adjust it with Vertical scale.',
-      exaggeration: 'Vertical scale', play: 'Drive the lap', pause: 'Pause', speed: 'Animation speed', reset: 'Recenter',
+      exaggeration: 'Vertical scale', play: 'Drive the lap', pause: 'Pause', speed: 'Animation speed', reset: 'Recenter', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
       fallback: 'Your browser could not open the 3D view. The elevation profile below shows the same relief.',
       hud: (distance: string, elevation: string, gradient: string, speed: string) => `${distance} m · ${elevation} m · ${gradient}% · ${speed} km/h`,
     },

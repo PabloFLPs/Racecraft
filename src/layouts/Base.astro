@@ -2,17 +2,18 @@
 import '../styles/global.css';
 import { i18n } from '../i18n/index.ts';
 import { LANGUAGE_TAG, localePath, switchLocalePath, type Locale } from '../i18n/locales.ts';
+import { version } from '../../package.json';
 
 interface Props {
   locale: Locale;
   title: string;
   description?: string;
-  /** Footer data credit (upstream source), when the page shows data. */
-  source?: string;
+  /** When the datasets behind this page were generated (ISO), shown in the footer. */
+  dataAsOfIso?: string;
 }
 
-const { locale, title, description, source } = Astro.props;
-const { t } = i18n(locale);
+const { locale, title, description, dataAsOfIso } = Astro.props;
+const { t, f } = i18n(locale);
 const other: Locale = locale === 'pt-br' ? 'en' : 'pt-br';
 const pathname = Astro.url.pathname;
 const nav = [
@@ -66,8 +67,36 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
     <main id="main" class="mx-auto max-w-6xl px-5 pb-16">
       <slot />
     </main>
-    <footer class="mx-auto max-w-6xl px-5 pb-10 text-xs text-fog">
-      <p class="measure">{t.site.footer(source ?? 'TracingInsights (Apache-2.0), via FastF1')}</p>
+    <footer class="mt-8 border-t border-line bg-surface/60">
+      <div class="mx-auto grid max-w-6xl gap-8 px-5 py-10 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.4fr]">
+        <div>
+          <a href={localePath(locale, '/')} class="flex items-center gap-2 no-underline" aria-label={t.site.name}>
+            <span class="flex h-4 overflow-hidden rounded-sm" aria-hidden="true">
+              <i class="w-1 bg-soft"></i><i class="w-1 bg-medium"></i><i class="w-1 bg-hard"></i><i class="w-1 bg-inter"></i><i class="w-1 bg-wet"></i>
+            </span>
+            <span class="heading">{t.site.name}</span>
+          </a>
+          <p class="mt-2 max-w-sm text-fog">{t.site.description}</p>
+          <p class="mt-3 text-xs text-fog">{t.site.footerMeta.version(version)}</p>
+        </div>
+        <nav aria-label={t.site.footerMeta.explore}>
+          <h2 class="text-xs font-semibold text-chalk">{t.site.footerMeta.explore}</h2>
+          <ul class="mt-2 space-y-1.5 text-fog">
+            <li><a class="hover:text-chalk" href={localePath(locale, '/debrief/')}>{t.site.nav.debrief}</a></li>
+            <li><a class="hover:text-chalk" href={localePath(locale, '/lab/')}>{t.site.nav.lab}</a></li>
+            <li><a class="hover:text-chalk" href={switchLocalePath(pathname, other)} hreflang={LANGUAGE_TAG[other]} lang={LANGUAGE_TAG[other]}>{t.site.nav.switchTo}</a></li>
+          </ul>
+        </nav>
+        <div>
+          <h2 class="text-xs font-semibold text-chalk">{t.site.footerMeta.data}</h2>
+          <p class="mt-2 text-fog">
+            {t.site.footerMeta.sourceLead} <a href="https://github.com/TracingInsights" rel="noopener noreferrer" class="text-chalk">TracingInsights</a> (Apache-2.0),
+            {' '}{t.site.footerMeta.via} <a href="https://docs.fastf1.dev/" rel="noopener noreferrer" class="text-chalk">FastF1</a>.
+            {dataAsOfIso && <> {t.site.dataAsOf(f.date(dataAsOfIso))}</>}
+          </p>
+          <p class="mt-2 text-xs text-fog">{t.site.disclaimer}</p>
+        </div>
+      </div>
     </footer>
   </body>
 </html>

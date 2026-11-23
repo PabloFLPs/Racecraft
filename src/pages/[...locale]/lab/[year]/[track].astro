@@ -53,7 +53,7 @@ const stats = [
   { label: t.lab.stats.compression, value: `${f.num(summary.maxVerticalLoad, 2)}×`, hint: t.lab.stats.loadHint },
 ];
 ---
-<Base locale={locale} title={circuitName(locale, meta.circuitName)} description={t.lab.subtitle(eventName(locale, meta.eventName).full, meta.session)} source={meta.source}>
+<Base locale={locale} title={circuitName(locale, meta.circuitName)} description={t.lab.subtitle(eventName(locale, meta.eventName).full, meta.session)} dataAsOfIso={meta.generatedAtIso}>
   <header class="flex flex-wrap items-end justify-between gap-6 pt-6">
     <div>
       <p class="text-sm text-fog"><a href={localePath(locale, '/lab/')}>{t.site.nav.lab}</a> / {entry.year}</p>

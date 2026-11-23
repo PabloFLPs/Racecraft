@@ -11,7 +11,8 @@ export const ptBr = {
     description: 'Debriefs de cada corrida de F1 e um lab de relevo para treinar a frenagem com a altitude real das pistas.',
     theme: { toggle: 'Alternar tema', toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
     nav: { home: 'Início', debrief: 'Debrief', lab: 'Lab de relevo', skip: 'Pular para o conteúdo', language: 'Idioma', switchTo: 'English' },
-    footer: (source: string) => `Dados: ${source}. Projeto pessoal e não oficial, sem vínculo com a Fórmula 1, a FIA ou as equipes.`,
+    disclaimer: 'Projeto pessoal e não oficial, sem vínculo com a Fórmula 1, a FIA ou as equipes. Os números são análises, não resultados oficiais.',
+    footerMeta: { explore: 'Explorar', data: 'Dados', sourceLead: 'Cronometragem e telemetria públicas de cada sessão, publicadas pelo', via: 'processadas com', version: (v: string) => `Versão ${v}` },
     dataAsOf: (date: string) => `Dados gerados em ${date}.`,
   },
   home: {
@@ -134,7 +135,7 @@ export const ptBr = {
     stats: { range: 'Desnível', downhill: 'Descida mais íngreme', uphill: 'Subida mais íngreme', crest: 'Crista mais forte', compression: 'Compressão mais forte', loadHint: 'carga vertical do F1 na velocidade real (1 = plano)' },
     relief: {
       title: 'A pista em relevo', lede: 'Arraste para girar a pista. A altura aparece exagerada para o relevo ficar visível: ajuste em Escala vertical.',
-      exaggeration: 'Escala vertical', play: 'Percorrer a volta', pause: 'Pausar', speed: 'Velocidade da animação', reset: 'Recentralizar',
+      exaggeration: 'Escala vertical', play: 'Percorrer a volta', pause: 'Pausar', speed: 'Velocidade da animação', reset: 'Recentralizar', zoom: 'Zoom', zoomIn: 'Aproximar', zoomOut: 'Afastar',
       fallback: 'Este navegador não conseguiu abrir a visualização 3D. O perfil de altitude abaixo mostra o mesmo relevo.',
       hud: (distance: string, elevation: string, gradient: string, speed: string) => `${distance} m · ${elevation} m · ${gradient}% · ${speed} km/h`,
     },

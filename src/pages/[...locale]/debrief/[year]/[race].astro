@@ -45,7 +45,7 @@ const kpis = [
 const paceRows = debrief.dryPace.map((row) => ({ id: row.driver, label: row.driver, value: row.deltaToBestSec, valueLabel: row.deltaToBestSec === 0 ? f.lapTime(row.medianLapSec) : `+${f.num(row.deltaToBestSec, 3)} s` }));
 const gapSeries = debrief.gapsToLeader;
 ---
-<Base locale={locale} title={view.title} description={view.subtitle} source={meta.source}>
+<Base locale={locale} title={view.title} description={view.subtitle} dataAsOfIso={meta.generatedAtIso}>
   <header class="pt-6">
     <p class="text-sm text-fog"><a href={`${locale === 'pt-br' ? '' : '/en'}/debrief/`}>{t.site.nav.debrief}</a> / {entry.year}</p>
     <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{view.fullName}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">{t.debrief.season(meta.year)}</span></h1>
@@ -171,5 +171,4 @@ const gapSeries = debrief.gapsToLeader;
     <LapExplorer client:visible locale={locale} metric="lapTimes" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} values={view.lapTimes} compounds={view.lapCompounds} excludedLaps={view.excludedLaps} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
   </Section>
 
-  <p class="note mt-12">{t.site.dataAsOf(f.date(meta.generatedAtIso))}</p>
 </Base>
