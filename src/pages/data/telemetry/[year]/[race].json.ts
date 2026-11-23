@@ -14,6 +14,6 @@ export const getStaticPaths = (async () => {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 export const GET: APIRoute<Props> = ({ props: { telemetry } }) => {
-  const payload: TelemetryPayload = { stepM: telemetry.stepM, distanceM: telemetry.distanceM, drivers: telemetry.drivers };
+  const payload: TelemetryPayload = { stepM: telemetry.stepM, distanceM: telemetry.distanceM, drivers: telemetry.drivers, path: telemetry.path };
   return new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } });
 };

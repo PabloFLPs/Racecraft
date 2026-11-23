@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { analyseSwitchWindow, buildTelemetrySet, classify, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
+import { analyseSwitchWindow, buildTelemetrySet, classify, sharedPath, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
 import { buildSession, repeat } from './test-fixtures.ts';
 
 describe('median', () => {
@@ -130,7 +130,7 @@ describe('analyseSwitchWindow', () => {
 describe('buildTelemetrySet', () => {
   // Constant-speed laps: A at 50 m/s, B at 47 m/s over 1,000 m (B's lap is ~1.3 s slower, within 107%).
   const lap = (speedMs: number, length = 1000) =>
-    Array.from({ length: length / 20 + 1 }, (_, i) => ({ distanceM: i * 20, timeSec: (i * 20) / speedMs, speedKmh: speedMs * 3.6, throttlePct: 100, brake: i % 10 === 0, gear: 7 }));
+    Array.from({ length: length / 20 + 1 }, (_, i) => ({ distanceM: i * 20, timeSec: (i * 20) / speedMs, speedKmh: speedMs * 3.6, throttlePct: 100, brake: i % 10 === 0, gear: 7, x: i * 200, y: 0 }));
   const set = buildTelemetrySet(
     [
       { driver: 'AAA', lap: 5, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
@@ -209,5 +209,20 @@ describe('dryPaceRanking', () => {
     ]);
     const rows = dryPaceRanking(session, { fromLap: 1, toLap: 8, family: 'slick' }, new Set(['AAA', 'BBB']));
     assert.deepEqual(rows.map((row) => [row.driver, row.cleanLaps]), [['AAA', 7], ['BBB', 7]]);
+  });
+});
+
+describe('sharedPath', () => {
+  const sample = (distanceM: number, y: number | null) => ({ distanceM, timeSec: distanceM / 50, speedKmh: 180, throttlePct: 100, brake: false, gear: 7, x: y === null ? null : distanceM * 10, y });
+  const lap = (driver: string, y: number | null) => ({ driver, lap: 1, lapTimeSec: 20, compound: 'SOFT' as const, samples: [sample(0, y), sample(100, y)] });
+
+  it('takes the median position of the drivers, so one glitched lap does not bend the path', () => {
+    const path = sharedPath([lap('AAA', 0), lap('BBB', 2), lap('CCC', 500)], [0, 50, 100]);
+    assert.deepEqual(path, { x: [0, 500, 1000], y: [2, 2, 2] });
+  });
+
+  it('ignores laps without positions and is null when nobody has them', () => {
+    assert.deepEqual(sharedPath([lap('AAA', 4), lap('BBB', null)], [0, 100])?.y, [4, 4]);
+    assert.equal(sharedPath([lap('AAA', null)], [0, 100]), null);
   });
 });

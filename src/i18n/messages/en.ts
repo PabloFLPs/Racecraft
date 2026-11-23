@@ -97,6 +97,15 @@ export const en: Messages = {
       nearCorner: (n: number) => `near T${n}`, atDistance: (m: string) => `${m} m from the line`,
       topSpeeds: (a: string, va: number, b: string, vb: number) => `Top speed: ${a} ${va} km/h, ${b} ${vb} km/h.`,
       optionLabel: (position: string, name: string, time: string, compound: string, lap: number) => `${position} ${name}, ${time} (${compound}, L${lap})`,
+      ghost: {
+        title: 'Ghost lap', map: (a: string, b: string) => `Track map with ${a} and ${b} on the same ghost lap`,
+        lede: 'Both best laps starting together on one clock (time since each lap started). The map shows where each car is along the lap, not its line.',
+        play: 'Run both laps', pause: 'Pause', restart: 'Back to the start', speed: 'Replay speed', time: 'Lap time',
+        timeValue: (time: string, total: string) => `${time} of ${total}`,
+        ahead: (leader: string, metres: string, seconds: string) => `${leader} ahead by ${metres} m (${seconds} s)`,
+        level: 'Side by side',
+        noPath: 'This race has no position data: the map replay is not available.',
+      },
       missingTitle: 'Left out',
       missingReason: {
         'no-timed-lap': 'no timed lap',

@@ -3,7 +3,9 @@
 import { scaleLinear } from 'd3-scale';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { brakeRuns, compareLaps } from '../core/race/duel.ts';
-import type { Corner, DriverLapTrace } from '../core/race/types.ts';
+import type { Corner, DriverLapTrace, TrackPath } from '../core/race/types.ts';
+import { GhostDuel } from './GhostDuel.tsx';
+import { CURSOR_EVENT, emitCursor } from './lab-types.ts';
 import { frame, round } from '../components/charts/geometry.ts';
 import { i18n } from '../i18n/index.ts';
 import { useMyDriver } from './my-driver.ts';
@@ -20,6 +22,8 @@ export interface TelemetryPayload {
   readonly stepM: number;
   readonly distanceM: readonly number[];
   readonly drivers: Readonly<Record<string, DriverLapTrace>>;
+  /** Shared track path on the same grid (positions along the lap only), null without position data. */
+  readonly path: TrackPath | null;
 }
 
 interface Props {
@@ -149,6 +153,14 @@ function DuelChart({ data, a, b, corners, t, f }: {
   const copy = t.debrief.duel;
   const traceA = data.drivers[a.code];
   const traceB = data.drivers[b.code];
+  const [cursorM, setCursorM] = useState<number | null>(null);
+  useEffect(() => {
+    const onCursor = (event: Event): void => {
+      if (event instanceof CustomEvent && typeof event.detail === 'number') setCursorM(event.detail);
+    };
+    window.addEventListener(CURSOR_EVENT, onCursor);
+    return () => window.removeEventListener(CURSOR_EVENT, onCursor);
+  }, []);
   if (traceA === undefined || traceB === undefined) return <p className="callout">{copy.none}</p>;
   const duel = compareLaps(data.distanceM, data.stepM, traceA, traceB, corners);
   const colorB = b.color.toLowerCase() === a.color.toLowerCase() ? 'var(--color-chalk)' : b.color;
@@ -175,7 +187,14 @@ function DuelChart({ data, a, b, corners, t, f }: {
     <>
       <p className="measure mb-3 text-sm" aria-live="polite" data-export-lede>{summary}</p>
       <div className="chart-frame overflow-x-auto" tabIndex={0}>
-        <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart min-w-[640px]" role="img" aria-label={summary}>
+        <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart min-w-[640px]" role="img" aria-label={summary}
+          onPointerMove={(event) => {
+            // Hovering the chart moves the shared cursor (the ghost lap follows).
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const viewX = ((event.clientX - bounds.left) / bounds.width) * box.width;
+            const distance = x.invert(viewX);
+            if (distance >= 0 && distance <= maxDistance) emitCursor(distance);
+          }}>
           {ySpeed.ticks(5).map((v) => (
             <g key={`s-${v}`}><line className="grid" x1={box.left} x2={box.width - box.right} y1={round(ySpeed(v))} y2={round(ySpeed(v))} /><text x={box.left - 6} y={round(ySpeed(v)) + 4} textAnchor="end">{v}</text></g>
           ))}
@@ -198,11 +217,17 @@ function DuelChart({ data, a, b, corners, t, f }: {
           <text x={box.left + 4} y={round(yDelta(extent * 0.75))} fontSize={10}>{copy.bLoses(b.code)}</text>
           <text x={box.left + 4} y={round(yDelta(-extent * 0.75))} fontSize={10}>{copy.bGains(b.code)}</text>
           <polyline points={line(duel.deltaSec, yDelta)} fill="none" stroke="var(--color-accent)" strokeWidth={2} />
+          {cursorM !== null && cursorM <= maxDistance && (
+            <line x1={round(x(cursorM))} x2={round(x(cursorM))} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-accent)" strokeWidth={1.5} data-testid="duel-cursor" />
+          )}
           <text x={box.width - box.right} y={round(yDelta(duel.finalDeltaSec)) - 6} textAnchor="end" fontWeight={700} style={{ fill: 'var(--color-accent)' }}>{f.signed(duel.finalDeltaSec, 3)} s</text>
           <text x={box.left + 140} y={14} fontWeight={700} style={{ fill: a.color }}>— {a.code} {t.units.lap(traceA.lap)} {f.lapTime(traceA.lapTimeSec)}</text>
           <text x={box.left + 360} y={14} fontWeight={700} style={{ fill: colorB }}>- - {b.code} {t.units.lap(traceB.lap)} {f.lapTime(traceB.lapTimeSec)}</text>
         </svg>
       </div>
+      {data.path === null
+        ? <p className="callout mt-4">{copy.ghost.noPath}</p>
+        : <GhostDuel t={t} f={f} distanceM={data.distanceM} stepM={data.stepM} path={data.path} a={{ code: a.code, color: a.color, trace: traceA }} b={{ code: b.code, color: colorB, trace: traceB }} sameColor={colorB !== b.color} />}
     </>
   );
 }

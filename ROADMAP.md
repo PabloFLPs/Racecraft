@@ -40,10 +40,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.6 Open Graph image per race (race strip + headline) generated at build time. Next up.
 2.6b Chart driver selection in the link (like ?duel=), and charts that render at the container width on phones instead of scrolling.
 2.7 ✅ Keyboard lap stepping. Still to do: a table alternative for the lap charts.
-2.10 Proposed (asked 2026-11-23, waiting for Pablo's choice): "ghost duel": two cars moving on the
-    2D track map, synced by time, with the gap in metres and seconds. Uses x/y only for position
-    *along* the lap. Real racing-line comparison is not possible with the public data
-    (docs/data-sources.md, Reliability).
+2.10 ✅ Ghost lap (2026-11-23, v0.15): the duel's two best laps as two cars on the track map, one
+    clock (time since each lap started), play/pause, scrub, 1×/2×/4×, gap in metres and seconds,
+    shared cursor with the duel chart. x/y used only for position *along* the lap.
 2.11 Proposed: "setup fingerprint": top speed vs minimum speed in fast corners per car, and time
     gained in slow / medium / fast corners. Shows setup *effects*; no aerodynamic simulation (no
     aero data exists in the feed).

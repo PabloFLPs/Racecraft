@@ -183,3 +183,23 @@ test('lab: without WebGL, a 2D map shows the car and it follows the cursor', asy
   await page.getByRole('group', { name: 'Perfil de altitude' }).press('Shift+ArrowRight');
   await expect(car).not.toHaveAttribute('transform', before ?? '');
 });
+
+test('ghost lap: both cars on the map, play/pause, keyboard scrubbing and a shared cursor', async ({ page }) => {
+  await page.goto(`/en${RACE}?duel=NOR-VER`);
+  await page.locator('#duel').scrollIntoViewIfNeeded();
+  const map = page.getByRole('img', { name: 'Track map with NOR and VER on the same ghost lap' });
+  await expect(map).toBeVisible();
+  await expect(map.locator('g[transform]')).toHaveCount(2);
+  await expect(page.getByTestId('ghost-gap')).toHaveText('Side by side');
+  const slider = page.getByRole('slider', { name: /Lap time/ });
+  await slider.focus();
+  for (let i = 0; i < 50; i++) await slider.press('ArrowRight'); // 5 s into the lap
+  await expect(slider).toHaveAttribute('aria-valuetext', /^0:05\.000 of 1:/);
+  await expect(page.getByTestId('ghost-gap')).toHaveText(/^(NOR|VER) ahead by \d+ m \(\d\.\d s\)$|^Side by side$/);
+  await expect(page.getByTestId('duel-cursor')).toBeAttached(); // a vertical line has no width, so not "visible"
+  await page.getByRole('button', { name: 'Run both laps' }).click();
+  await expect(page.getByRole('button', { name: 'Pause' }).last()).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Pause' }).last().click();
+  const after = await slider.inputValue();
+  expect(Number(after)).toBeGreaterThan(5);
+});

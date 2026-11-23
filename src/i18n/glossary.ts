@@ -6,7 +6,7 @@ import type { Locale } from './locales.ts';
 export const TERM_IDS = [
   'stint', 'compound', 'undercut', 'overcut', 'pit-lane', 'pit-loss', 'safety-car', 'vsc', 'red-flag', 'neutralised',
   'lap-leader', 'field-median', 'switch-window', 'median-pace', 'rule-107', 'speed-trap', 'delta', 'gradient',
-  'crest', 'compression', 'vertical-load', 'ideal-point', 'trail-braking',
+  'crest', 'compression', 'vertical-load', 'ideal-point', 'trail-braking', 'ghost-lap',
 ] as const;
 export type TermId = (typeof TERM_IDS)[number];
 
@@ -39,6 +39,7 @@ const PT_BR: Readonly<Record<TermId, Entry>> = {
   'vertical-load': { term: 'Carga vertical', definition: 'Quanto o carro é pressionado contra a pista, em relação ao próprio peso: 1× é plano, menos de 1× numa crista, mais de 1× numa compressão.' },
   'ideal-point': { term: 'Ponto ideal de frenagem', definition: 'O último ponto em que dá para começar a frear no limite do pneu e ainda chegar ao ápice na velocidade certa.' },
   'trail-braking': { term: 'Trail braking', definition: 'Continuar freando, aliviando aos poucos, enquanto já esterça para a curva. Pilotos reais fazem isso; o modelo do lab não, e por isso as zonas reais são mais longas.' },
+  'ghost-lap': { term: 'Volta fantasma', definition: 'Duas voltas rodando juntas no mesmo relógio, como nos games: mostra onde cada carro estaria se largassem lado a lado. Aqui as posições valem só ao longo da volta, não para comparar traçados.' },
 };
 
 const EN: Readonly<Record<TermId, Entry>> = {
@@ -65,6 +66,7 @@ const EN: Readonly<Record<TermId, Entry>> = {
   'vertical-load': { term: 'Vertical load', definition: 'How hard the car is pressed into the track, relative to its weight: 1× is flat, below 1× over a crest, above 1× in a compression.' },
   'ideal-point': { term: 'Ideal braking point', definition: 'The latest point where you can start braking at the tyre limit and still reach the apex at the right speed.' },
   'trail-braking': { term: 'Trail braking', definition: 'Keeping some brake on, easing off gradually, while already turning in. Real drivers do it; the lab’s model does not, which is why real braking zones are longer.' },
+  'ghost-lap': { term: 'Ghost lap', definition: 'Two laps run together on one clock, as in racing games: it shows where each car would be had they started side by side. Positions here are along the lap only; they cannot compare racing lines.' },
 };
 
 export function glossary(locale: Locale): Readonly<Record<TermId, Entry>> {

@@ -16,6 +16,7 @@ import type {
   TelemetryGap,
   TelemetrySet,
   TelemetrySample,
+  TrackPath,
   TyreFamily,
 } from './types.ts';
 import { neutralisationOf } from './track-status.ts';
@@ -476,7 +477,7 @@ export function buildTelemetrySet(
   // (≤ 1.7% apart in every healthy 2026 race). A warped distance channel shifts it by 7–14% (Hungary 2026).
   const consistent = comparable.length >= 3 ? rejectWarpedLaps(comparable, firstGrid, reported) : comparable;
   if (consistent.length < 2) {
-    return { stepM, distanceM: [], defaultPair: null, drivers: {}, missing: reported, unreliable: true };
+    return { stepM, distanceM: [], defaultPair: null, drivers: {}, path: null, missing: reported, unreliable: true };
   }
   const maxDistance = Math.min(...consistent.map((lap) => lap.samples[lap.samples.length - 1]!.distanceM));
   const distanceM: number[] = [];
@@ -497,5 +498,18 @@ export function buildTelemetrySet(
     };
   }
   const pair = defaultPair !== null && drivers[defaultPair[0]] !== undefined && drivers[defaultPair[1]] !== undefined ? defaultPair : null;
-  return { stepM, distanceM, defaultPair: pair, drivers, missing: reported, unreliable: false };
+  return { stepM, distanceM, defaultPair: pair, drivers, path: sharedPath(consistent, distanceM), missing: reported, unreliable: false };
+}
+
+/**
+ * Median x/y of the laps that have positions, on the distance grid, rounded to whole feed units
+ * (1/10 m). Used to place cars along the lap (ghost duel); never as anyone's racing line.
+ */
+export function sharedPath(laps: readonly LapTelemetryInput[], distanceM: readonly number[]): TrackPath | null {
+  const positioned = laps
+    .map((lap) => lap.samples.filter((sample): sample is TelemetrySample & { x: number; y: number } => sample.x !== null && sample.y !== null))
+    .filter((samples) => samples.length >= 2);
+  if (positioned.length === 0) return null;
+  const at = (pick: (sample: TelemetrySample) => number) => distanceM.map((distance) => Math.round(median(positioned.map((samples) => interpolateAt(samples, distance, pick))) ?? 0));
+  return { x: at((sample) => sample.x ?? 0), y: at((sample) => sample.y ?? 0) };
 }

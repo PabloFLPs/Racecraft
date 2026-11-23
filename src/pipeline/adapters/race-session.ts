@@ -127,6 +127,9 @@ export async function loadLapTelemetry(client: TracingInsightsClient, ref: Sessi
   const throttle = column(data, 'throttle', url);
   const brake = column(data, 'brake', url);
   const gear = column(data, 'gear', url);
+  // Positions are optional: a lap without them still feeds the speed/time duel.
+  const xs = Array.isArray(data['x']) ? data['x'] : [];
+  const ys = Array.isArray(data['y']) ? data['y'] : [];
   const samples: TelemetrySample[] = [];
   distance.forEach((value, index) => {
     const distanceM = toNumber(value);
@@ -140,6 +143,8 @@ export async function loadLapTelemetry(client: TracingInsightsClient, ref: Sessi
       throttlePct: toNumber(throttle[index]) ?? 0,
       brake: toBoolean(brake[index]) ?? false,
       gear: toNumber(gear[index]) ?? 0,
+      x: toNumber(xs[index]),
+      y: toNumber(ys[index]),
     });
   });
   if (samples.length < distance.length * 0.9) {

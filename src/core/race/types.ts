@@ -36,6 +36,9 @@ export interface TelemetrySample {
   readonly throttlePct: number;
   readonly brake: boolean;
   readonly gear: number;
+  /** Position-feed x/y (1/10 m). Good only for *where along the lap* (docs/data-sources.md); null if absent. */
+  readonly x: number | null;
+  readonly y: number | null;
 }
 
 export interface Corner {
@@ -149,6 +152,11 @@ export interface DriverLapTrace {
   readonly timeSec: readonly number[]; // elapsed lap time at each grid point, millisecond precision
 }
 
+export interface TrackPath {
+  readonly x: readonly number[];
+  readonly y: readonly number[];
+}
+
 /**
  * Fastest race lap of every driver on one distance grid, so the page can compare any two drivers:
  * delta(d) = timeB(d) − timeA(d). Drivers whose telemetry could not be loaded are listed with the reason.
@@ -158,6 +166,12 @@ export interface TelemetrySet {
   readonly distanceM: readonly number[];
   readonly defaultPair: readonly [string, string] | null; // P1 × P2 when both are available
   readonly drivers: Readonly<Record<string, DriverLapTrace>>;
+  /**
+   * The track path on the same grid: median x/y of the drivers' laps, rounded to the feed's units.
+   * One path for everyone on purpose: the feed puts every car on (almost) the same line, so it can
+   * place a car *along* the lap, never show its line. null when the feed had no positions.
+   */
+  readonly path: TrackPath | null;
   readonly missing: readonly TelemetryGap[];
   /** True when the race's public telemetry is too inconsistent to compare anyone (drivers is empty). */
   readonly unreliable: boolean;
@@ -219,7 +233,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 2; // 2: gapsToLeader is the gap to the lap leader, not to the winner
+export const DEBRIEF_SCHEMA_VERSION = 3; // 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;

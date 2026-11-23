@@ -100,6 +100,15 @@ export const ptBr = {
       nearCorner: (n: number) => `perto da T${n}`, atDistance: (m: string) => `a ${m} m da largada`,
       topSpeeds: (a: string, va: number, b: string, vb: number) => `Velocidade máxima: ${a} ${va} km/h, ${b} ${vb} km/h.`,
       optionLabel: (position: string, name: string, time: string, compound: string, lap: number) => `${position} ${name}, ${time} (${compound}, V${lap})`,
+      ghost: {
+        title: 'Volta fantasma', map: (a: string, b: string) => `Mapa da pista com ${a} e ${b} na mesma volta fantasma`,
+        lede: 'As duas melhores voltas largando juntas, no mesmo relógio (tempo desde o início de cada volta). O mapa mostra onde cada carro está ao longo da volta, não o traçado.',
+        play: 'Rodar as duas voltas', pause: 'Pausar', restart: 'Voltar ao início', speed: 'Velocidade do replay', time: 'Tempo de volta',
+        timeValue: (time: string, total: string) => `${time} de ${total}`,
+        ahead: (leader: string, metres: string, seconds: string) => `${leader} à frente por ${metres} m (${seconds} s)`,
+        level: 'Lado a lado',
+        noPath: 'Esta corrida não tem dados de posição: o replay no mapa não está disponível.',
+      },
       missingTitle: 'Fora da comparação',
       missingReason: {
         'no-timed-lap': 'sem volta cronometrada',

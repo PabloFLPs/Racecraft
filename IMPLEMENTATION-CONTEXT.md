@@ -3,6 +3,16 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (night) — phase A: ghost lap
+
+- **Pablo:** inside the duel section, synced by time since each lap started.
+- **Proposed:** the telemetry JSON gains **one** `path` (median x/y of all drivers on the 10 m grid,
+  whole feed units): +5.5 KB raw (≈ +2 KB gz) on a ~130 KB file. Per-driver x/y would be the same
+  path plus noise (median 0.06 m apart), so the cars are placed on the shared path by distance.
+  **Schema v3.** Gap shown to 1 m and 0.1 s. The duel chart now draws the shared cursor and moves it
+  on hover; the ghost listens and follows, and ignores the events it sent itself.
+- The replay ends where the shared grid ends (shortest lap's distance), a few metres before the line.
+
 ## 2026-11-23 (night) — build round A/B/D/E: owner answers, phase B (car marker)
 
 - **Pablo (step 0):** PT-BR lap times keep the dot (`1:23.456`) as a documented exception; ghost duel
