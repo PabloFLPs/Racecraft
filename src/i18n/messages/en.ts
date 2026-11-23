@@ -39,6 +39,8 @@ export const en: Messages = {
   debrief: {
     subtitle: (circuit: string, date: string, laps: number) => `${circuit}, ${date}, ${plural(laps, 'lap', 'laps')}`,
     season: (year: number) => `${year} season`,
+    myDriver: { label: 'My driver', none: 'None', hint: 'highlighted in every chart' },
+    nav: { label: 'On this page', switchWindow: (to: string) => `Switch to ${to}` },
     strip: { label: 'The race in one line', legend: 'Tyre phase and neutralisations, lap by lap' },
     summary: { title: 'Summary', lede: 'What is worth telling about this race, most important first.' },
     kpi: { winner: 'Winner', fastestLap: 'Fastest lap', topSpeed: 'Speed trap (max)', pitStops: 'Pit stops', pitLoss: (value: string) => `average pit loss ≈ ${value}`, speedTrap: 'speed trap' },
@@ -184,8 +186,11 @@ export const en: Messages = {
       cars: 'Cars: illustrative parameters (mass, μ, ClA, CdA), not manufacturer data. They compare effects; they do not predict lap times.',
       limits: 'Known limit: real drivers trail-brake and, in 2026, manage energy under braking, so real F1 braking zones are longer than the model computes. The lesson is the difference elevation makes, not the absolute number.',
     },
+    nav: { method: 'Method' },
     otherTracks: 'Other tracks',
   },
+  glossary: { button: 'Terms', open: 'Terms: what they mean in this section', all: 'See the full glossary', title: 'Glossary', lede: 'The terms Racecraft uses, explained for fans who are not engineers.' },
+  search: { button: 'Search', open: 'Search a race, track or page', label: 'Search', placeholder: 'Grand Prix, track or page…', empty: 'Nothing found.', hint: '↑ ↓ to choose, Enter to open, Esc to close.', kind: { race: 'Race', track: 'Track', page: 'Page' } },
   cars: { road: 'Road car', gt3: 'GT3', f1: 'F1' },
   common: { back: 'Back', close: 'Close', loading: 'Loading…' },
 };

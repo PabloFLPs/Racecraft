@@ -1,11 +1,12 @@
 // Any two drivers' fastest race laps. Telemetry is fetched from a static JSON endpoint when the card
 // becomes visible, so the race page itself stays small.
 import { scaleLinear } from 'd3-scale';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { brakeRuns, compareLaps } from '../core/race/duel.ts';
 import type { Corner, DriverLapTrace } from '../core/race/types.ts';
 import { frame, round } from '../components/charts/geometry.ts';
 import { i18n } from '../i18n/index.ts';
+import { useMyDriver } from './my-driver.ts';
 import type { Locale } from '../i18n/locales.ts';
 
 export interface DuelOption {
@@ -53,6 +54,12 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
   const id = useId();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [pair, setPair] = useState<readonly [string, string]>(defaultPair);
+  const [mine] = useMyDriver();
+  // Read inside the fetch callback without refetching when the choice changes.
+  const mineRef = useRef(mine);
+  useEffect(() => {
+    mineRef.current = mine;
+  }, [mine]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,8 +71,14 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
       .then((data) => {
         setLoad({ state: 'ready', data });
         // Applied after the data arrives (not during hydration), so server and client markup agree.
-        const linked = pairFromSearch(window.location.search, new Set(Object.keys(data.drivers)));
+        const available = new Set(Object.keys(data.drivers));
+        const linked = pairFromSearch(window.location.search, available);
         if (linked !== null) setPair(linked);
+        else if (mineRef.current !== null && available.has(mineRef.current) && !defaultPair.includes(mineRef.current)) {
+          // Follow "my driver": compare them with the winner (or P2 when they won).
+          const rival = defaultPair[0] === mineRef.current ? defaultPair[1] : defaultPair[0];
+          setPair([mineRef.current, rival]);
+        }
       })
       .catch((error: unknown) => {
         // Aborted because the island unmounted (navigation): nothing to show, nothing went wrong.
@@ -74,7 +87,7 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
         setLoad({ state: 'failed' });
       });
     return () => controller.abort();
-  }, [url]);
+  }, [url, defaultPair]);
 
   const byCode = useMemo(() => new Map(options.map((option) => [option.code, option])), [options]);
   const [codeA, codeB] = pair;

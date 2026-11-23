@@ -2,12 +2,14 @@
 import Base from '../../../../layouts/Base.astro';
 import Section from '../../../../components/ui/Section.astro';
 import RaceStrip from '../../../../components/RaceStrip.astro';
+import SectionNav from '../../../../components/SectionNav.astro';
 import { RichText } from '../../../../components/ui/RichText.tsx';
 import { StintChart } from '../../../../components/charts/StintChart.tsx';
 import { DivergingBars } from '../../../../components/charts/DivergingBars.tsx';
 import LapExplorer from '../../../../islands/LapExplorer.tsx';
 import { encodeLapData } from '../../../../islands/lap-payload.ts';
 import WhatIf from '../../../../islands/WhatIf.tsx';
+import MyDriverPicker from '../../../../islands/MyDriverPicker.tsx';
 import TelemetryDuel from '../../../../islands/TelemetryDuel.tsx';
 import ExportActions from '../../../../islands/ExportActions.tsx';
 import { races, driverLookup } from '../../../../lib/data.ts';
@@ -45,16 +47,31 @@ const kpis = [
 ];
 const paceRows = debrief.dryPace.map((row) => ({ id: row.driver, label: row.driver, value: row.deltaToBestSec, valueLabel: row.deltaToBestSec === 0 ? f.lapTime(row.medianLapSec) : `+${f.num(row.deltaToBestSec, 3)} s` }));
 const gapSeries = debrief.gapsToLeader;
+const sections = [
+  { id: 'summary', label: t.debrief.summary.title },
+  { id: 'classification', label: t.debrief.classification.title },
+  ...(view.dryPhase && paceRows.length > 1 ? [{ id: 'pace', label: t.debrief.pace.title }] : []),
+  { id: 'positions', label: t.debrief.positions.title },
+  { id: 'strategy', label: t.debrief.strategy.title },
+  ...view.switches.map((s) => ({ id: `switch-${s.index}`, label: t.debrief.nav.switchWindow(t.tyres.family[s.window.toFamily]) })),
+  { id: 'trace', label: t.debrief.trace.title },
+  { id: 'duel', label: t.debrief.duel.heading },
+  { id: 'lap-times', label: t.debrief.lapTimes.title },
+];
 ---
 <Base locale={locale} title={view.title} description={view.subtitle} dataAsOfIso={meta.generatedAtIso}>
   <header class="pt-6">
     <p class="text-sm text-fog"><a href={`${locale === 'pt-br' ? '' : '/en'}/debrief/`}>{t.site.nav.debrief}</a> / {entry.year}</p>
     <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{view.fullName}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">{t.debrief.season(meta.year)}</span></h1>
-    <p class="mt-3 text-fog">{view.subtitle}</p>
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-fog">{view.subtitle}</p>
+      <MyDriverPicker client:idle locale={locale} drivers={debrief.classification.map((row) => ({ code: row.driver, name: name(row.driver), color: color(row.driver) }))} />
+    </div>
     <RaceStrip totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} winnerStints={debrief.stints[view.winner.driver] ?? []} winnerName={name(view.winner.driver)} t={t} />
   </header>
+  <SectionNav label={t.debrief.nav.label} items={sections} />
 
-  <Section id="summary" title={t.debrief.summary.title} lede={t.debrief.summary.lede}>
+  <Section id="summary" locale={locale} terms={['speed-trap', 'pit-loss', 'safety-car']} title={t.debrief.summary.title} lede={t.debrief.summary.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="summary" fileName={`${fileBase}-summary`} storyTitle={view.title} storySubtitle={t.debrief.summary.title} lines={storyText(view.insights)} image={false} />
     <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
       <ol class="measure space-y-2.5 text-[1.02rem]">
@@ -74,7 +91,7 @@ const gapSeries = debrief.gapsToLeader;
         <thead><tr><th class="num">{t.debrief.classification.position}</th><th>{t.debrief.classification.driver}</th><th class="num">{t.debrief.classification.gap}</th><th class="num" title={t.debrief.classification.gainedHint}><abbr title={t.debrief.classification.gainedHint}>{t.debrief.classification.gained}</abbr></th><th class="num">{t.debrief.classification.stops}</th></tr></thead>
         <tbody>
           {debrief.classification.map((row) => (
-            <tr>
+            <tr data-driver={row.driver}>
               <td class="num">{row.status === 'DNF' ? '—' : row.finalPosition}</td>
               <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
               <td class="num">{view.gapText(row)}</td>
@@ -88,7 +105,7 @@ const gapSeries = debrief.gapsToLeader;
   </Section>
 
   {view.dryPhase && paceRows.length > 1 && (
-    <Section id="pace" title={t.debrief.pace.title} lede={t.debrief.pace.lede(view.dryPhase.fromLap, view.dryPhase.toLap)}>
+    <Section id="pace" locale={locale} terms={['median-pace', 'rule-107', 'neutralised']} title={t.debrief.pace.title} lede={t.debrief.pace.lede(view.dryPhase.fromLap, view.dryPhase.toLap)}>
       <ExportActions slot="actions" client:idle locale={locale} targetId="pace" fileName={`${fileBase}-pace`} storyTitle={view.title} storySubtitle={t.debrief.pace.title} lines={debrief.dryPace.slice(0, 3).map((row, i) => (i === 0 ? `${name(row.driver)}: ${f.lapTime(row.medianLapSec)}` : `${name(row.driver)}: +${f.num(row.deltaToBestSec, 3)} s ${t.debrief.pace.perLap}`))} />
       <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
         <DivergingBars rows={paceRows} positiveIsGood={false} tickLabel={(v) => (v === 0 ? '0' : `+${f.num(v, 1)} s`)} minExtent={0.5} ariaLabel={t.debrief.pace.title} />
@@ -101,7 +118,7 @@ const gapSeries = debrief.gapsToLeader;
     <LapExplorer client:visible locale={locale} metric="positions" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: debrief.positionsByLap }, 0)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.positions.title} />
   </Section>
 
-  <Section id="strategy" title={t.debrief.strategy.title} lede={t.debrief.strategy.lede}>
+  <Section id="strategy" locale={locale} terms={['stint', 'compound', 'undercut', 'overcut', 'pit-lane']} title={t.debrief.strategy.title} lede={t.debrief.strategy.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="strategy" fileName={`${fileBase}-strategy`} storyTitle={view.title} storySubtitle={t.debrief.strategy.title} lines={[...view.battles.filter((b) => b.decisive).map((b) => `${b.head}: ${f.signed(b.battle.firstStopperGainSec)} s`), view.stopsNote]} />
     <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
       <StintChart totalLaps={view.totalLaps} rows={debrief.classification.map((row) => ({ driver: row.driver, label: row.driver, stints: debrief.stints[row.driver] ?? [] }))} stops={debrief.pitStops} compoundShort={t.tyres.compoundShort} usedTyreLabel={t.debrief.strategy.usedTyre} ariaLabel={t.debrief.strategy.title} />
@@ -127,7 +144,7 @@ const gapSeries = debrief.gapsToLeader;
   </Section>
 
   {view.switches.map((s) => (
-    <Section id={`switch-${s.index}`} title={s.title} lede={t.debrief.switchWindow.lede}>
+    <Section id={`switch-${s.index}`} locale={locale} terms={['switch-window', 'field-median', 'lap-leader', 'pit-loss']} title={s.title} lede={t.debrief.switchWindow.lede}>
       {s.window.hasData && <ExportActions slot="actions" client:idle locale={locale} targetId={`switch-${s.index}`} fileName={`${fileBase}-switch-${s.index + 1}`} storyTitle={view.title} storySubtitle={s.title} lines={s.storyLines} />}
       {s.window.neutralised && <p class="callout mb-3">{t.debrief.switchWindow.neutralised(t.neutral[s.window.neutralised])}</p>}
       {!s.window.hasData ? <p class="note">{t.debrief.switchWindow.noData}</p> : (
@@ -155,12 +172,12 @@ const gapSeries = debrief.gapsToLeader;
     </Section>
   ))}
 
-  <Section id="trace" title={t.debrief.trace.title} lede={t.debrief.trace.lede}>
+  <Section id="trace" locale={locale} terms={['lap-leader', 'safety-car', 'vsc', 'red-flag']} title={t.debrief.trace.title} lede={t.debrief.trace.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="trace" fileName={`${fileBase}-trace`} storyTitle={view.title} storySubtitle={t.debrief.trace.title} lines={storyText(view.insights, 2)} />
     <LapExplorer client:visible locale={locale} metric="gaps" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: gapSeries }, 1)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.trace.title} />
   </Section>
 
-  <Section id="duel" title={defaultPair && telemetry !== null && !telemetry.unreliable ? t.debrief.duel.title(name(defaultPair[0]), name(defaultPair[1])) : t.debrief.duel.heading} lede={t.debrief.duel.lede}>
+  <Section id="duel" locale={locale} terms={['delta', 'rule-107']} title={defaultPair && telemetry !== null && !telemetry.unreliable ? t.debrief.duel.title(name(defaultPair[0]), name(defaultPair[1])) : t.debrief.duel.heading} lede={t.debrief.duel.lede}>
     {telemetry !== null && !telemetry.unreliable && defaultPair && <ExportActions slot="actions" client:idle locale={locale} targetId="duel" fileName={`${fileBase}-duel`} storyTitle={view.title} storySubtitle={t.debrief.duel.title(name(defaultPair[0]), name(defaultPair[1]))} lines={[]} />}
     {telemetry === null ? <p class="note">{t.debrief.duel.none}</p>
       : telemetry.unreliable || defaultPair === null ? <p class="callout">{t.debrief.duel.unreliable}</p>
@@ -168,8 +185,25 @@ const gapSeries = debrief.gapsToLeader;
     {view.missingTelemetry && <p class="note mt-2">{view.missingTelemetry}</p>}
   </Section>
 
-  <Section id="lap-times" title={t.debrief.lapTimes.title} lede={t.debrief.lapTimes.lede}>
+  <Section id="lap-times" locale={locale} terms={['compound', 'neutralised']} title={t.debrief.lapTimes.title} lede={t.debrief.lapTimes.lede}>
     <LapExplorer client:visible locale={locale} metric="lapTimes" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: view.lapTimes, compounds: view.lapCompounds, excluded: view.excludedLaps }, 3)} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
   </Section>
 
 </Base>
+<script>
+  // "My driver": highlight their row wherever a [data-driver] row exists, live when the choice changes.
+  import { MY_DRIVER_KEY } from '../../../../islands/my-driver.ts';
+  import { STORED_EVENT } from '../../../../islands/browser-state.ts';
+  const apply = (): void => {
+    let mine: unknown = null;
+    try {
+      mine = JSON.parse(localStorage.getItem(MY_DRIVER_KEY) ?? 'null');
+    } catch (error: unknown) {
+      console.warn('My driver unavailable', error);
+    }
+    for (const row of document.querySelectorAll<HTMLElement>('tr[data-driver]')) row.classList.toggle('is-mine', row.dataset['driver'] === mine);
+  };
+  apply();
+  window.addEventListener(STORED_EVENT, apply);
+  window.addEventListener('storage', apply);
+</script>

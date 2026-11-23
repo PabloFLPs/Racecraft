@@ -42,6 +42,8 @@ export const ptBr = {
   debrief: {
     subtitle: (circuit: string, date: string, laps: number) => `${circuit}, ${date}, ${plural(laps, 'volta', 'voltas')}`,
     season: (year: number) => `Temporada ${year}`,
+    myDriver: { label: 'Meu piloto', none: 'Nenhum', hint: 'destacado em todos os gráficos' },
+    nav: { label: 'Nesta página', switchWindow: (to: string) => `Troca para ${to}` },
     strip: { label: 'A corrida em uma linha', legend: 'Fases de pneus e neutralizações, volta a volta' },
     summary: { title: 'Resumo', lede: 'O que vale contar desta corrida, em ordem de importância.' },
     kpi: { winner: 'Vencedor', fastestLap: 'Volta mais rápida', topSpeed: 'Speed trap (máx.)', pitStops: 'Pit stops', pitLoss: (value: string) => `perda média por pit stop: cerca de ${value}`, speedTrap: 'speed trap' },
@@ -187,8 +189,11 @@ export const ptBr = {
       cars: 'Carros: parâmetros ilustrativos (massa, μ, ClA, CdA), não dados de fabricante. Servem para comparar efeitos, não para prever tempos.',
       limits: 'Limite conhecido: pilotos reais fazem trail braking e, em 2026, gerenciam energia na frenagem. Por isso as zonas reais do F1 são mais longas do que o modelo calcula. A lição é sobre a diferença que o relevo causa, não sobre o número absoluto.',
     },
+    nav: { method: 'Método' },
     otherTracks: 'Outras pistas',
   },
+  glossary: { button: 'Termos', open: 'Termos: o que significam nesta seção', all: 'Ver o glossário completo', title: 'Glossário', lede: 'Os termos usados no Racecraft, explicados para quem acompanha F1 sem ser engenheiro.' },
+  search: { button: 'Buscar', open: 'Buscar corrida, pista ou página', label: 'Buscar', placeholder: 'GP, pista ou página…', empty: 'Nada encontrado.', hint: '↑ ↓ para escolher, Enter para abrir, Esc para fechar.', kind: { race: 'Corrida', track: 'Pista', page: 'Página' } },
   cars: { road: 'Carro de rua', gt3: 'GT3', f1: 'F1' },
   common: { back: 'Voltar', close: 'Fechar', loading: 'Carregando…' },
 };

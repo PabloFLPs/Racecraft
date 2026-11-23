@@ -110,6 +110,7 @@
   .select:focus-visible, .input:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
   input[type='range'] { accent-color: var(--color-medium); width: 100%; cursor: pointer; }
   .data-table tbody tr { transition: background-color 150ms var(--ease-out); }
+  .data-table tbody tr.is-mine { background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--color-accent); font-weight: 600; }
   .data-table tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 60%, transparent); }
 
   .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -129,6 +130,18 @@
   .chart .axis-zero { stroke: var(--color-fog); stroke-opacity: 0.5; }
   .chart .label-strong { fill: var(--color-chalk); font-weight: 650; }
 }
+
+/* Quick search dialog (islands/QuickSearch.tsx). */
+.quick-search {
+  width: min(34rem, calc(100vw - 2rem)); margin: 12vh auto auto; padding: 0; border: 1px solid var(--color-line); border-radius: 14px;
+  background: var(--color-surface); color: var(--color-chalk); box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), overlay 160ms allow-discrete, display 160ms allow-discrete;
+}
+.quick-search:not([open]) { opacity: 0; transform: translateY(-6px) scale(0.98); }
+@starting-style { .quick-search[open] { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.quick-search::backdrop { background: rgb(0 0 0 / 0.35); }
+.search-result { transition: background-color 120ms var(--ease-out); }
+li[aria-selected='true'] > .search-result { background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
 
 /* ---------- Motion ----------
    Quality-of-life only: feedback for an action, or a change of state the reader should notice.

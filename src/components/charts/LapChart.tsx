@@ -9,6 +9,8 @@ export interface LapSeries {
   readonly label: string;
   readonly color: string;
   readonly dashed?: boolean;
+  /** The reader's driver: drawn thicker, everyone else slightly dimmed. */
+  readonly emphasis?: boolean;
   /** values[i] is lap i + 1; null = no value (pit lap, retirement). */
   readonly values: readonly (number | null)[];
   /** Per-point colour for dot charts (e.g. tyre compound). */
@@ -41,6 +43,7 @@ export function LapChart(props: LapChartProps) {
   const box = makeFrame(height, { top: 24, right: endLabels ? 56 : 16 });
   const x = lapScale(totalLaps, box);
   const y = scaleLinear().domain(invert ? [yDomain[1], yDomain[0]] : [yDomain[0], yDomain[1]]).range([box.height - box.bottom, box.top]);
+  const anyEmphasis = series.some((s) => s.emphasis === true);
   const clampY = (value: number): number => y(Math.min(Math.max(value, Math.min(...yDomain)), Math.max(...yDomain)));
   return (
     <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart" role="img" aria-label={props.ariaLabel}>
@@ -59,7 +62,7 @@ export function LapChart(props: LapChartProps) {
         mode === 'line' ? (
           <g key={s.id} className="series-enter">
             {segments(s.values, (index) => x(index + 1), clampY).map((points, index) => (
-              <polyline key={index} points={points} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed === true ? '5 4' : undefined} strokeLinejoin="round" />
+              <polyline key={index} points={points} fill="none" stroke={s.color} strokeWidth={s.emphasis === true ? 3.6 : 2} strokeOpacity={anyEmphasis && s.emphasis !== true ? 0.55 : 1} strokeDasharray={s.dashed === true ? '5 4' : undefined} strokeLinejoin="round" style={{ transition: 'stroke-width 200ms var(--ease-out), stroke-opacity 200ms var(--ease-out)' }} />
             ))}
             {endLabels && <EndLabel series={s} x={x} y={clampY} />}
           </g>

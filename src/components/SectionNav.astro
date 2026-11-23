@@ -1,0 +1,43 @@
+---
+// Sticky "on this page" bar with scroll-spy. Long pages (a race has 9+ sections) need a way to jump
+// and to know where you are. Plain links + a small script: works without JS, enhanced with it.
+interface Props {
+  label: string;
+  items: readonly { id: string; label: string }[];
+}
+const { label, items } = Astro.props;
+---
+<nav class="section-nav sticky top-0 z-30 -mx-5 mt-8 border-b border-line bg-asphalt/85 px-5 backdrop-blur" aria-label={label}>
+  <ol class="flex gap-1 overflow-x-auto py-2 text-sm [scrollbar-width:none]">
+    {items.map((item) => (
+      <li class="shrink-0"><a href={`#${item.id}`} data-section-link={item.id} class="section-link block rounded-md px-2.5 py-1 text-fog no-underline hover:text-chalk">{item.label}</a></li>
+    ))}
+  </ol>
+</nav>
+<script>
+  // Scroll-spy: the link of the section crossing the upper third of the viewport is marked current.
+  const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-section-link]')].map((link) => [link.dataset['sectionLink'] ?? '', link]));
+  let current: HTMLAnchorElement | null = null;
+  const mark = (id: string): void => {
+    const link = links.get(id);
+    if (link === undefined || link === current) return;
+    current?.removeAttribute('aria-current');
+    link.setAttribute('aria-current', 'true');
+    current = link;
+    // Keep the active chip visible in the horizontal list (phones), without moving the page.
+    const list = link.closest('ol');
+    if (list !== null) list.scrollTo({ left: link.offsetLeft - list.clientWidth / 2 + link.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) mark(entry.target.id);
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  for (const id of links.keys()) {
+    const section = document.getElementById(id);
+    if (section !== null) observer.observe(section);
+  }
+</script>
+<style>
+  .section-link { transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+  .section-link[aria-current='true'] { color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); font-weight: 600; }
+  .section-nav ol::-webkit-scrollbar { display: none; }
+</style>

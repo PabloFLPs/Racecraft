@@ -7,8 +7,8 @@ import { gzipSync } from 'node:zlib';
 
 const dist = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const BUDGET = {
-  /** Any HTML page, gzipped. Race pages are the heaviest (~35 KB at v0.12). */
-  htmlGzipKb: 45,
+  /** Any HTML page, gzipped. The heaviest is the Spa lab page (~48 KB with search and glossary). */
+  htmlGzipKb: 50,
   /** Any JS chunk except the lazily loaded 3D scene, gzipped. */
   jsGzipKb: 80,
   /** The three.js scene, loaded only when the relief is on screen. */

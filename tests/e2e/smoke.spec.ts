@@ -56,6 +56,40 @@ test('the footer credits the data source and links both sections', async ({ page
   await expect(footer.getByRole('link', { name: 'Elevation lab' })).toBeVisible();
 });
 
+test('race page: section nav marks where you are', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  const nav = page.getByRole('navigation', { name: 'On this page' });
+  await nav.getByRole('link', { name: 'Strategy' }).click();
+  await expect(nav.getByRole('link', { name: 'Strategy' })).toHaveAttribute('aria-current', 'true');
+});
+
+test('my driver: chosen once, highlighted in the table and kept on another race', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  await expect(page.locator('astro-island:has(select)').first()).not.toHaveAttribute('ssr', ''); // client:idle hydrated
+  await page.getByLabel('My driver').selectOption('HAM');
+  await expect(page.locator('#classification tr[data-driver="HAM"]')).toHaveClass(/is-mine/);
+  await page.goto('/en/debrief/2026/british/');
+  await expect(page.getByLabel('My driver')).toHaveValue('HAM');
+  await expect(page.locator('#classification tr[data-driver="HAM"]')).toHaveClass(/is-mine/);
+});
+
+test('glossary: a section explains its terms and links to the full list', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  await page.locator('#strategy').getByRole('button', { name: 'Terms: what they mean in this section' }).click();
+  await expect(page.getByText('Stopping before a rival to use the faster new tyres')).toBeVisible();
+  await page.goto('/en/glossary/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Glossary');
+});
+
+test('quick search: Ctrl+K, type without accents, Enter opens the race', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('astro-island:has(button[aria-keyshortcuts])')).not.toHaveAttribute('ssr', ''); // hydrated
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('sao paulo');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/debrief\/2026\/sao-paulo\/$/);
+});
+
 test('race index filters to wet races', async ({ page }) => {
   await page.goto('/en/debrief/');
   const all = await page.locator('#race-list > li:visible').count();
@@ -123,6 +157,8 @@ test('theme toggle switches, persists and survives navigation', async ({ page })
 
 test('lab: play becomes pause with a visible label', async ({ page }) => {
   await page.goto(TRACK);
+  await page.locator('#relief').scrollIntoViewIfNeeded();
+  await expect(page.locator('#relief astro-island').first()).not.toHaveAttribute('ssr', ''); // client:visible hydrated
   await page.getByRole('button', { name: 'Percorrer a volta' }).click();
   const pause = page.getByRole('button', { name: 'Pausar' });
   await expect(pause).toBeVisible();

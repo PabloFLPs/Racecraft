@@ -1,0 +1,30 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { glossary, TERM_IDS } from '../../../i18n/glossary.ts';
+import { i18n } from '../../../i18n/index.ts';
+import { localeFromParam, localeStaticParams } from '../../../i18n/locales.ts';
+
+export function getStaticPaths() {
+  return localeStaticParams().map((params) => ({ params }));
+}
+const locale = localeFromParam(Astro.params.locale);
+const { t } = i18n(locale);
+const entries = glossary(locale);
+const sorted = [...TERM_IDS].sort((a, b) => entries[a].term.localeCompare(entries[b].term, locale));
+---
+<Base locale={locale} title={t.glossary.title} description={t.glossary.lede}>
+  <h1 class="display mt-8 text-5xl md:text-6xl">{t.glossary.title}</h1>
+  <p class="lede mt-3">{t.glossary.lede}</p>
+  <dl class="measure mt-10 space-y-6">
+    {sorted.map((id) => (
+      <div id={id} class="glossary-entry scroll-mt-20 rounded-lg p-3">
+        <dt class="heading text-lg">{entries[id].term}</dt>
+        <dd class="mt-1 text-fog">{entries[id].definition}</dd>
+      </div>
+    ))}
+  </dl>
+</Base>
+<style>
+  .glossary-entry:target { animation: target-flash 1.6s var(--ease-out); }
+  @keyframes target-flash { from { background: color-mix(in srgb, var(--color-accent) 18%, transparent); } }
+</style>

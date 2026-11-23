@@ -11,6 +11,7 @@ import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { DriverPicker, type PickerDriver } from './DriverPicker.tsx';
 import { decodeLapData } from './lap-payload.ts';
+import { useMyDriver } from './my-driver.ts';
 
 export type LapMetric = 'positions' | 'gaps' | 'lapTimes';
 
@@ -40,7 +41,8 @@ export default function LapExplorer(props: Props) {
   const svgHost = useRef<HTMLDivElement>(null);
 
   // Cheap to recompute (≤ 22 drivers × ~70 laps): no manual memoisation.
-  const visible = dashedTeammates(props.drivers.filter((d) => selected.has(d.code)));
+  const [mine] = useMyDriver();
+  const visible = dashedTeammates(props.drivers.filter((d) => selected.has(d.code) || d.code === mine));
 
   const series: LapSeries[] = visible.map((driver) => {
     const raw = data.values[driver.code] ?? [];
@@ -48,7 +50,7 @@ export default function LapExplorer(props: Props) {
     const values = props.metric === 'lapTimes' ? raw.map((value, index) => (excluded.has(index + 1) ? null : value)) : raw;
     const compounds = data.compounds?.[driver.code];
     return {
-      id: driver.code, label: driver.code, color: driver.color, dashed: driver.dashed, values,
+      id: driver.code, label: driver.code, color: driver.color, dashed: driver.dashed, values, emphasis: driver.code === mine,
       ...(compounds === undefined ? {} : { pointColors: compounds.map((compound) => COMPOUND_COLOR[compound]) }),
     };
   });

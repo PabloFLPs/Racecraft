@@ -1,0 +1,107 @@
+// Quick search (⌘K / Ctrl+K or "/"): jump to any race, track or page. Items are built at build time
+// and passed as one JSON string; matching ignores accents and case ("sao" finds "São Paulo").
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { i18n } from '../i18n/index.ts';
+import type { Locale } from '../i18n/locales.ts';
+
+export interface SearchItem {
+  readonly kind: 'race' | 'track' | 'page';
+  readonly title: string;
+  readonly detail: string;
+  readonly href: string;
+  /** Extra words that should match (circuit, country, upstream name). */
+  readonly keywords: string;
+}
+
+const fold = (text: string): string => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+export function searchItems(items: readonly SearchItem[], query: string, limit = 8): SearchItem[] {
+  const words = fold(query).split(/\s+/).filter((word) => word !== '');
+  if (words.length === 0) return items.slice(0, limit);
+  return items
+    .map((item) => {
+      const title = fold(item.title);
+      const haystack = `${title} ${fold(item.detail)} ${fold(item.keywords)}`;
+      if (!words.every((word) => haystack.includes(word))) return null;
+      const score = words.reduce((sum, word) => sum + (title.startsWith(word) ? 3 : title.includes(word) ? 2 : 1), 0);
+      return { item, score };
+    })
+    .filter((entry): entry is { item: SearchItem; score: number } => entry !== null)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((entry) => entry.item);
+}
+
+export default function QuickSearch({ locale, itemsJson }: { readonly locale: Locale; readonly itemsJson: string }) {
+  const { t } = i18n(locale);
+  const copy = t.search;
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const items = useMemo(() => JSON.parse(itemsJson) as SearchItem[], [itemsJson]);
+  const results = searchItems(items, query);
+
+  const open = (): void => {
+    setQuery('');
+    setActive(0);
+    dialog.current?.showModal();
+    input.current?.focus();
+  };
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent): void => {
+      const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName));
+      if (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing)) {
+        event.preventDefault();
+        if (dialog.current?.open !== true) open();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const onListKey = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive((results.length + active + step) % Math.max(1, results.length));
+    } else if (event.key === 'Enter') {
+      const target = results[active];
+      if (target !== undefined) window.location.assign(target.href);
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className="btn !min-h-8 !px-2 text-fog" onClick={open} aria-keyshortcuts="Meta+K Control+K /" title={copy.open}>
+        <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <span className="sr-only sm:not-sr-only">{copy.button}</span>
+        <kbd className="hidden rounded border border-line px-1 text-[10px] sm:inline" aria-hidden="true">⌘K</kbd>
+      </button>
+      <dialog ref={dialog} className="quick-search" aria-labelledby={`${id}-label`} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
+        <div className="p-3">
+          <label id={`${id}-label`} htmlFor={`${id}-input`} className="sr-only">{copy.label}</label>
+          <input
+            ref={input} id={`${id}-input`} className="input w-full !text-base" type="search" placeholder={copy.placeholder} autoComplete="off"
+            role="combobox" aria-expanded="true" aria-controls={`${id}-list`} aria-activedescendant={results[active] === undefined ? undefined : `${id}-option-${active}`}
+            value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onListKey}
+          />
+          <ul id={`${id}-list`} role="listbox" className="mt-2 max-h-[50vh] overflow-y-auto" aria-label={copy.label}>
+            {results.length === 0 && <li className="p-3 text-sm text-fog">{copy.empty}</li>}
+            {results.map((item, index) => (
+              <li key={item.href} id={`${id}-option-${index}`} role="option" aria-selected={index === active}>
+                <a href={item.href} className="search-result flex items-baseline justify-between gap-3 rounded-md px-3 py-2 no-underline" onMouseEnter={() => setActive(index)}>
+                  <span><span className="font-semibold">{item.title}</span> <span className="text-sm text-fog">{item.detail}</span></span>
+                  <span className="text-xs text-fog">{copy.kind[item.kind]}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 px-1 text-xs text-fog">{copy.hint}</p>
+        </div>
+      </dialog>
+    </>
+  );
+}

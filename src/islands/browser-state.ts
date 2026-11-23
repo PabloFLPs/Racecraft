@@ -2,6 +2,9 @@
 // render agree (no hydration mismatch) and no effect has to copy external state into React state.
 import { useCallback, useSyncExternalStore } from 'react';
 
+/** Fired on window after any write, with the key as detail. */
+export const STORED_EVENT = 'racecraft:stored';
+
 const never = (): (() => void) => () => undefined;
 
 let webGlProbe: boolean | null = null;
@@ -48,10 +51,14 @@ export function useStoredJson<T>(key: string, fallback: T, isValid: (value: unkn
     set.add(notify);
     listeners.set(key, set);
     const onStorage = (event: StorageEvent): void => { if (event.key === key) notify(); };
+    // Same tab, another bundle (islands and inline scripts may each have their own copy of this module).
+    const onStored = (event: Event): void => { if (event instanceof CustomEvent && event.detail === key) notify(); };
     window.addEventListener('storage', onStorage);
+    window.addEventListener(STORED_EVENT, onStored);
     return () => {
       set.delete(notify);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener(STORED_EVENT, onStored);
     };
   }, [key]);
   const getSnapshot = (): T => {
@@ -82,6 +89,7 @@ export function useStoredJson<T>(key: string, fallback: T, isValid: (value: unkn
     }
     cache.set(key, { raw: readRaw(key), value: next });
     for (const notify of listeners.get(key) ?? []) notify();
+    window.dispatchEvent(new CustomEvent<string>(STORED_EVENT, { detail: key }));
   };
   return [value, write] as const;
 }

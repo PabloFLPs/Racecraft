@@ -1,18 +1,28 @@
 ---
+import TermsHelp from './TermsHelp.astro';
+import type { TermId } from '../../i18n/glossary.ts';
+import type { Locale } from '../../i18n/locales.ts';
+
 interface Props {
   id: string;
   title: string;
   lede?: string;
+  /** Glossary terms used in this section; shows a "what does this mean?" popover. */
+  terms?: readonly TermId[];
+  locale?: Locale;
 }
-const { id, title, lede } = Astro.props;
+const { id, title, lede, terms = [], locale } = Astro.props;
 ---
-<section id={id} aria-labelledby={`${id}-title`} class="mt-14 scroll-mt-6" data-export-root>
+<section id={id} aria-labelledby={`${id}-title`} class="mt-14 scroll-mt-16" data-export-root>
   <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div>
       <h2 id={`${id}-title`} class="heading text-2xl focus:outline-none" tabindex="-1" data-export-title>{title}</h2>
       {lede && <p class="lede mt-1 text-sm">{lede}</p>}
     </div>
-    <div class="flex flex-wrap gap-2"><slot name="actions" /></div>
+    <div class="flex flex-wrap items-center gap-2">
+      {terms.length > 0 && locale !== undefined && <TermsHelp id={id} terms={terms} locale={locale} />}
+      <slot name="actions" />
+    </div>
   </div>
   <slot />
 </section>

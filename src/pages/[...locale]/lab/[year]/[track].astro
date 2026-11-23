@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../../../layouts/Base.astro';
 import Section from '../../../../components/ui/Section.astro';
 import TrackMap from '../../../../components/TrackMap.astro';
+import SectionNav from '../../../../components/SectionNav.astro';
 import TrackExplorer from '../../../../islands/TrackExplorer.tsx';
 import SlopeLesson from '../../../../islands/SlopeLesson.tsx';
 import VerticalLesson from '../../../../islands/VerticalLesson.tsx';
@@ -67,6 +68,14 @@ const stats = [
     {stats.map((s) => <div><dt class="text-xs text-fog" title={s.hint}>{s.label}</dt><dd class="heading text-2xl">{s.value}</dd></div>)}
   </dl>
 
+  <SectionNav label={t.debrief.nav.label} items={[
+    { id: 'relief', label: t.lab.relief.title },
+    ...rendered.map(({ lesson }) => ({ id: `lesson-${lesson.data.order}`, label: t.lab.lessons.tag(lesson.data.order) })),
+    { id: 'zones', label: t.lab.lessons.tag(3) },
+    ...(challenge.length > 0 ? [{ id: 'challenge', label: t.lab.challenge.title }] : []),
+    { id: 'method', label: t.lab.nav.method },
+  ]} />
+
   <Section id="relief" title={t.lab.relief.title} lede={t.lab.relief.lede}>
     <TrackExplorer client:visible locale={locale} profileJson={encodeExplorerProfile(explorerProfile)} corners={corners} initialCursor={firstZone ? Math.round(firstZone.startM / profile.stepM) : 0} />
   </Section>
@@ -101,7 +110,7 @@ const stats = [
     </Section>
   ))}
 
-  <Section id="zones" title={t.lab.zones.title} lede={t.lab.zones.lede}>
+  <Section id="zones" locale={locale} terms={['gradient', 'crest', 'compression', 'vertical-load']} title={t.lab.zones.title} lede={t.lab.zones.lede}>
     <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(3)}</p>
     <div class="table-scroll" tabindex="0">
       <table class="data-table">
@@ -123,12 +132,12 @@ const stats = [
   </Section>
 
   {challenge.length > 0 && (
-    <Section id="challenge" title={t.lab.challenge.title} lede={t.lab.challenge.lede}>
+    <Section id="challenge" locale={locale} terms={['ideal-point', 'trail-braking']} title={t.lab.challenge.title} lede={t.lab.challenge.lede}>
       <BrakingChallenge client:visible locale={locale} profileJson={encodeChallengeProfile(challengeProfile)} zones={challenge} storageKey={`racecraft:challenge:${entry.id}`} />
     </Section>
   )}
 
-  <Section id="method" title={t.lab.method.title}>
+  <Section id="method" locale={locale} terms={['trail-braking', 'vertical-load']} title={t.lab.method.title}>
     <ul class="measure list-disc space-y-2 pl-5 text-sm text-fog">
       <li>{t.lab.method.relief(profile.lapsUsed.length, f.num(profile.lapToLapElevationStdM, 2))}</li>
       <li>{t.lab.method.physics(f.num(rho, 3))}</li>
