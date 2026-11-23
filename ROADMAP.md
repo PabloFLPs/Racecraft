@@ -18,7 +18,7 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 1.0 Done on 2026-11-23: light theme, quality-of-life motion, PT-BR pass, play/recenter fixes (see IMPLEMENTATION-CONTEXT).
 
 1.1 Qatar and Abu Dhabi: `npm run data` as soon as TracingInsights publishes; check the report.
-1.2 CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
+1.2 ✅ workflow written (`.github/workflows/ci.yml`), not run yet: push to GitHub to try it. CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
 1.3 Deploy (static): Cloudflare Pages or Vercel, CSP + security headers, a data step per ADR 0003
     (CI job running `npm run data` and caching `.cache/`).
 1.4 Verify Interlagos corner names T6–T8 (`src/lib/corner-names.ts`) — carried over from the MVP, not checked.
@@ -30,7 +30,7 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 2.1 Real starting grid (Qualifying + grid penalties) instead of "places gained since lap 1".
 2.2 Duel on any lap, not only the best (e.g. the same lap for both, or the lap after a stop).
-2.3 Shareable deep links: `?duel=NOR-VER`, selected drivers, active section.
+2.3 Shareable deep links: ✅ `?duel=NOR-VER`; still to do: selected drivers per chart, active section.
 2.4 Tyre degradation per stint (fuel-corrected slope) and "who managed tyres best".
 2.5 Race-control timeline (flags, investigations, penalties) aligned with the race strip.
 2.6 Open Graph image per race (race strip + headline) generated at build time.
@@ -55,19 +55,22 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 4.2 Post a 30–60 s lab clip (Eau Rouge in 3D + Interlagos T1 challenge) in 2–3 sim-racing communities.
     Passes if ≥ 10 specific requests or ≥ 3 changed a braking point.
 
+## 6. Data licensing (before anything public or paid)
+
+6.1 Read docs/data-sources.md. Personal and non-commercial use is fine; ads, paid tiers or a public
+    product need a licensed data source or F1's permission.
+
 ## 5. Tech debt and known limits
 
 5.A From the QA pass of 2026-11-23, not fixed yet:
-- 3D view: wheel zoom is off (it trapped page scrolling); add zoom buttons, and fit the camera to the
-  track on narrow screens (Spa is cropped left/right on mobile).
-- `THREE.Clock` deprecation warning (from react-three-fiber) and a WebGL "GPU stall due to ReadPixels"
-  from `preserveDrawingBuffer: true`; drop the flag if the 3D view never needs to be exported.
+- ✅ 3D zoom buttons, camera fits portrait canvases, `preserveDrawingBuffer` dropped (2026-11-23).
+- `THREE.Clock` deprecation warning comes from react-three-fiber itself; wait for an r3f release.
 - A penalty with no reason in its message (Albon, Silverstone) could take the reason of the incident
   message with the same timestamp.
 - Switch windows measure gaps to the lap leader, so the leader can never show a gain; compare against
   the field median gap instead.
 - One incident split by a red flag (SC → red → SC, Mexico) still appears as separate insights.
-- Ties in pace and top speed are not named (only the biggest climber is).
+- ✅ Ties named for the biggest climber and dry pace; top-speed ties still not named.
 - Lap times use a dot (1:33.850) next to comma decimals elsewhere in PT-BR; it is the motorsport
   convention, but decide it explicitly.
 

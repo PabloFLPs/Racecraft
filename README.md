@@ -55,6 +55,7 @@ docs/              architecture, data pipeline, methods, design, ADRs
 - [docs/architecture.md](docs/architecture.md) ([PT-BR](docs/architecture.pt-BR.md)) ·
   [docs/data-pipeline.md](docs/data-pipeline.md) · [docs/methods.md](docs/methods.md) ·
   [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/)
+- [docs/data-sources.md](docs/data-sources.md): where the data comes from, how reliable it is, what the licence allows.
 - [CHANGELOG.md](CHANGELOG.md): generated from commits.
 
 Data: [TracingInsights](https://github.com/TracingInsights) (Apache-2.0), via FastF1. Unofficial project.

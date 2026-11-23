@@ -3,6 +3,19 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (afternoon) — editor TypeScript, footer, roadmap items, data provenance
+
+- **Pablo:** tsconfig showed errors in his editor. Cause: the editor's bundled TypeScript 5.x does not
+  know `erasableSyntaxOnly` (5.8+); the repo's `tsc` 6.0.3 is clean. Fix: `.vscode/settings.json`
+  points the editor at the workspace TypeScript (accept the prompt once). Kept the option: it guards
+  the Node type-stripped pipeline.
+- Footer rebuilt as a real footer (brand, explore, data credit with links, version, disclaimer);
+  the "data generated on" line moved there.
+- Done from ROADMAP: CI workflow (unrun), duel deep links, 3D zoom + fit, ReadPixels stall, pace ties.
+- **Pablo asked whether the data is public and official.** Answer recorded in docs/data-sources.md:
+  official origin (F1 timing feed), unofficial access (FastF1 → TracingInsights, Apache-2.0); fine
+  for personal and non-commercial use, not for a paid product without a licence.
+
 ## 2026-11-23 — two QA agents (UI and content), and fixes
 
 - **Content QA** recomputed summaries from the raw cache. Fixed: SC finish margins, red-flag tyre

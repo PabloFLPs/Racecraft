@@ -1,0 +1,46 @@
+# Data sources and how far to trust them
+
+Checked on 2026-11-23. This is a summary for decisions, not legal advice.
+
+## The chain
+
+```
+F1 live-timing feed (Formula One Management; what the official timing screens and app show)
+  → FastF1 (open-source Python library, unofficial; reads that feed after each session)
+    → TracingInsights/<year> (community repo on GitHub, Apache-2.0; FastF1 output as JSON, ~30 min after a session)
+      → Racecraft pipeline (.cache/ → data/) → pages
+```
+
+- **Origin is official, access is not.** The numbers come from F1's own timing system (the same
+  feed as the official live timing). Neither FastF1 nor TracingInsights is affiliated with F1; both
+  say so. There is no public, documented, licensed F1 API behind this.
+- **TracingInsights** publishes the 2026 files under Apache-2.0. That licence covers their files and
+  processing; it cannot grant rights F1 holds over the underlying timing data.
+- **Formula 1's own terms** treat results and timing data as F1 intellectual property and allow
+  limited personal / educational, non-commercial use.
+
+## What this means for Racecraft
+
+| Use | Status |
+| --- | --- |
+| Personal analysis (today) | Fine: public data, non-commercial, credited on every page |
+| Sharing images/clips on social media, unmonetised | Low risk in practice (common in the F1 data community), same caveat as above |
+| A public site with ads, paid tiers, or selling data/analysis | **Not covered.** Needs a licensed source (F1 data partners) or explicit permission |
+
+## Reliability (accuracy, not licence)
+
+- Lap times, positions, pit timing, compounds and race-control messages come straight from the
+  timing feed: as reliable as the official screens, with known glitches (pit-lane times of a few
+  seconds or a garage visit — flagged as anomalies; see docs/methods.md).
+- Car telemetry (speed, throttle, brake, gear, x/y/z) is the **public** feed: sampled at a few Hz,
+  interpolated by FastF1, and sometimes corrupt (Hungary 2026 distance channel, Monaco's missing
+  positions). Racecraft gates it and says when a duel or relief is unreliable.
+- Elevation is derived from car position z, not surveyed: good for relative shapes (crest vs
+  compression, ~1 m between laps), not a survey-grade altitude.
+- Everything else on the pages (insights, switch windows, what-if, physics) is **our analysis** of
+  that data, with the methods and limits in docs/methods.md. It is not official.
+
+## Sources
+- FastF1 README and docs (docs.fastf1.dev): "uses data from F1's live timing service"; unofficial notice.
+- TracingInsights/2026 README and docs (mintlify.com/TracingInsights/2026): FastF1-based, Apache-2.0, not affiliated.
+- formula1.com legal notices and guidelines: timing data and statistics as F1 IP; non-commercial use only.
