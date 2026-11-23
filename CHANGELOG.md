@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.17.1 — 2026-11-23
+
+### Fixes
+
+- **lab:** car markers back to dots (the silhouette read poorly at map scale) (62d41da)
+
 ## 0.17.0 — 2026-11-23
 
 ### Features
