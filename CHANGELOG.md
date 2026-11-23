@@ -3,6 +3,24 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.11.0 — 2026-11-23
+
+### Features
+
+- **debrief:** duel deep links (?duel=HAM-RUS) and ties named in the dry-pace insight (a574fc9)
+
+## 0.10.0 — 2026-11-23
+
+### Features
+
+- **lab:** zoom buttons and a camera that fits the canvas; drop preserveDrawingBuffer (f939933)
+
+## 0.9.0 — 2026-11-23
+
+### Features
+
+- **web:** a real footer — sections, data source with links, version and disclaimer (5d3ad10)
+
 ## 0.8.2 — 2026-11-23
 
 ### Fixes
