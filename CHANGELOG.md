@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.15.0 — 2026-11-23
+
+### Features
+
+- **debrief:** ghost lap — the duel's two best laps as cars on the track map (f2f4840)
+
 ## 0.14.0 — 2026-11-23
 
 ### Features
