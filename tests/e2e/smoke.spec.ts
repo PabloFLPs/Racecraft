@@ -31,6 +31,16 @@ test('race page: summary, charts and a telemetry duel for any pair', async ({ pa
   await expect(page.locator('#duel [data-export-lede]')).toContainText('HAM');
 });
 
+test('a section exports as PNG and as a 1080×1920 story', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  const section = page.locator('#strategy');
+  await section.scrollIntoViewIfNeeded();
+  const [png] = await Promise.all([page.waitForEvent('download'), section.getByRole('button', { name: 'Download PNG' }).click()]);
+  expect(png.suggestedFilename()).toBe('sao-paulo-2026-strategy.png');
+  const [story] = await Promise.all([page.waitForEvent('download'), section.getByRole('button', { name: 'Download 9:16' }).click()]);
+  expect(story.suggestedFilename()).toBe('sao-paulo-2026-strategy-9x16.png');
+});
+
 test('race index filters to wet races', async ({ page }) => {
   await page.goto('/en/debrief/');
   const all = await page.locator('#race-list > li:visible').count();

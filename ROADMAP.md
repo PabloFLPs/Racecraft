@@ -57,6 +57,6 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 5.1 Chart text scales with width on large screens (fixed viewBox, ADR 0005).
 5.2 three.js chunk is 936 KB (245 KB gzipped), loaded only on lab pages when the relief is visible; try importing OrbitControls from three's examples instead of drei, and measure.
-5.3 The 9:16 story export is not covered by e2e (canvas download); test it with a download assertion.
+5.3 Export e2e checks the downloads happen and are named right, not the image content; add a visual check.
 5.4 The duel delta axis has no numeric ticks.
 5.5 `astro check` and `tsc` both run in `typecheck`; check whether `astro check` alone covers `.ts`.
