@@ -1,0 +1,60 @@
+# Racecraft
+
+Post-race **F1 debriefs** and an **elevation lab** for braking, built from public timing data.
+A personal project (proprietary, see [LICENSE](LICENSE)). Português: [README.pt-BR.md](README.pt-BR.md).
+
+- **Debrief** (`/debrief/<year>/<race>/`): race strip, talking points, classification, dry pace,
+  positions, strategy and pit-stop battles, tyre-switch windows with a what-if, gap to the leader,
+  a telemetry duel for any two drivers, lap times, PNG / 9:16 / text export.
+- **Elevation lab** (`/lab/<year>/<track>/`): the track in 3D at its real altitude with lap playback,
+  elevation profile, two physics lessons, every real braking zone read for slope and crest/compression,
+  and a braking challenge on the real elevation.
+- PT-BR at `/`, English at `/en/`.
+
+## Quick start
+
+```bash
+nvm use               # Node ≥ 22.23 (see .nvmrc); TypeScript runs natively in Node for the pipeline
+npm install
+npm run data          # download + cache public data, write data/ (≈ 10 s with a warm cache)
+npm run dev           # http://localhost:4321
+```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run data` | Build datasets into `data/` (`--offline`, `--refresh`, `--only races\|tracks`, `--event "…"`, `--generated-at <iso>`) |
+| `npm run dev` / `build` / `preview` | Astro dev server, static build into `dist/`, serve `dist/` |
+| `npm run check` | oxlint + `tsc` + `astro check` + Vitest |
+| `npm run test:e2e` | Playwright smoke + axe on desktop and mobile (needs a build) |
+| `npm run changelog` | Regenerate `CHANGELOG.md` and `package.json` version from git history |
+| `npm run changelog:check` | Fail if either is out of date |
+
+## Layout
+
+```
+src/core/          pure domain: race analysis, strategy, insights, duel, what-if, track profile, physics
+src/application/   use cases (build a Debrief / TrackPage) behind ports — no I/O
+src/pipeline/      Node only: TracingInsights client + cache, adapters, CLI that writes data/
+src/i18n/          locales, formatting, PT-BR (source) and EN messages, insight writers
+src/components/    Astro + React components that render on the server (charts are React SVG)
+src/islands/       React components that hydrate in the browser (pickers, duel, 3D, challenge, export)
+src/pages/         routes; [...locale] gives "/" (PT-BR) and "/en/" from one file
+src/content/       MDX lessons per locale
+data/              generated datasets (gitignored) · .cache/ raw upstream files (gitignored)
+docs/              architecture, data pipeline, methods, design, ADRs
+```
+
+## Documentation
+
+- [AGENTS.md](AGENTS.md): rules for anyone (human or AI) changing the code. Read first.
+- [PRODUCT-SPEC.md](PRODUCT-SPEC.md): who it is for, what each feature must do, non-goals.
+- [ROADMAP.md](ROADMAP.md): what is done, what is next, the improvement plan.
+- [IMPLEMENTATION-CONTEXT.md](IMPLEMENTATION-CONTEXT.md): dated log of decisions and why.
+- [docs/architecture.md](docs/architecture.md) ([PT-BR](docs/architecture.pt-BR.md)) ·
+  [docs/data-pipeline.md](docs/data-pipeline.md) · [docs/methods.md](docs/methods.md) ·
+  [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/)
+- [CHANGELOG.md](CHANGELOG.md): generated from commits.
+
+Data: [TracingInsights](https://github.com/TracingInsights) (Apache-2.0), via FastF1. Unofficial project.

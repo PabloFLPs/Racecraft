@@ -1,0 +1,62 @@
+# Roadmap
+
+Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are proposals: Pablo decides.
+
+## 0. Done
+
+### v0.7 — MVP parity on the new stack (2026-11-23)
+- Astro 7 + React islands, strict TypeScript, Tailwind 4, Vitest, Playwright + axe, oxlint, layer boundary test.
+- Pipeline: cache/offline/refresh, Qualifying fallback, `data/report.json`, `--generated-at` for byte-identical runs.
+- Debrief: every MVP card, plus — new in v0.7 — a full-width race strip, insights as typed facts in two
+  languages, telemetry fetched on demand, what-if per window, keyboard-focusable charts.
+- Lab: react-three-fiber relief with playback sharing a cursor with the profile, MDX lessons per
+  locale, zone readings and challenge logic moved into tested core functions, personal bests via `useSyncExternalStore`.
+- PT-BR and English across every page; generated CHANGELOG and version from commits.
+
+## 1. Now — make it the tool Pablo uses after each race
+
+1.1 Qatar and Abu Dhabi: `npm run data` as soon as TracingInsights publishes; check the report.
+1.2 CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
+1.3 Deploy (static): Cloudflare Pages or Vercel, CSP + security headers, a data step per ADR 0003
+    (CI job running `npm run data` and caching `.cache/`).
+1.4 Verify Interlagos corner names T6–T8 (`src/lib/corner-names.ts`) — carried over from the MVP, not checked.
+1.5 Performance budget: race page HTML ≤ 150 KB (today ≈ 265 KB: island props for positions, gaps
+    and lap times are inline and partly duplicated) — pass compact arrays, share one data island per page.
+1.6 Split messages per locale in island bundles (ADR 0007).
+
+## 2. Debrief — next features
+
+2.1 Real starting grid (Qualifying + grid penalties) instead of "places gained since lap 1".
+2.2 Duel on any lap, not only the best (e.g. the same lap for both, or the lap after a stop).
+2.3 Shareable deep links: `?duel=NOR-VER`, selected drivers, active section.
+2.4 Tyre degradation per stint (fuel-corrected slope) and "who managed tyres best".
+2.5 Race-control timeline (flags, investigations, penalties) aligned with the race strip.
+2.6 Open Graph image per race (race strip + headline) generated at build time.
+2.7 Keyboard lap stepping and a visible table alternative for the lap charts.
+2.8 Optional LLM pass that only rephrases insight facts, never computes numbers (ADR 0004).
+2.9 Previous seasons (TracingInsights/2025) and season-level views (who gained most from strategy).
+
+## 3. Lab — next features
+
+3.1 Import your own lap from a sim (AMS2 / ACC / iRacing telemetry export) → your braking points vs the ideal for the relief.
+3.2 A short course per track: 5–7 key corners in order, with the challenge as the exercise.
+3.3 Trail-braking and energy-recovery terms in the physics, behind a "realistic" toggle; keep the
+    simple model for lessons.
+3.4 Camera that follows the car in the 3D view; keyboard controls for the 3D view.
+3.5 More corner names (community-sourced, per circuit).
+3.6 Tracks outside the F1 calendar (Nordschleife, Curvelo) — needs another elevation source.
+
+## 4. Validation (from the MVP plan, still open)
+
+4.1 Send São Paulo + Silverstone debriefs and 2 exports to 3–5 PT-BR creators. Passes if ≥ 2 use
+    something or ≥ 1 asks for the next race.
+4.2 Post a 30–60 s lab clip (Eau Rouge in 3D + Interlagos T1 challenge) in 2–3 sim-racing communities.
+    Passes if ≥ 10 specific requests or ≥ 3 changed a braking point.
+
+## 5. Tech debt and known limits
+
+5.1 Chart text scales with width on large screens (fixed viewBox, ADR 0005).
+5.2 three.js chunk is 936 KB (245 KB gzipped), loaded only on lab pages when the relief is visible; try importing OrbitControls from three's examples instead of drei, and measure.
+5.3 The 9:16 story export is not covered by e2e (canvas download); test it with a download assertion.
+5.4 The duel delta axis has no numeric ticks.
+5.5 `astro check` and `tsc` both run in `typecheck`; check whether `astro check` alone covers `.ts`.

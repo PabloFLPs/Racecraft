@@ -1,0 +1,54 @@
+# Methods
+
+How each number is computed, and its limits. Code is the reference: file names point to it.
+
+## Debrief (`src/core/race/`)
+
+| Analysis | How | Limits |
+| --- | --- | --- |
+| Classification (`analysis.ts`) | Laps completed = last lap with a time; finish order from the final lap; DNF vs lapped from laps completed | Grid position is not in the data: "places gained" is measured from the end of lap 1 |
+| Tyre phases (`detectPhases`) | Majority tyre family per lap across the field (inters and full wets count as one wet-weather family), merged into phases | — |
+| Neutralisations (`track-status.ts`) | FastF1 track status on the winner's laps: 4 = SC, 5 = red flag, 6/7 = VSC | — |
+| Pit stops (`strategy.ts`) | Pit exit − pit entry; delta vs the median of green-flag stops (all stops when fewer than 3 are green) | Stops < 0.7× or > 2× the median are anomalies (garage repair, timing glitch) and leave highlights and battles; red-flag tyre changes are not stops |
+| Pit battles (`pitBattles`) | Adjacent cars ≤ 3 s apart when one stops; rival stops within 6 laps; gap compared before the first stop and 2 laps after the second | Ignores stops under SC/VSC and weather calls, on purpose |
+| Switch windows (`analyseSwitchWindow`) | Change in gap to the **virtual leader** (first across the line each lap) across the window, minus the 5-lap median trend before it, vs the field median | Mixes the call, the stop, the out lap and traffic (hence the split columns); windows with SC/VSC/red flag are flagged and kept out of the summary |
+| What-if (`what-if.ts`) | Remove X s from a lead-lap finisher's race time and re-rank | No traffic or interaction; lapped cars cannot be re-ranked |
+| Dry pace (`dryPaceRanking`) | Median of clean laps in the longest slick phase: green flag, no pit in/out, ≤ 107% | Not fuel-corrected |
+| Telemetry duel (`buildTelemetrySet`, `duel.ts`) | Each driver's best race lap resampled every 10 m on a shared grid; delta = elapsed time B − A; biggest loss/gain over 300 m windows, located at the nearest corner | Best laps differ in compound, fuel and moment. Gates: > 107% of the fastest lap, length > 3% off the median, time profile > 3% off the median (corrupt distance channel; healthy 2026 races stay ≤ 1.74%, Hungary 7–14%) |
+| Insights (`insights.ts`) | Facts with thresholds: a notable loss is > 4 s; a costly stop is > 4 s over the median; a neutralisation story needs ≥ 3 stops | Wording is per locale in `src/i18n/insights/` |
+| Penalties (`penalties.ts`) | Race-control "N SECOND … PENALTY FOR CAR n (DRV) - REASON", grouped by driver, seconds, kind and reason | Unknown reasons keep the upstream text |
+
+Golden numbers (São Paulo 2026, `src/pipeline/real-race.test.ts`): VER/HAD gaps 14.602/24.485 s;
+RUS/BEA/HAM first-stop pit lane 24.97/39.88/24.38 s; phases inter 1–16 / slick 17–61 / inter 62–71;
+NOR vs VER best-lap delta ≈ 0.15 s.
+
+## Elevation lab (`src/core/track/`)
+
+**Profile** (`profile.ts`): the z coordinate of the cars' position telemetry, from up to 6 laps by
+different drivers, resampled on a 5 m grid, averaged, smoothed (Gaussian, σ 15 m for height, 25 m for
+curvature), then gradient and vertical curvature are derived. Quality gates:
+1. Plausibility: drop a lap whose height jumps more than 1 m + 25% of the sample spacing, or whose length is > 3% off the median.
+2. Outliers: drop laps that deviate from the point-wise median by more than max(1 m, 3× the typical deviation).
+3. Consistency: lap-to-lap spread must be ≤ 1 m, else `TrackDataError` → the pipeline retries with Qualifying.
+
+Sanity check against known figures: Spa 102 m, Red Bull Ring 63 m, Interlagos 43 m, Monaco 42 m,
+Suzuka 40 m, Hungaroring 35 m, Melbourne / Mexico City 2–3 m.
+
+**Braking zones**: stretches where the reference lap brakes and the speed drops by ≥ 10 km/h; each
+gets its mean gradient and mean vertical load factor `1 + v²κ/g`.
+
+**Physics** (`physics.ts`): point mass at the tyre limit,
+`a = [μ(m g cosθ + m v² κ + ½ρ ClA v²) + ½ρ CdA v² + m g sinθ] / m`, with air density from the
+circuit's altitude, `ρ = 1.225·exp(−h / 8434)` (≈ 1.12 kg/m³ at Interlagos, ≈ 0.94 at Mexico City).
+Cars (road, GT3, F1) use illustrative parameters: they compare effects; they don't predict lap times.
+
+**Zone reading and challenge** (`braking.ts`): the F1 entry/exit speeds are scaled per car; the
+ideal braking point is found by binary search on the simulated approach over the real profile, and
+compared with the same approach on a flat track. Verdicts: overshoot (> 3 km/h over the target at the
+apex), early (> 6 m before the ideal point), on target. A "twist" (the climb helps but the crest
+matters more, or the reverse) is only named when the zone's vertical shape is actually a crest or a
+compression.
+
+**Known limit**: real drivers trail-brake and, in 2026, manage energy under braking, so real F1
+braking zones are longer than the model's (≈ 180 m of brake into Interlagos T1 vs ≈ 100 m modelled).
+The lessons rest on the *difference* elevation makes, not on absolute distances.
