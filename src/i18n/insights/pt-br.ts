@@ -9,7 +9,7 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
         return [strong(name(insight.winner)), ' venceu com ', strong(`${f.num(insight.marginSec)} s`), ` sobre ${name(insight.runnerUp)}`, insight.third === null ? '.' : `; ${name(insight.third)} completou o pódio.`];
       return [strong(name(insight.winner)), insight.runnerUp === null ? ' venceu.' : ` venceu com uma volta ou mais sobre ${name(insight.runnerUp)}.`];
     case 'phases':
-      return [`Corrida em ${insight.phases.length} fases de pneu: `, insight.phases.map((p) => `${t.tyres.family[p.family]} (V${p.fromLap}–${p.toLap})`).join(' → '), '.'];
+      return [`Corrida em ${insight.phases.length} fases de pneus: `, insight.phases.map((p) => `${t.tyres.family[p.family]} (V${p.fromLap}–${p.toLap})`).join(' → '), '.'];
     case 'biggest-climber':
       return ['Maior escalada: ', strong(name(insight.driver)), `, de P${insight.fromPosition} após a 1ª volta para P${insight.toPosition} (+${insight.gained}).`];
     case 'switch-window': {
@@ -18,8 +18,8 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
         insight.worst.extraOutLapSec === null ? null : `${f.num(insight.worst.extraOutLapSec)} s a mais na volta de saída`,
       ].filter((reason): reason is string => reason !== null);
       return [
-        `Troca de ${t.tyres.family[insight.fromFamily]} para ${t.tyres.family[insight.toFamily]} (V${insight.fromLap}–${insight.toLap}): quem mais ganhou foi `,
-        strong(name(insight.best.driver)), ` (${f.signed(insight.best.netGainSec)} s vs o grid, parou na V${insight.best.stopLap}); quem mais perdeu foi `,
+        `Na troca de ${t.tyres.family[insight.fromFamily]} para ${t.tyres.family[insight.toFamily]} (V${insight.fromLap}–${insight.toLap}), quem mais ganhou foi `,
+        strong(name(insight.best.driver)), ` (${f.signed(insight.best.netGainSec)} s em relação ao grid, parou na V${insight.best.stopLap}); quem mais perdeu foi `,
         strong(name(insight.worst.driver)), ` (${f.signed(insight.worst.netGainSec)} s${reasons.length > 0 ? `: ${reasons.join(' e ')}` : ''}).`,
       ];
     }
@@ -33,9 +33,9 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
       return [`${period.kind === 'SC' ? 'Safety car' : 'VSC'} na ${laps}: `, strong(`${insight.stops} pilotos`), ' aproveitaram para parar', insight.savingSec === null ? '.' : ` (parada ~${f.num(insight.savingSec, 0)} s mais barata que em bandeira verde).`];
     }
     case 'red-flag':
-      return [`Bandeira vermelha na ${insight.laps.map((lap) => `V${lap}`).join(', ')}: troca de pneus “grátis” para todo o grid.`];
+      return [`Bandeira vermelha na ${insight.laps.map((lap) => `V${lap}`).join(', ')}: todo o grid trocou de pneus sem perder tempo no pit lane.`];
     case 'costly-stop':
-      return ['Pit stop mais caro: ', strong(name(insight.driver)), ` na V${insight.lap}, ${f.num(insight.pitLaneSec)} s no pit lane (${f.signed(insight.deltaSec)} s vs a mediana).`];
+      return ['Pit stop mais caro: ', strong(name(insight.driver)), ` na V${insight.lap}, ${f.num(insight.pitLaneSec)} s no pit lane (${f.signed(insight.deltaSec)} s em relação à mediana).`];
     case 'common-strategy':
       return [`Estratégia: ${insight.drivers} pilotos fizeram ${insight.stops} parada${insight.stops === 1 ? '' : 's'}; o vencedor foi de ${insight.winnerCompounds.map((c) => t.tyres.compound[c]).join(' → ')}.`];
     case 'dry-pace':

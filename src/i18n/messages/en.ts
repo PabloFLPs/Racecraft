@@ -6,6 +6,7 @@ export const en: Messages = {
   site: {
     name: 'Racecraft',
     description: 'Debriefs of every F1 race and a braking lab built on each track’s real elevation.',
+    theme: { toggle: 'Toggle theme', toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
     nav: { home: 'Home', debrief: 'Debrief', lab: 'Elevation lab', skip: 'Skip to content', language: 'Language', switchTo: 'Português' },
     footer: (source: string) => `Data: ${source}. A personal, unofficial project with no ties to Formula 1, the FIA or the teams.`,
     dataAsOf: (date: string) => `Data generated on ${date}.`,
@@ -36,6 +37,7 @@ export const en: Messages = {
   },
   debrief: {
     subtitle: (circuit: string, date: string, laps: number) => `${circuit}, ${date}, ${plural(laps, 'lap', 'laps')}`,
+    grandPrix: (year: number) => `Grand Prix ${year}`,
     strip: { label: 'The race in one line', legend: 'Tyre phase and neutralisations, lap by lap' },
     summary: { title: 'Summary', lede: 'What is worth telling about this race, most important first.' },
     kpi: { winner: 'Winner', fastestLap: 'Fastest lap', topSpeed: 'Top speed', pitStops: 'Pit stops', pitLoss: (value: string) => `average pit loss ≈ ${value}`, speedTrap: 'speed trap' },
@@ -74,7 +76,7 @@ export const en: Messages = {
       noData: 'Not enough data: the switch happened in the opening laps, before there was a pace trend to compare against.',
       columns: { driver: 'Driver', stoppedOn: 'stopped on', gain: 'vs the field', positions: 'Position', pitLane: 'Pit lane', outLap: 'Out lap' },
       byLap: (lap: number, mean: string, drivers: number) => `Stopping on L${lap}: ${mean} on average (${plural(drivers, 'driver', 'drivers')})`,
-      method: 'Method: change in the gap to the virtual leader across the window, minus what the previous 5 laps’ trend predicted, compared with the field median. It mixes the call, the stop, the out lap and traffic.',
+      method: 'Method: change in the gap to each lap’s leader across the switch, minus what the previous 5 laps’ pace predicted, compared with the field median. It mixes the call, the stop, the out lap and traffic.',
       whatIf: { label: 'What if…', driver: 'Driver', saved: 'seconds less', result: (newPosition: number, actual: number) => `would have finished P${newPosition}${newPosition < actual ? `, ${plural(actual - newPosition, 'place', 'places')} up` : ', the same place'}`, note: 'Only drivers who finished on the lead lap can be re-ranked by race time.' },
     },
     duel: {
@@ -125,11 +127,11 @@ export const en: Messages = {
     noData: 'No tracks generated yet. Run npm run data, then npm run build.',
   },
   lab: {
-    subtitle: (event: string, session: string) => `Elevation measured at the ${event}, ${session === 'Race' ? 'race' : 'qualifying'}`,
+    subtitle: (event: string, session: string) => `Elevation measured in ${session === 'Race' ? 'the race' : 'qualifying'} at the ${event}`,
     stats: { range: 'Elevation change', downhill: 'Steepest downhill', uphill: 'Steepest uphill', crest: 'Strongest crest', compression: 'Strongest compression', loadHint: 'F1 vertical load at real speed (1 = flat)' },
     relief: {
       title: 'The track in relief', lede: 'Drag to rotate. Height is exaggerated so the relief shows; adjust it below.',
-      exaggeration: 'Vertical exaggeration', play: 'Drive a lap', pause: 'Pause', speed: 'Lap speed', reset: 'Back to the starting view',
+      exaggeration: 'Vertical scale', play: 'Drive the lap', pause: 'Pause', speed: 'Animation speed', reset: 'Recenter',
       fallback: 'Your browser could not open the 3D view. The elevation profile below shows the same relief.',
       hud: (distance: string, elevation: string, gradient: string, speed: string) => `${distance} m · ${elevation} m · ${gradient}% · ${speed} km/h`,
     },
@@ -151,7 +153,7 @@ export const en: Messages = {
       title: 'The real braking zones, corner by corner',
       lede: 'From the reference lap. Gradient and vertical load are averages over the stretch where the brake was on. Pick a zone to take it to the challenge.',
       columns: { corner: 'Corner', speeds: 'Entry → exit', gradient: 'Gradient', load: 'Vertical load', meaning: 'What changes' },
-      challenge: 'Challenge',
+      challenge: 'Take to the challenge',
       slope: { downhill: 'downhill', uphill: 'uphill' }, vertical: { crest: 'crest (car goes light)', compression: 'compression (car loads up)' },
       barely: 'A GT3 hardly brakes here: elevation barely matters.',
       small: 'Small effect: the flat-track braking point works.',
