@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.16.0 — 2026-11-23
+
+### Features
+
+- **debrief:** setup fingerprint — straight vs fast-corner speed, time per corner type (c69a5e2)
+
 ## 0.15.0 — 2026-11-23
 
 ### Features
