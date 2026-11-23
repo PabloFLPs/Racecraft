@@ -150,16 +150,20 @@ export function verticalExtremes(
   const n = profile.distanceM.length;
   const loads = profile.referenceSpeedKmh.map((speed, i) => verticalLoad(speed, profile.verticalCurvature[i] ?? 0));
   const deviation = (i: number): number => (loads[((i % n) + n) % n] ?? 1) - 1;
-  const peaks: number[] = [];
+  const candidates: number[] = [];
   for (let i = 0; i < n; i++) {
     const value = deviation(i);
     if (Math.abs(value) < 0.08) continue;
     let isPeak = true;
     for (let k = -10; k <= 10 && isPeak; k++) if (k !== 0 && Math.sign(value) * deviation(i + k) > Math.abs(value)) isPeak = false;
-    if (isPeak && !peaks.some((p) => Math.abs((profile.distanceM[p] ?? 0) - (profile.distanceM[i] ?? 0)) < 250)) peaks.push(i);
+    if (isPeak) candidates.push(i);
+  }
+  // Strongest first, then keep a peak only if it is 250 m away from every stronger one already kept.
+  const peaks: number[] = [];
+  for (const i of candidates.sort((a, b) => Math.abs(deviation(b)) - Math.abs(deviation(a)))) {
+    if (!peaks.some((p) => Math.abs((profile.distanceM[p] ?? 0) - (profile.distanceM[i] ?? 0)) < 250)) peaks.push(i);
   }
   return peaks
-    .sort((a, b) => Math.abs(deviation(b)) - Math.abs(deviation(a)))
     .slice(0, count)
     .map((index) => {
       const load = loads[index] ?? 1;

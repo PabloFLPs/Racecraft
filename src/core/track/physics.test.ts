@@ -3,7 +3,7 @@ import { describe, it } from 'vitest';
 import { airDensityAt, brakingDistance, CARS, deceleration, GRAVITY, idealBrakePoint, simulateApproach, verticalLoad, type CarModel } from './physics.ts';
 
 // A car with no aero, so the analytic answer is (v1² - v2²) / (2·μ·g).
-const brick: CarModel = { label: 'brick', massKg: 1000, mu: 1, liftAreaM2: 0, dragAreaM2: 0, entryFactor: 1, exitFactor: 1 };
+const brick: CarModel = { massKg: 1000, mu: 1, liftAreaM2: 0, dragAreaM2: 0, entryFactor: 1, exitFactor: 1 };
 
 describe('deceleration', () => {
   it('equals μ·g on flat ground without aero', () => {

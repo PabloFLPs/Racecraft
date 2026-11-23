@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { analyseSwitchWindow, buildTelemetrySet, classify, detectPhases, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
+import { analyseSwitchWindow, buildTelemetrySet, classify, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
 import { buildSession, repeat } from './test-fixtures.ts';
 
 describe('median', () => {
@@ -34,6 +34,16 @@ describe('classify', () => {
   it('computes the gap to the winner for lead-lap cars', () => {
     assert.ok(Math.abs((rows[1]!.gapToWinnerSec ?? 0) - 5) < 1e-9);
     assert.equal(rows[2]!.gapToWinnerSec, null);
+  });
+  it('classifies a car with no timed lap at all as retired, not lapped', () => {
+    const base = buildSession([
+      { driver: 'AAA', lapTimes: repeat(80, 10) },
+      { driver: 'ZZZ', lapTimes: [80] }, // out on lap 1: the lap exists but has no time
+    ]);
+    const session = { ...base, laps: base.laps.map((lap) => (lap.driver === 'ZZZ' ? { ...lap, timeSec: null, sessionTimeEndSec: null } : lap)) };
+    const zzz = classify(session).find((row) => row.driver === 'ZZZ');
+    assert.equal(zzz?.status, 'DNF');
+    assert.equal(zzz?.lapsCompleted, 0);
   });
   it('does not count a retirement lap without a time as completed', () => {
     const base = buildSession([
@@ -188,5 +198,16 @@ describe('buildTelemetrySet', () => {
     assert.deepEqual(set!.defaultPair, ['AAA', 'BBB']);
     assert.deepEqual(set!.missing, [{ driver: 'CCC', reason: { code: 'source-unavailable' as const, detail: 'HTTP 404' } }]);
     assert.equal(buildTelemetrySet([{ driver: 'AAA', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) }], ['AAA', 'ZZZ'], [])!.defaultPair, null);
+  });
+});
+
+describe('dryPaceRanking', () => {
+  it('never counts lap 1, even when the dry phase starts there', () => {
+    const session = buildSession([
+      { driver: 'AAA', lapTimes: repeat(80, 8) },
+      { driver: 'BBB', lapTimes: repeat(81, 8) },
+    ]);
+    const rows = dryPaceRanking(session, { fromLap: 1, toLap: 8, family: 'slick' }, new Set(['AAA', 'BBB']));
+    assert.deepEqual(rows.map((row) => [row.driver, row.cleanLaps]), [['AAA', 7], ['BBB', 7]]);
   });
 });

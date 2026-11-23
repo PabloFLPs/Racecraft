@@ -52,12 +52,12 @@ export function compareLaps(distanceM: readonly number[], stepM: number, a: Driv
   };
 }
 
-/** Contiguous braking stretches from the compact "0101" brake string, as [startIndex, endIndex] pairs. */
-export function brakeRuns(bits: string): [number, number][] {
+/** Contiguous stretches where `isOn(i)` holds, as [startIndex, endIndex] pairs (inclusive). */
+export function runsOf(length: number, isOn: (index: number) => boolean): [number, number][] {
   const runs: [number, number][] = [];
   let start: number | null = null;
-  for (let i = 0; i <= bits.length; i++) {
-    const on = bits[i] === '1';
+  for (let i = 0; i <= length; i++) {
+    const on = i < length && isOn(i);
     if (on && start === null) start = i;
     if (!on && start !== null) {
       runs.push([start, i - 1]);
@@ -65,4 +65,9 @@ export function brakeRuns(bits: string): [number, number][] {
     }
   }
   return runs;
+}
+
+/** Braking stretches from the compact "0101" brake string of a DriverLapTrace. */
+export function brakeRuns(bits: string): [number, number][] {
+  return runsOf(bits.length, (i) => bits[i] === '1');
 }

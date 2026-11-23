@@ -1,8 +1,7 @@
-// Point-mass braking physics at the grip limit. Pure and dependency-free: the build strips the types
-// and inlines this file into the page, so the browser runs exactly the code the tests exercise.
+// Point-mass braking physics at the grip limit. Pure and dependency-free: pages, islands and tests
+// import this same module, so the browser runs exactly the code the tests exercise.
 
 export interface CarModel {
-  readonly label: string;
   readonly massKg: number;
   readonly mu: number; // tyre friction coefficient
   readonly liftAreaM2: number; // ClA (downforce coefficient × area)
@@ -22,9 +21,9 @@ export function airDensityAt(altitudeM: number): number {
 
 /** Illustrative parameters, not manufacturer data: good for comparing effects, not for lap times. */
 export const CARS: Readonly<Record<'road' | 'gt3' | 'f1', CarModel>> = {
-  road: { label: 'Carro de rua', massKg: 1250, mu: 1.0, liftAreaM2: 0, dragAreaM2: 0.65, entryFactor: 0.6, exitFactor: 0.72 },
-  gt3: { label: 'GT3', massKg: 1300, mu: 1.55, liftAreaM2: 2.6, dragAreaM2: 0.95, entryFactor: 0.8, exitFactor: 0.87 },
-  f1: { label: 'F1 (ilustrativo)', massKg: 800, mu: 1.6, liftAreaM2: 3.8, dragAreaM2: 1.1, entryFactor: 1.0, exitFactor: 1.0 },
+  road: { massKg: 1250, mu: 1.0, liftAreaM2: 0, dragAreaM2: 0.65, entryFactor: 0.6, exitFactor: 0.72 },
+  gt3: { massKg: 1300, mu: 1.55, liftAreaM2: 2.6, dragAreaM2: 0.95, entryFactor: 0.8, exitFactor: 0.87 },
+  f1: { massKg: 800, mu: 1.6, liftAreaM2: 3.8, dragAreaM2: 1.1, entryFactor: 1.0, exitFactor: 1.0 },
 };
 
 /**

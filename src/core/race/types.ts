@@ -219,7 +219,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 1;
+export const DEBRIEF_SCHEMA_VERSION = 2; // 2: gapsToLeader is the gap to the lap leader, not to the winner
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
@@ -239,6 +239,7 @@ export interface Debrief {
   readonly classification: readonly ClassificationRow[];
   readonly positionsByLap: Readonly<Record<string, readonly (number | null)[]>>;
   readonly lapTimes: Readonly<Record<string, readonly { lap: number; timeSec: number | null; compound: Compound }[]>>;
+  /** Seconds behind whoever led at the end of each lap (≥ 0). */
   readonly gapsToLeader: Readonly<Record<string, readonly (number | null)[]>>;
   readonly phases: readonly Phase[];
   readonly rainByLap: readonly (boolean | null)[];

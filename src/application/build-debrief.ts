@@ -8,7 +8,6 @@ import {
   detectPhases,
   dryPaceRanking,
   fastestLap,
-  gapsToLeader,
   penalties,
   positionsByLap,
   rainByLap,
@@ -49,7 +48,6 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
   const totalLaps = session.totalLaps ?? winner.lapsCompleted;
 
   const phases = detectPhases(session, totalLaps);
-  const gaps = gapsToLeader(session, winner.driver, totalLaps);
   const positions = positionsByLap(session, totalLaps);
   const virtualGaps = gapsToVirtualLeader(session, totalLaps);
   const switchWindows = phases
@@ -111,7 +109,8 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
     classification,
     positionsByLap: positions,
     lapTimes,
-    gapsToLeader: gaps,
+    // Gap to whoever led each lap (≥ 0), not to the eventual winner: matches what the chart says.
+    gapsToLeader: Object.fromEntries(Object.entries(virtualGaps).map(([driver, series]) => [driver, series.map((gap) => (gap === null ? null : Math.round(gap * 1000) / 1000))])),
     phases,
     rainByLap: rainByLap(session, totalLaps),
     switchWindows,

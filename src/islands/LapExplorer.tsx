@@ -88,7 +88,7 @@ export default function LapExplorer(props: Props) {
     .filter((entry): entry is { s: LapSeries; value: number } => entry.value !== null)
     .sort((a, b) => a.value - b.value); // best first for every metric (P1, smallest gap, fastest lap)
 
-  const valueText = (value: number): string => (props.metric === 'positions' ? `P${value}` : props.metric === 'gaps' ? `+${f.num(value)} s` : f.lapTime(value));
+  const valueText = (value: number): string => (props.metric === 'positions' ? `P${value}` : props.metric === 'gaps' ? `${f.signed(value)} s` : f.lapTime(value));
 
   return (
     <div>

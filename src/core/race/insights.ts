@@ -88,7 +88,7 @@ export function insightsOf(debrief: Debrief): Insight[] {
     const valid = window.entries.filter((entry): entry is typeof entry & { netGainVsFieldSec: number } => entry.netGainVsFieldSec !== null);
     const best = valid[0];
     const worst = valid[valid.length - 1];
-    if (best === undefined || worst === undefined) return;
+    if (valid.length < 2 || best === undefined || worst === undefined) return; // one driver: no "best vs worst" story
     const notable = (value: number | null): number | null => (value !== null && value > INSIGHT_THRESHOLDS.notableLossSec ? value : null);
     insights.push({
       kind: 'switch-window',

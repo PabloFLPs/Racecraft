@@ -1,7 +1,7 @@
 import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
 import { useRef, type PointerEvent } from 'react';
-import { brakeRunsFromFlags } from './brake-runs.ts';
+import { runsOf } from '../core/race/duel.ts';
 import { frame, round } from '../components/charts/geometry.ts';
 import type { ExplorerProfile } from './lab-types.ts';
 
@@ -37,7 +37,7 @@ export function ElevationProfile({ profile, cursor, onCursor, corners, labels }:
   return (
     <div ref={host} className="touch-pan-y" onPointerDown={scrub} onPointerMove={scrub}>
       <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart" role="img" aria-label={labels.aria}>
-        {brakeRunsFromFlags(profile.referenceBrake).map(([start, end]) => (
+        {runsOf(profile.referenceBrake.length, (i) => profile.referenceBrake[i] === true).map(([start, end]) => (
           <rect key={start} x={round(x(profile.distanceM[start] ?? 0))} y={box.top} width={round(Math.max(1, x(profile.distanceM[end] ?? 0) - x(profile.distanceM[start] ?? 0)))} height={box.height - box.top - box.bottom} fill="var(--color-soft)" fillOpacity={0.13} />
         ))}
         {yElevation.ticks(4).map((tick) => (

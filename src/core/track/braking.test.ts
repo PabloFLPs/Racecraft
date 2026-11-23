@@ -63,3 +63,12 @@ describe('verticalExtremes', () => {
     expect(extremes[0]?.radiusM).toBeCloseTo(400, 5);
   });
 });
+
+describe('verticalExtremes ordering', () => {
+  it('keeps a stronger peak even when a weaker one comes first within 250 m', () => {
+    const n = 400;
+    const curvature = Array.from({ length: n }, (_, i) => (i === 100 ? 1 / 3000 : i === 130 ? 1 / 600 : 0)); // 500 m and 650 m
+    const extremes = verticalExtremes({ distanceM: Array.from({ length: n }, (_, i) => i * 5), verticalCurvature: curvature, referenceSpeedKmh: Array.from({ length: n }, () => 250) });
+    expect(extremes.map((e) => e.distanceM)).toEqual([650]);
+  });
+});

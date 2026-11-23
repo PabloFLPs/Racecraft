@@ -102,8 +102,9 @@ export function classify(session: RaceSession): ClassificationRow[] {
     const finalPosition = index + 1;
     const lapsDown = winner.lapsCompleted - summary.lapsCompleted;
     // A lapped car crosses the line after the winner; a retired car's last lap ends before.
+    // A car with no timed lap at all (out on lap 1) is retired too, never "+N laps".
     const retired =
-      winnerFinish !== null && summary.lastSessionTime !== null && lapsDown > 0 && summary.lastSessionTime < winnerFinish;
+      lapsDown > 0 && (summary.lastSessionTime === null || (winnerFinish !== null && summary.lastSessionTime < winnerFinish));
     const status = retired ? 'DNF' : lapsDown === 0 ? 'Finished' : `+${lapsDown} Lap${lapsDown > 1 ? 's' : ''}`;
     const gapToWinnerSec =
       lapsDown === 0 && winnerFinish !== null && summary.lastSessionTime !== null
@@ -351,7 +352,7 @@ export function dryPaceRanking(session: RaceSession, dryPhase: Phase, finishers:
     if (!finishers.has(driver)) continue;
     const candidates = laps.filter(
       (lap) =>
-        lap.lap >= dryPhase.fromLap &&
+        lap.lap >= Math.max(2, dryPhase.fromLap) && // lap 1 (standing start, bunched field) is never representative
         lap.lap <= dryPhase.toLap &&
         lap.timeSec !== null &&
         !lap.deleted &&
