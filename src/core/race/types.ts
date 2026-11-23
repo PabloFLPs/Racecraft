@@ -177,6 +177,40 @@ export interface TelemetrySet {
   readonly unreliable: boolean;
 }
 
+// ---------- setup fingerprint (ROADMAP 2.11) ----------
+
+export type CornerClass = 'slow' | 'medium' | 'fast';
+
+export interface CornerReading {
+  readonly number: number;
+  readonly distanceM: number;
+  /** Field-median minimum speed in the corner's segment, km/h. */
+  readonly minSpeedKmh: number;
+  /** null: taken flat out (the field slows by less than the threshold), left out of the times. */
+  readonly cornerClass: CornerClass | null;
+}
+
+export interface SetupFingerprintEntry {
+  readonly driver: string;
+  /** Highest speed on the best lap (the trace, not the speed trap), km/h. */
+  readonly topSpeedKmh: number;
+  readonly topSpeedVsMedianKmh: number;
+  /** Mean of the minimum speeds in fast corners; null when the track has too few. */
+  readonly fastCornerMinKmh: number | null;
+  readonly fastCornerMinVsMedianKmh: number | null;
+  /** Time vs the field median summed over each class, rounded to 0.05 s; negative = gained. */
+  readonly deltaSec: Readonly<Record<CornerClass, number | null>>;
+}
+
+export interface SetupFingerprint {
+  readonly reference: 'field-median';
+  readonly corners: readonly CornerReading[];
+  readonly cornerCounts: Readonly<Record<CornerClass, number>>;
+  readonly medianTopSpeedKmh: number;
+  readonly medianFastCornerMinKmh: number | null;
+  readonly entries: readonly SetupFingerprintEntry[];
+}
+
 // ---------- strategy (works for dry races too) ----------
 
 export interface Stint {
@@ -233,7 +267,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 3; // 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 4; // 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
@@ -268,4 +302,6 @@ export interface Debrief {
   readonly penalties: readonly PenaltyGroup[];
   readonly telemetry: TelemetrySet | null;
   readonly corners: readonly Corner[];
+  /** null when the telemetry can't support it (see setup-fingerprint.ts gates). */
+  readonly setupFingerprint: SetupFingerprint | null;
 }

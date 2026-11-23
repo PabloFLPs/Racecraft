@@ -3,6 +3,15 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-23 (night) — phase D: setup fingerprint
+
+- **Pablo:** reference = field median.
+- **Proposed (ADR 0009):** slow ≤ 120 < medium ≤ 200 < fast km/h on the field-median minimum speed;
+  flat out (< 15 km/h drop) left out; segments split halfway between markers, ≤ 150 m each side;
+  ≥ 2 corners per class, ≥ 6 drivers. Server-rendered scatter + table (no new island). **Schema v4.**
+- Copy says "effects of setup and driving" and names the other causes of top speed (tyres, fuel,
+  slipstream, energy use). Bahrain and Spain 2026 have no corner markers upstream: no fingerprint.
+
 ## 2026-11-23 (night) — phase A: ghost lap
 
 - **Pablo:** inside the duel section, synced by time since each lap started.

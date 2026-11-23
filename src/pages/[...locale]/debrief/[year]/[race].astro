@@ -6,6 +6,7 @@ import SectionNav from '../../../../components/SectionNav.astro';
 import { RichText } from '../../../../components/ui/RichText.tsx';
 import { StintChart } from '../../../../components/charts/StintChart.tsx';
 import { DivergingBars } from '../../../../components/charts/DivergingBars.tsx';
+import { SetupScatter } from '../../../../components/charts/SetupScatter.tsx';
 import LapExplorer from '../../../../islands/LapExplorer.tsx';
 import { encodeLapData } from '../../../../islands/lap-payload.ts';
 import WhatIf from '../../../../islands/WhatIf.tsx';
@@ -47,6 +48,12 @@ const kpis = [
 ];
 const paceRows = debrief.dryPace.map((row) => ({ id: row.driver, label: row.driver, value: row.deltaToBestSec, valueLabel: row.deltaToBestSec === 0 ? f.lapTime(row.medianLapSec) : `+${f.num(row.deltaToBestSec, 3)} s` }));
 const gapSeries = debrief.gapsToLeader;
+const fingerprint = debrief.setupFingerprint;
+const classOrder = new Map(debrief.classification.map((row, index) => [row.driver, index]));
+const setupRows = fingerprint === null ? [] : [...fingerprint.entries].sort((a, b) => (classOrder.get(a.driver) ?? 99) - (classOrder.get(b.driver) ?? 99));
+const setupPoints = setupRows.flatMap((row) => (row.fastCornerMinVsMedianKmh === null ? [] : [{ code: row.driver, color: color(row.driver), x: row.topSpeedVsMedianKmh, y: row.fastCornerMinVsMedianKmh }]));
+const deltaCell = (value: number | null) => (value === null ? '—' : f.signed(value, 2));
+const deltaClass = (value: number | null) => (value === null || value === 0 ? '' : value < 0 ? 'text-good' : 'text-bad');
 const sections = [
   { id: 'summary', label: t.debrief.summary.title },
   { id: 'classification', label: t.debrief.classification.title },
@@ -56,6 +63,7 @@ const sections = [
   ...view.switches.map((s) => ({ id: `switch-${s.index}`, label: t.debrief.nav.switchWindow(t.tyres.family[s.window.toFamily]) })),
   { id: 'trace', label: t.debrief.trace.title },
   { id: 'duel', label: t.debrief.duel.heading },
+  ...(debrief.setupFingerprint !== null ? [{ id: 'setup', label: t.debrief.setup.title }] : []),
   { id: 'lap-times', label: t.debrief.lapTimes.title },
 ];
 ---
@@ -184,6 +192,32 @@ const sections = [
       : <TelemetryDuel client:visible locale={locale} url={`/data/telemetry/${entry.year}/${entry.slug}.json`} options={duelOptions} defaultPair={defaultPair} corners={debrief.corners} titleId="duel-title" />}
     {view.missingTelemetry && <p class="note mt-2">{view.missingTelemetry}</p>}
   </Section>
+
+  {fingerprint !== null && (
+    <Section id="setup" locale={locale} terms={['setup', 'field-median', 'speed-trap']} title={t.debrief.setup.title} lede={t.debrief.setup.lede}>
+      <ExportActions slot="actions" client:idle locale={locale} targetId="setup" fileName={`${fileBase}-setup`} storyTitle={view.title} storySubtitle={t.debrief.setup.title} lines={[]} />
+      <p class="note mb-3">{t.debrief.setup.caveat}</p>
+      {setupPoints.length >= 2 && fingerprint.medianFastCornerMinKmh !== null
+        ? <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]"><SetupScatter points={setupPoints} tick={(v) => f.signed(v, 0)} labels={{ x: t.debrief.setup.axisX, y: t.debrief.setup.axisY, moreCorner: t.debrief.setup.moreCorner, moreStraight: t.debrief.setup.moreStraight, fasterBoth: t.debrief.setup.fasterBoth, slowerBoth: t.debrief.setup.slowerBoth, aria: t.debrief.setup.scatterAria(f.num(fingerprint.medianTopSpeedKmh, 0), f.num(fingerprint.medianFastCornerMinKmh, 0)) }} /></div></div>
+        : <p class="callout">{t.debrief.setup.noFast}</p>}
+      <p class="note mt-4 mb-2">{t.debrief.setup.classes(fingerprint.cornerCounts.slow, fingerprint.cornerCounts.medium, fingerprint.cornerCounts.fast)} {t.debrief.setup.timeHint}</p>
+      <div class="table-scroll" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th>{t.debrief.setup.driver}</th><th class="num">{t.debrief.setup.top}</th><th class="num">{t.debrief.setup.fastMin}</th><th class="num">{t.debrief.setup.slow}</th><th class="num">{t.debrief.setup.medium}</th><th class="num">{t.debrief.setup.fast}</th></tr></thead>
+          <tbody>
+            {setupRows.map((row) => (
+              <tr data-driver={row.driver}>
+                <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td class="num">{row.topSpeedKmh} km/h <span class="text-xs text-fog">({f.signed(row.topSpeedVsMedianKmh, 0)})</span></td>
+                <td class="num">{row.fastCornerMinKmh === null ? '—' : <>{row.fastCornerMinKmh} km/h <span class="text-xs text-fog">({f.signed(row.fastCornerMinVsMedianKmh ?? 0, 0)})</span></>}</td>
+                {(['slow', 'medium', 'fast'] as const).map((key) => <td class={`num ${deltaClass(row.deltaSec[key])}`} title={row.deltaSec[key] === null ? t.debrief.setup.tooFew : undefined}>{deltaCell(row.deltaSec[key])}{row.deltaSec[key] === null ? '' : ' s'}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  )}
 
   <Section id="lap-times" locale={locale} terms={['compound', 'neutralised']} title={t.debrief.lapTimes.title} lede={t.debrief.lapTimes.lede}>
     <LapExplorer client:visible locale={locale} metric="lapTimes" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: view.lapTimes, compounds: view.lapCompounds, excluded: view.excludedLaps }, 3)} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />

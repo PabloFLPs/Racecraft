@@ -10,6 +10,7 @@
 | [0006](0006-telemetry-endpoint.md) | Telemetry traces served as static JSON fetched on demand | proposed |
 | [0007](0007-i18n-routing.md) | PT-BR at the root, English under /en/, typed message parity | accepted (Pablo, 2026-11-23) |
 | [0008](0008-proprietary-license.md) | Proprietary license for now | accepted (Pablo, 2026-11-23) |
+| [0009](0009-corner-classes.md) | Corner classes (slow/medium/fast bands, flat-out rule) for the setup fingerprint | proposed (reference: Pablo) |
 
 "proposed" = implemented this way at v0.7, waiting for the owner's review. Changing one means a new
 ADR that supersedes it, not an edit. Template: Context · Options · Decision · Consequences.

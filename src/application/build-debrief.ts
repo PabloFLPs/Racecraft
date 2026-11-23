@@ -1,5 +1,4 @@
 // Use case: turn one finished race into the Debrief consumed by the web page.
-
 import {
   analyseSwitchWindow,
   gapsToVirtualLeader,
@@ -16,6 +15,7 @@ import {
 import { neutralisedLaps, pitBattles, pitStops, stintsByDriver } from '../core/race/strategy.ts';
 import type { SwitchWindow } from '../core/race/types.ts';
 import type { LapTelemetryInput } from '../core/race/analysis.ts';
+import { setupFingerprint } from '../core/race/setup-fingerprint.ts';
 import { DEBRIEF_SCHEMA_VERSION, type Compound, type Debrief, type Lap, type RaceSession, type TelemetryGap, type TelemetryGapReason, type TelemetrySample, type TelemetrySet } from '../core/race/types.ts';
 
 /** A lap's telemetry, or the reason it is unavailable (missing file, GPS dropout...). Never throws for data problems. */
@@ -124,5 +124,6 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
     penalties: penalties(session),
     telemetry: telemetrySet,
     corners: session.corners,
+    setupFingerprint: setupFingerprint(telemetrySet, session.corners),
   };
 }

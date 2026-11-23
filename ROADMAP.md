@@ -43,9 +43,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.10 ✅ Ghost lap (2026-11-23, v0.15): the duel's two best laps as two cars on the track map, one
     clock (time since each lap started), play/pause, scrub, 1×/2×/4×, gap in metres and seconds,
     shared cursor with the duel chart. x/y used only for position *along* the lap.
-2.11 Proposed: "setup fingerprint": top speed vs minimum speed in fast corners per car, and time
-    gained in slow / medium / fast corners. Shows setup *effects*; no aerodynamic simulation (no
-    aero data exists in the feed).
+2.11 ✅ Setup fingerprint (2026-11-23, v0.16): top speed vs minimum speed in fast corners, and time
+    vs the field median in slow / medium / fast corners. Effects of setup and driving; corner bands
+    in ADR 0009 (proposed).
 2.8 Optional LLM pass that only rephrases insight facts, never computes numbers (ADR 0004).
 2.9 Previous seasons (TracingInsights/2025) and season-level views (who gained most from strategy).
 

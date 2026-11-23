@@ -203,3 +203,16 @@ test('ghost lap: both cars on the map, play/pause, keyboard scrubbing and a shar
   const after = await slider.inputValue();
   expect(Number(after)).toBeGreaterThan(5);
 });
+
+test('setup fingerprint: scatter and a table with time per corner type', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  const section = page.locator('#setup');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole('heading', { name: 'Setup fingerprint' })).toBeVisible();
+  await expect(section.getByRole('img', { name: /Top speed against minimum speed in fast corners/ })).toBeVisible();
+  expect(await section.locator('tbody tr').count()).toBeGreaterThanOrEqual(6);
+  await expect(section).toContainText('not an aerodynamic measurement');
+  // Every time cell is a 0.05 s step or a dash.
+  const cells = await section.locator('tbody td.num:nth-child(n+4)').allTextContents();
+  for (const text of cells) expect(text).toMatch(/^(—|[+−±-]?\d\.\d{2} s)$/);
+});
