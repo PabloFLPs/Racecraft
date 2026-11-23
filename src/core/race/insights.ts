@@ -39,7 +39,7 @@ export type Insight =
   | { readonly kind: 'red-flag'; readonly laps: readonly number[] }
   | { readonly kind: 'costly-stop'; readonly driver: string; readonly lap: number; readonly pitLaneSec: number; readonly deltaSec: number }
   | { readonly kind: 'common-strategy'; readonly stops: number; readonly drivers: number; readonly winnerStops: number; readonly winnerCompounds: readonly Compound[]; readonly winnerRedFlagChange: boolean }
-  | { readonly kind: 'dry-pace'; readonly leader: string; readonly medianLapSec: number; readonly second: string; readonly deltaSec: number }
+  | { readonly kind: 'dry-pace'; readonly leader: string; readonly medianLapSec: number; /** Everyone tied for second. */ readonly second: readonly string[]; readonly deltaSec: number }
   | { readonly kind: 'fastest-lap'; readonly driver: string; readonly lap: number; readonly timeSec: number }
   | { readonly kind: 'penalties'; readonly groups: readonly PenaltyGroup[] };
 
@@ -192,7 +192,8 @@ export function insightsOf(debrief: Debrief): Insight[] {
 
   const [paceLeader, paceSecond] = debrief.dryPace;
   if (paceLeader !== undefined && paceSecond !== undefined) {
-    insights.push({ kind: 'dry-pace', leader: paceLeader.driver, medianLapSec: paceLeader.medianLapSec, second: paceSecond.driver, deltaSec: paceSecond.deltaToBestSec });
+    const tied = debrief.dryPace.slice(1).filter((row) => Math.abs(row.deltaToBestSec - paceSecond.deltaToBestSec) < 0.0005).map((row) => row.driver);
+    insights.push({ kind: 'dry-pace', leader: paceLeader.driver, medianLapSec: paceLeader.medianLapSec, second: tied, deltaSec: paceSecond.deltaToBestSec });
   }
   if (debrief.fastestLap !== null) insights.push({ kind: 'fastest-lap', driver: debrief.fastestLap.driver, lap: debrief.fastestLap.lap, timeSec: debrief.fastestLap.timeSec });
   if (debrief.penalties.length > 0) insights.push({ kind: 'penalties', groups: debrief.penalties });

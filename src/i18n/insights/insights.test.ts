@@ -17,7 +17,7 @@ const samples: Insight[] = [
   { kind: 'red-flag', laps: [12] },
   { kind: 'costly-stop', driver: 'HAM', lap: 30, pitLaneSec: 28.4, deltaSec: 6.1 },
   { kind: 'common-strategy', stops: 1, drivers: 14, winnerStops: 1, winnerCompounds: ['MEDIUM', 'HARD'], winnerRedFlagChange: false },
-  { kind: 'dry-pace', leader: 'NOR', medianLapSec: 72.345, second: 'VER', deltaSec: 0.12 },
+  { kind: 'dry-pace', leader: 'NOR', medianLapSec: 72.345, second: ['VER', 'HAM'], deltaSec: 0.12 },
   { kind: 'fastest-lap', driver: 'VER', lap: 55, timeSec: 71.2 },
   { kind: 'penalties', groups: [{ driver: 'STR', seconds: 5, kind: 'time', reason: 'track-limits', rawReason: 'TRACK LIMITS', count: 3 }] },
 ];

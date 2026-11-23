@@ -49,7 +49,7 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
     case 'common-strategy':
       return [`Estratégia: ${insight.drivers} pilotos fizeram ${insight.stops} parada${insight.stops === 1 ? '' : 's'}. O vencedor fez ${insight.winnerStops} parada${insight.winnerStops === 1 ? '' : 's'} e usou ${insight.winnerCompounds.map((c) => t.tyres.compound[c]).join(' → ')}${insight.winnerRedFlagChange ? ' (contando a troca na bandeira vermelha)' : ''}.`];
     case 'dry-pace':
-      return ['No seco, o ritmo mais forte foi de ', strong(name(insight.leader)), ` (mediana ${f.lapTime(insight.medianLapSec)}), ${f.num(insight.deltaSec, 2)} s por volta à frente de ${name(insight.second)}.`];
+      return ['No seco, o ritmo mais forte foi de ', strong(name(insight.leader)), ` (mediana ${f.lapTime(insight.medianLapSec)}), ${f.num(insight.deltaSec, 2)} s por volta à frente de ${insight.second.map(name).join(' e ')}${insight.second.length > 1 ? ', empatados' : ''}.`];
     case 'fastest-lap':
       return [`Volta mais rápida: ${name(insight.driver)}, ${f.lapTime(insight.timeSec)} na V${insight.lap}.`];
     case 'penalties':

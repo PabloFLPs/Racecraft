@@ -31,6 +31,20 @@ interface Props {
   readonly titleId: string;
 }
 
+/** Deep link: ?duel=NOR-VER opens the duel with that pair (both must have telemetry). */
+export function pairFromSearch(search: string, available: ReadonlySet<string>): readonly [string, string] | null {
+  const match = /^([A-Z]{3})-([A-Z]{3})$/.exec(new URLSearchParams(search).get('duel') ?? '');
+  if (match === null) return null;
+  const [, a = '', b = ''] = match;
+  return a !== b && available.has(a) && available.has(b) ? [a, b] : null;
+}
+
+function writePairToUrl(pair: readonly [string, string]): void {
+  const url = new URL(window.location.href);
+  url.searchParams.set('duel', `${pair[0]}-${pair[1]}`);
+  window.history.replaceState(window.history.state, '', url);
+}
+
 type Load = { readonly state: 'loading' } | { readonly state: 'failed' } | { readonly state: 'ready'; readonly data: TelemetryPayload };
 
 export default function TelemetryDuel({ locale, url, options, defaultPair, corners, titleId }: Props) {
@@ -47,7 +61,12 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<TelemetryPayload>;
       })
-      .then((data) => setLoad({ state: 'ready', data }))
+      .then((data) => {
+        setLoad({ state: 'ready', data });
+        // Applied after the data arrives (not during hydration), so server and client markup agree.
+        const linked = pairFromSearch(window.location.search, new Set(Object.keys(data.drivers)));
+        if (linked !== null) setPair(linked);
+      })
       .catch((error: unknown) => {
         // Aborted because the island unmounted (navigation): nothing to show, nothing went wrong.
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -72,7 +91,9 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
     // Never compare a driver with himself: move the other picker to the next available driver.
     const fallback = options.find((option) => option.code !== code)?.code ?? other;
     const otherCode = other === code ? fallback : other;
-    setPair(which === 0 ? [code, otherCode] : [otherCode, code]);
+    const next: readonly [string, string] = which === 0 ? [code, otherCode] : [otherCode, code];
+    setPair(next);
+    writePairToUrl(next);
   };
 
   const picker = (which: 0 | 1) => (
@@ -88,7 +109,10 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
     <div>
       <div className="mb-3 flex flex-wrap items-end gap-3">
         {picker(0)}
-        <button type="button" className="btn swap-button" onClick={() => setPair([codeB, codeA])} aria-label={copy.swap} title={copy.swap}>
+        <button type="button" className="btn swap-button" onClick={() => {
+          setPair([codeB, codeA]);
+          writePairToUrl([codeB, codeA]);
+        }} aria-label={copy.swap} title={copy.swap}>
           <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
         </button>
         {picker(1)}

@@ -15,7 +15,7 @@ test.describe('pages render in both locales', () => {
 
   test('the language switch keeps the page', async ({ page }) => {
     await page.goto(RACE);
-    await page.getByRole('link', { name: 'English' }).click();
+    await page.locator('header').getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(new RegExp(`/en${RACE}$`));
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
@@ -39,6 +39,21 @@ test('a section exports as PNG and as a 1080×1920 story', async ({ page }) => {
   expect(png.suggestedFilename()).toBe('sao-paulo-2026-strategy.png');
   const [story] = await Promise.all([page.waitForEvent('download'), section.getByRole('button', { name: 'Download 9:16' }).click()]);
   expect(story.suggestedFilename()).toBe('sao-paulo-2026-strategy-9x16.png');
+});
+
+test('a duel deep link opens that pair, and picking a driver updates the link', async ({ page }) => {
+  await page.goto(`/en${RACE}?duel=HAM-RUS`);
+  await page.locator('#duel').scrollIntoViewIfNeeded();
+  await expect(page.locator('#duel-title')).toContainText('Hamilton × Russell');
+  await page.getByLabel('Driver B').selectOption('VER');
+  await expect(page).toHaveURL(/duel=HAM-VER/);
+});
+
+test('the footer credits the data source and links both sections', async ({ page }) => {
+  await page.goto('/en/');
+  const footer = page.locator('footer');
+  await expect(footer.getByRole('link', { name: 'TracingInsights' })).toBeVisible();
+  await expect(footer.getByRole('link', { name: 'Elevation lab' })).toBeVisible();
 });
 
 test('race index filters to wet races', async ({ page }) => {

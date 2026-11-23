@@ -28,6 +28,12 @@ describe('neutralPeriods', () => {
 });
 
 describe('insightsOf', () => {
+  it('names everyone tied for second on dry pace', () => {
+    const pace = (driver: string, deltaToBestSec: number) => ({ driver, medianLapSec: 90 + deltaToBestSec, deltaToBestSec, cleanLaps: 20 });
+    const insights = insightsOf(debrief({ dryPace: [pace('AAA', 0), pace('BBB', 0.2), pace('CCC', 0.2), pace('DDD', 0.5)] }));
+    expect(insights.find((insight) => insight.kind === 'dry-pace')).toMatchObject({ leader: 'AAA', second: ['BBB', 'CCC'], deltaSec: 0.2 });
+  });
+
   it('opens with the win and the margin, then the biggest climber', () => {
     const [win, climber] = insightsOf(debrief());
     expect(win).toEqual({ kind: 'win', winner: 'AAA', runnerUp: 'BBB', third: 'CCC', marginSec: 4, finishedUnder: null, marginBeforeNeutralisationSec: null });

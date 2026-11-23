@@ -49,7 +49,7 @@ export function writeInsightEn(insight: Insight, { name, f, t }: WriterContext):
     case 'common-strategy':
       return [`Strategy: ${insight.drivers} drivers made ${insight.stops} stop${insight.stops === 1 ? '' : 's'}. The winner made ${insight.winnerStops} and used ${insight.winnerCompounds.map((c) => t.tyres.compound[c]).join(' → ')}${insight.winnerRedFlagChange ? ' (including the red-flag tyre change)' : ''}.`];
     case 'dry-pace':
-      return ['In the dry, the strongest pace was ', strong(name(insight.leader)), `’s (median ${f.lapTime(insight.medianLapSec)}), ${f.num(insight.deltaSec, 2)} s a lap clear of ${name(insight.second)}.`];
+      return ['In the dry, the strongest pace was ', strong(name(insight.leader)), `’s (median ${f.lapTime(insight.medianLapSec)}), ${f.num(insight.deltaSec, 2)} s a lap clear of ${insight.second.map(name).join(' and ')}${insight.second.length > 1 ? ', tied' : ''}.`];
     case 'fastest-lap':
       return [`Fastest lap: ${name(insight.driver)}, ${f.lapTime(insight.timeSec)} on L${insight.lap}.`];
     case 'penalties':
