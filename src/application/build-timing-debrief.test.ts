@@ -82,6 +82,12 @@ describe('buildTimingDebrief', () => {
     ]);
   });
 
+  it('follows a given team order, so a team keeps its colour across the races of a round', () => {
+    const drivers = buildTimingDebrief(input({ teamOrder: ['TEAM RC', 'AMATTHEIS/TMG'] }), GENERATED).drivers;
+    expect(drivers.find((driver) => driver.code === '38')?.teamColor).toBe(TEAM_PALETTE[0]);
+    expect(drivers.find((driver) => driver.code === '73')?.teamColor).toBe(TEAM_PALETTE[1]);
+  });
+
   it('gives teams past the palette the neutral colour instead of a generated hue', () => {
     const entries = Array.from({ length: TEAM_PALETTE.length + 1 }, (_, index) => ({ code: String(index + 1), name: `DRIVER ${index + 1}`, team: `TEAM ${index + 1}` }));
     const results = entries.map((entry, index) => ({ code: entry.code, position: index + 1, laps: 1, totalTimeSec: 90 + index, pitStops: 0, classified: true }));

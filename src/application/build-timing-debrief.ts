@@ -50,6 +50,11 @@ export interface TimingRaceInput {
   readonly startOrder: readonly string[] | null;
   readonly notes: readonly SeriesNote[];
   readonly lapCountMismatches: readonly { readonly driver: string; readonly lapSheet: number; readonly results: number | null }[];
+  /**
+   * Teams in the order their colours are given (TEAM_PALETTE). Pass one order for every race of a round
+   * so a team keeps its colour on both pages; absent = the order of this race's classification.
+   */
+  readonly teamOrder?: readonly string[];
 }
 
 /**
@@ -103,9 +108,9 @@ function classificationOf(input: TimingRaceInput, positions: Readonly<Record<str
 
 function driversOf(input: TimingRaceInput, order: readonly string[]): Driver[] {
   const teamColor = new Map<string, string>();
-  for (const code of order) {
-    const team = input.entries.find((entry) => entry.code === code)?.team ?? null;
-    if (team === null || teamColor.has(team)) continue;
+  const teams = input.teamOrder ?? order.flatMap((code) => input.entries.find((entry) => entry.code === code)?.team ?? []);
+  for (const team of teams) {
+    if (teamColor.has(team)) continue;
     teamColor.set(team, TEAM_PALETTE[teamColor.size] ?? NEUTRAL_COLOR);
   }
   const rank = new Map(order.map((code, index) => [code, index]));

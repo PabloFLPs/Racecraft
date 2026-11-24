@@ -14,7 +14,22 @@ export const CHRONON_CREDIT = 'Chronon (cronometragem oficial da Stock Car Pro S
 export const stockCarDatasetPath = (dataDir: string, race: ChrononRace): string =>
   join(dataDir, 'experiments', 'stock-car', String(race.year), race.roundSlug, `${race.raceSlug}.json`);
 
-export async function generateStockCarDebrief(race: ChrononRace, cacheDir: string, generatedAt: Date): Promise<Debrief> {
+/**
+ * One team order for a whole round, so a team has the same colour on both race pages: teams in the
+ * order of their best car in the main race, then any team that only ran the sprint.
+ */
+export async function roundTeamOrder(races: readonly ChrononRace[], cacheDir: string): Promise<string[]> {
+  const ordered = [...races].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'main' ? -1 : 1));
+  const teams: string[] = [];
+  for (const race of ordered) {
+    for (const row of parseResults(await readTextItems(chrononCachePath(cacheDir, race.year, race.resultsUrl)))) {
+      if (row.team !== null && !teams.includes(row.team)) teams.push(row.team);
+    }
+  }
+  return teams;
+}
+
+export async function generateStockCarDebrief(race: ChrononRace, cacheDir: string, generatedAt: Date, teamOrder?: readonly string[]): Promise<Debrief> {
   const lapItems = await readTextItems(chrononCachePath(cacheDir, race.year, race.lapSheetUrl));
   const sheet = parseLapSheet(lapItems);
   const results = parseResults(await readTextItems(chrononCachePath(cacheDir, race.year, race.resultsUrl)));
@@ -40,5 +55,6 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
     startOrder: chart?.byLap[0] ?? null,
     notes,
     lapCountMismatches: lapCountMismatches(sheet, results).map((row) => ({ driver: row.carNumber, lapSheet: row.lapSheet, results: row.results })),
+    ...(teamOrder === undefined ? {} : { teamOrder }),
   }, generatedAt);
 }

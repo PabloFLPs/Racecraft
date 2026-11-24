@@ -16,7 +16,7 @@ import { describeError, runAll } from './run-all.ts';
 import { EVENTS_BY_YEAR, publishedRaces, SEASONS, TRACK_SEASONS } from './source/calendar.ts';
 import { DataSourceError, TracingInsightsClient, type SessionRef } from './source/client.ts';
 import { CHRONON_RACES, ensureChrononFiles, experimentsEnabled } from './source/chronon.ts';
-import { generateStockCarDebrief, stockCarDatasetPath } from './generate-stock-car.ts';
+import { generateStockCarDebrief, roundTeamOrder, stockCarDatasetPath } from './generate-stock-car.ts';
 import { CURVELO, generateRelief, reliefDatasetPath } from './generate-relief.ts';
 
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -109,7 +109,8 @@ async function main(): Promise<void> {
     console.info(`experiments: Chronon files ${missing.length === 0 ? 'all cached' : `${missing.length} missing`}`);
     if (missing.length === 0) {
       const result = await runAll(CHRONON_RACES, 1, async (race) => {
-        await writeDataset(stockCarDatasetPath(dataDir, race), await generateStockCarDebrief(race, cacheDir, generatedAt));
+        const round = CHRONON_RACES.filter((other) => other.year === race.year && other.roundSlug === race.roundSlug);
+        await writeDataset(stockCarDatasetPath(dataDir, race), await generateStockCarDebrief(race, cacheDir, generatedAt, await roundTeamOrder(round, cacheDir)));
         return `stock-car/${race.year}/${race.roundSlug}/${race.raceSlug}`;
       });
       builtExperiments.push(...result.ok);
