@@ -10,7 +10,7 @@ import LapExplorer from '../../../../../islands/LapExplorer.tsx';
 import { encodeLapData } from '../../../../../islands/lap-payload.ts';
 import { dashedTeammates } from '../../../../../components/charts/colors.ts';
 import { driverLookup } from '../../../../../lib/data.ts';
-import { stockCarRaces } from '../../../../../lib/experiments.ts';
+import { reliefPages, stockCarRaces } from '../../../../../lib/experiments.ts';
 import { STINT_PACE_RULES } from '../../../../../core/race/timing.ts';
 import type { Compound } from '../../../../../core/race/types.ts';
 import type { NeutralPeriod } from '../../../../../core/race/insights.ts';
@@ -26,6 +26,7 @@ export async function getStaticPaths() {
 }
 
 const { entry, siblings } = Astro.props;
+const hasRelief = entry.round.startsWith('curvelo') && (await reliefPages()).some((relief) => relief.slug === 'curvelo');
 const locale = localeFromParam(Astro.params.locale);
 const { t, f } = i18n(locale);
 const s = t.stockCar;
@@ -104,6 +105,7 @@ const sections = [
     <p class="mt-3 text-fog">{subtitle}</p>
     <p class="measure mt-3">{s.intro}</p>
     <p class="mt-2 text-sm font-semibold" data-source-line>{s.source}</p>
+    {hasRelief && <p class="mt-1 text-sm"><a class="underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/stock-car/relevo/curvelo/')}>{t.relief.link}</a></p>}
     {siblings.length > 0 && (
       <p class="mt-2 text-sm">{s.otherRace}: {siblings.map((other) => <a class="underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${other.year}/${other.round}/${other.race}/`)}>{s.kind[other.debrief.timingOnly?.race.kind ?? 'main']}</a>)}</p>
     )}

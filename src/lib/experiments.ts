@@ -3,6 +3,7 @@
 
 import { RACECRAFT_EXPERIMENTS } from 'astro:env/server';
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { ReliefPage } from '../application/build-relief-page.ts';
 import type { Debrief } from '../core/race/types.ts';
 
 export const experimentsEnabled = (): boolean => RACECRAFT_EXPERIMENTS === '1';
@@ -27,4 +28,11 @@ export async function stockCarRaces(): Promise<StockCarEntry[]> {
       return { id: entry.id, year, round, race, debrief: entry.data };
     })
     .sort((a, b) => a.debrief.meta.dateIso.localeCompare(b.debrief.meta.dateIso) || a.race.localeCompare(b.race));
+}
+
+/** Relief pages from terrain data (ADR 0018); empty when experiments are off. */
+export async function reliefPages(): Promise<{ readonly slug: string; readonly page: ReliefPage }[]> {
+  if (!experimentsEnabled()) return [];
+  const entries: CollectionEntry<'relief'>[] = await getCollection('relief');
+  return entries.map((entry) => ({ slug: entry.id, page: entry.data })).sort((a, b) => a.slug.localeCompare(b.slug));
 }

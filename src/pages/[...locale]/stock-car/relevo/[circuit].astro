@@ -1,0 +1,65 @@
+---
+// Circuit relief from terrain data (experimental, ADR 0018): built only with RACECRAFT_EXPERIMENTS=1.
+// Low precision by construction; the label, the cited accuracy and the notices are mandatory.
+import Base from '../../../../layouts/Base.astro';
+import Section from '../../../../components/ui/Section.astro';
+import { ReliefProfile } from '../../../../components/charts/ReliefProfile.tsx';
+import { reliefPages } from '../../../../lib/experiments.ts';
+import { COPERNICUS_LIABILITY, COPERNICUS_NOTICE, ODBL_NOTE_URL, OSM_COPYRIGHT_URL, OSM_NOTICE, trackFileUrl } from '../../../../lib/attributions.ts';
+import { i18n } from '../../../../i18n/index.ts';
+import { localeFromParam, localeParam, LOCALES } from '../../../../i18n/locales.ts';
+
+export async function getStaticPaths() {
+  const pages = await reliefPages();
+  return LOCALES.flatMap((locale) => pages.map(({ slug, page }) => ({ params: { locale: localeParam(locale), circuit: slug }, props: { slug, page } })));
+}
+
+const { slug, page } = Astro.props;
+const locale = localeFromParam(Astro.params.locale);
+const { t, f } = i18n(locale);
+const r = t.relief;
+const { relief, meta } = page;
+const stats = relief.stats;
+const metres = (value: number, digits = 1) => `${f.num(value, digits)} m`;
+const title = r.title(meta.circuitName);
+---
+<Base locale={locale} title={title} description={r.lede} dataAsOfIso={meta.generatedAtIso} dataCredit={{ source: `${r.source}. ${OSM_NOTICE}.`, disclaimer: t.stockCar.footer.disclaimer }}>
+  <header class="pt-6">
+    <p class="text-sm text-fog">{r.breadcrumb}</p>
+    <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{t.stockCar.badge}</span></p>
+    <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-6xl">{title}</h1>
+    <p class="measure mt-3">{r.lede}</p>
+    <p class="mt-2 text-sm font-semibold" data-source-line>{r.source}</p>
+    <p class="callout measure mt-4" data-precision-label>{r.precision}</p>
+    <p class="note measure mt-2" data-accuracy>{r.accuracy}</p>
+  </header>
+
+  <Section id="profile" title={r.profileTitle} lede={r.profileLede}>
+    <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-4">
+      <div><dt class="text-xs text-fog">{r.stats.low}</dt><dd class="heading text-2xl">{metres(stats.minM)}</dd></div>
+      <div><dt class="text-xs text-fog">{r.stats.high}</dt><dd class="heading text-2xl">{metres(stats.maxM)}</dd></div>
+      <div><dt class="text-xs text-fog">{r.stats.range}</dt><dd class="heading text-2xl">{metres(stats.maxM - stats.minM)}</dd></div>
+      <div><dt class="text-xs text-fog">{r.stats.climb}</dt><dd class="heading text-2xl">{metres(stats.totalClimbM)}</dd></div>
+    </dl>
+    <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
+      <ReliefProfile distanceM={relief.distanceM} elevationM={relief.elevationM} cornersM={relief.corners.map((corner) => corner.distanceM)} format={f.num}
+        labels={{ aria: r.aria(f.num(stats.minM, 1), f.num(stats.maxM, 1)), corner: r.cornerShort, min: r.min, max: r.max }} />
+    </div></div>
+    <ul class="note measure mt-3 space-y-1">
+      <li>{r.length(metres(relief.lengthM), metres(meta.publishedLengthM, 0), `${f.signed(relief.lengthDeviationPct, 1)}%`)}</li>
+      {meta.centreline.name !== null && <li>{r.wayName(meta.centreline.name)}</li>}
+      <li>{r.origin}</li>
+      <li data-estimated-corners>{r.corners(relief.corners.length)}</li>
+      <li>{r.noBraking}</li>
+    </ul>
+    <p class="mt-4 text-sm"><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={trackFileUrl(slug)} download data-track-file>{r.download}</a> · <a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={ODBL_NOTE_URL} data-odbl-note>{r.licence}</a></p>
+  </Section>
+
+  <Section id="sources" title={r.attributionTitle}>
+    <ul class="measure space-y-2 text-sm" data-attributions>
+      <li><a href={OSM_COPYRIGHT_URL} rel="noopener noreferrer">{OSM_NOTICE}</a></li>
+      <li lang="en">{COPERNICUS_NOTICE}</li>
+      <li lang="en">{COPERNICUS_LIABILITY}</li>
+    </ul>
+  </Section>
+</Base>

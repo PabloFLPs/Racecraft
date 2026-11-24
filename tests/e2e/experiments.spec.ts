@@ -69,3 +69,46 @@ test.describe('Stock Car debriefs (experimental)', () => {
     }
   }
 });
+
+test.describe('Curvelo relief (experimental)', () => {
+  const RELIEF = '/stock-car/relevo/curvelo/';
+
+  test('precision label, cited accuracy, notices and estimated corners', async ({ page }) => {
+    await openOrSkip(page, RELIEF);
+    await expect(page.locator('[data-experimental-badge]')).toBeVisible();
+    await expect(page.locator('[data-source-line]')).toHaveText('Relevo: Copernicus DEM / OSM');
+    await expect(page.locator('[data-precision-label]')).toContainText('Relevo de baixa precisão');
+    await expect(page.locator('[data-accuracy]')).toContainText('Product Handbook');
+    await expect(page.locator('[data-attributions]')).toContainText('© OpenStreetMap contributors');
+    await expect(page.locator('[data-attributions]')).toContainText('produced using Copernicus WorldDEM-30');
+    await expect(page.locator('[data-estimated-corners]')).toContainText('Curvas estimadas');
+    await expect(page.locator('#profile svg.chart')).toBeVisible();
+  });
+
+  test('the derived track is offered under ODbL, with the licence note beside it', async ({ page, request }) => {
+    await openOrSkip(page, RELIEF);
+    const trackUrl = await page.locator('[data-track-file]').getAttribute('href');
+    const track = await (await request.get(trackUrl ?? '')).json() as { license: string; attribution: string[]; points: { elevationM: number[] } };
+    expect(track.license).toBe('ODbL-1.0');
+    expect(track.attribution).toContain('© OpenStreetMap contributors');
+    expect(track.points.elevationM.length).toBeGreaterThan(300);
+    const note = await (await request.get((await page.locator('[data-odbl-note]').getAttribute('href')) ?? '')).text();
+    expect(note).toContain('Open Database License');
+  });
+
+  test('the race pages link to it', async ({ page }) => {
+    await openOrSkip(page, MAIN);
+    await page.getByRole('link', { name: 'Relevo do circuito (estimado)' }).click();
+    await expect(page).toHaveURL(new RegExp(`${RELIEF}$`));
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`axe (serious, critical) ${scheme} relief`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openOrSkip(page, `/en${RELIEF}`);
+      await page.waitForLoadState('networkidle');
+      const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+      expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+    });
+  }
+});

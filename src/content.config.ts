@@ -6,6 +6,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { TRACK_SCHEMA_VERSION, type TrackPage } from './application/build-track.ts';
+import { RELIEF_SCHEMA_VERSION, type ReliefPage } from './application/build-relief-page.ts';
 import { DEBRIEF_SCHEMA_VERSION, type Debrief } from './core/race/types.ts';
 
 const hasVersion = (value: unknown, version: number): boolean =>
@@ -31,6 +32,11 @@ const stockCar = defineCollection({
   schema: z.custom<Debrief>((value) => hasVersion(value, DEBRIEF_SCHEMA_VERSION), { message: stale('Stock Car', DEBRIEF_SCHEMA_VERSION) }),
 });
 
+const relief = defineCollection({
+  loader: glob({ pattern: '*.json', base: './data/experiments/relief' }),
+  schema: z.custom<ReliefPage>((value) => hasVersion(value, RELIEF_SCHEMA_VERSION), { message: stale('Relief', RELIEF_SCHEMA_VERSION) }),
+});
+
 const lessons = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/lessons' }),
   schema: z.object({
@@ -40,4 +46,4 @@ const lessons = defineCollection({
   }),
 });
 
-export const collections = { races, tracks, stockCar, lessons };
+export const collections = { races, tracks, stockCar, relief, lessons };
