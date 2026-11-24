@@ -3,6 +3,18 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (early morning) — QA leftovers, ADRs, pace by compound, sectors
+
+- **Pablo:** fix the QA leftovers, write ADRs for the round's proposals, build suggestions 1 (pace by
+  compound) and 4 (sectors), put the rest on the ROADMAP.
+- **Done:** QA leftovers (ROADMAP 5.A); ADRs 0010–0015 (all proposed); 2.12 and 2.13; 2.14–2.17 logged.
+- **Proposed:** pace by compound uses a race-lap trend term instead of the fuel constant (it absorbs
+  fuel and track evolution together), and an error gate (show a difference only beyond 2 SE; nothing
+  above ±0.1 s). Without the gate a quarter of races said mediums were slower than new hards.
+- **Proposed:** "No lap (out on L1 or did not start)" — the feed has no DNS signal (checked Britain 2025);
+  a finish time that contradicts the order is withheld (Bahrain 2026). Lap-chart payloads as deltas
+  (−1.8 KB gz). Buttons 40 px (all pages). Schema v13.
+
 ## 2026-11-24 — phase 8: QA (3 agents) and fixes
 
 - Three agents that had not seen the work: mobile, content accuracy (recomputed from the raw cache and
