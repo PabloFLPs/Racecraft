@@ -3,6 +3,30 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.33.0 — 2026-11-24
+
+### Features
+
+- **debrief:** experimental Stock Car pages for Curvelo 2026 round 1 (e626a9b)
+
+## 0.32.1 — 2026-11-24
+
+### Fixes
+
+- **web:** keep screen-reader text inside scrolling tables (baeb563)
+
+## 0.32.0 — 2026-11-24
+
+### Features
+
+- **pipeline:** build Stock Car timing debriefs from the Chronon sheets (c00aaee)
+
+## 0.31.1 — 2026-11-24
+
+### Fixes
+
+- **pipeline:** read Chronon results and lap charts as printed on the real sheets (73ee706)
+
 ## 0.31.0 — 2026-11-24
 
 ### Features
