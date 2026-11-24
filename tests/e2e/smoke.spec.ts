@@ -6,7 +6,7 @@ const RACE = '/debrief/2026/sao-paulo/';
 const TRACK = '/lab/2026/belgian/';
 
 test.describe('pages render in both locales', () => {
-  for (const [path, heading] of [['/', 'Racecraft'], ['/en/', 'Racecraft'], ['/debrief/', 'Debriefs da temporada'], ['/en/lab/', 'Elevation lab']] as const) {
+  for (const [path, heading] of [['/', 'Racecraft'], ['/en/', 'Racecraft'], ['/debrief/', 'Debriefs das corridas'], ['/en/lab/', 'Elevation lab']] as const) {
     test(`${path} shows "${heading}"`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
@@ -93,9 +93,9 @@ test('quick search: Ctrl+K, type without accents, Enter opens the race', async (
 
 test('race index filters to wet races', async ({ page }) => {
   await page.goto('/en/debrief/');
-  const all = await page.locator('#race-list > li:visible').count();
+  const all = await page.locator('.race-list > li:visible').count();
   await page.getByRole('button', { name: 'With rain' }).click();
-  const wet = await page.locator('#race-list > li:visible').count();
+  const wet = await page.locator('.race-list > li:visible').count();
   expect(wet).toBeGreaterThan(0);
   expect(wet).toBeLessThan(all);
 });
@@ -329,4 +329,13 @@ test('each race has a share image: Open Graph tags and a PNG to download', async
   const response = await request.get((await link.getAttribute('href')) ?? '');
   expect(response.headers()['content-type']).toContain('image/png');
   expect((await response.body()).length).toBeGreaterThan(10_000);
+});
+
+test('race index: one list per season, newest first, and 2025 races open', async ({ page }) => {
+  await page.goto('/en/debrief/');
+  const seasons = page.locator('section[data-season] > h2');
+  await expect(seasons).toHaveText(['2026 season', '2025 season']);
+  await page.locator('section[data-season="2025"] a', { hasText: 'Saudi Arabia' }).click();
+  await expect(page).toHaveURL(/\/en\/debrief\/2025\/saudi-arabian\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Saudi Arabian Grand Prix');
 });

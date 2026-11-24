@@ -31,7 +31,8 @@ export const ptBr = {
   neutral: { SC: 'safety car', VSC: 'VSC', RED: 'bandeira vermelha' } satisfies Record<Neutralisation, string>,
   units: { lap: (n: number) => `V${n}`, laps: (n: number) => plural(n, 'volta', 'voltas'), seconds: 's', kmh: 'km/h', metres: 'm' },
   debriefIndex: {
-    title: 'Debriefs da temporada',
+    title: 'Debriefs das corridas',
+    season: (year: string) => `Temporada ${year}`, seasonsNav: 'Temporadas',
     lede: 'Uma página por corrida, gerada com o mesmo método para todas. Abra uma corrida para ver a estratégia, as trocas de pneu e a telemetria.',
     filters: { label: 'Mostrar', all: 'Todas', wet: 'Com chuva', neutralised: 'Com safety car ou VSC' },
     stops: (n: number) => plural(n, 'parada', 'paradas'),

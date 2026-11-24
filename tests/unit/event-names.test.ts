@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EVENTS_2026 } from '../../src/pipeline/source/calendar.ts';
+import { EVENTS_BY_YEAR } from '../../src/pipeline/source/calendar.ts';
 import { eventName } from '../../src/i18n/events.ts';
 
 describe('eventName', () => {
   it('has a PT-BR name for every event of the calendar', () => {
-    for (const event of EVENTS_2026) expect(eventName('pt-br', event).full).toMatch(/^GP (de|da|do|dos) /);
+    for (const event of Object.values(EVENTS_BY_YEAR).flat()) expect(eventName('pt-br', event).full).toMatch(/^GP (de|da|do|dos) /);
   });
   it('uses the country, not the adjective, on English cards', () => {
     expect(eventName('en', 'Belgian Grand Prix')).toEqual({ short: 'Belgium', full: 'Belgian Grand Prix' });

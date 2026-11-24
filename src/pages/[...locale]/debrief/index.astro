@@ -18,6 +18,7 @@ const cards = entries.map((entry) => {
   const { name, color } = driverLookup(d);
   const winner = d.classification[0];
   return {
+    year: entry.year,
     slug: `${entry.year}-${entry.slug}`,
     href: localePath(locale, `/debrief/${entry.year}/${entry.slug}/`),
     title: eventName(locale, d.meta.eventName).short,
@@ -32,6 +33,7 @@ const cards = entries.map((entry) => {
     facts: [t.debriefIndex.stops(d.classification.reduce((sum, row) => sum + row.pitStops, 0)), t.debriefIndex.undercuts(d.pitBattles.filter((b) => b.outcome === 'undercut' || b.outcome === 'overcut').length)].join(' · '),
   };
 });
+const seasons = [...new Set(cards.map((card) => card.year))].map((year) => ({ year, cards: cards.filter((card) => card.year === year) }));
 ---
 <Base locale={locale} title={t.debriefIndex.title} description={t.debriefIndex.lede}>
   <h1 class="display mt-8 text-5xl md:text-6xl">{t.debriefIndex.title}</h1>
@@ -45,28 +47,38 @@ const cards = entries.map((entry) => {
         <button type="button" class="btn" data-filter="wet" aria-pressed="false">{t.debriefIndex.filters.wet}</button>
         <button type="button" class="btn" data-filter="neutralised" aria-pressed="false">{t.debriefIndex.filters.neutralised}</button>
       </fieldset>
-      <ol class="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" id="race-list">
-        {cards.map((card) => (
-          <li data-wet={String(card.wet)} data-neutralised={String(card.neutralised)} style={`view-transition-name: race-${card.slug}`}>
-            <a href={card.href} class="group block no-underline">
-              <MiniStrip totalLaps={card.totalLaps} phases={card.phases} neutral={card.neutral} />
-              <h2 class="heading mt-3 text-2xl group-hover:underline decoration-accent decoration-2">{card.title}</h2>
-              <p class="text-sm text-fog">{card.meta}</p>
-              <p class="mt-2 flex flex-wrap gap-x-3 text-sm">
-                {card.podium.map((p, i) => <span><span class="text-fog">P{i + 1}</span> <span style={`border-bottom: 2px solid ${p.color}`}>{p.name}</span></span>)}
-              </p>
-              <p class="mt-1 text-xs text-fog">{card.facts}</p>
-            </a>
-          </li>
-        ))}
-      </ol>
+      {seasons.length > 1 && (
+        <nav class="mt-4 flex flex-wrap gap-3 text-sm" aria-label={t.debriefIndex.seasonsNav}>
+          {seasons.map((season) => <a href={`#season-${season.year}`}>{t.debriefIndex.season(season.year)}</a>)}
+        </nav>
+      )}
+      {seasons.map((season) => (
+        <section class="mt-10" id={`season-${season.year}`} data-season={season.year}>
+          <h2 class="heading text-3xl">{t.debriefIndex.season(season.year)}</h2>
+          <ol class="race-list mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {season.cards.map((card) => (
+              <li data-wet={String(card.wet)} data-neutralised={String(card.neutralised)} style={`view-transition-name: race-${card.slug}`}>
+                <a href={card.href} class="group block no-underline">
+                  <MiniStrip totalLaps={card.totalLaps} phases={card.phases} neutral={card.neutral} />
+                  <h3 class="heading mt-3 text-2xl group-hover:underline decoration-accent decoration-2">{card.title}</h3>
+                  <p class="text-sm text-fog">{card.meta}</p>
+                  <p class="mt-2 flex flex-wrap gap-x-3 text-sm">
+                    {card.podium.map((p, i) => <span><span class="text-fog">P{i + 1}</span> <span style={`border-bottom: 2px solid ${p.color}`}>{p.name}</span></span>)}
+                  </p>
+                  <p class="mt-1 text-xs text-fog">{card.facts}</p>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
       <p class="note mt-6" id="race-empty" hidden>{t.debriefIndex.empty}</p>
     </>
   )}
 </Base>
 <script>
   const buttons = document.querySelectorAll<HTMLButtonElement>('#race-filter [data-filter]');
-  const items = document.querySelectorAll<HTMLLIElement>('#race-list > li');
+  const items = document.querySelectorAll<HTMLLIElement>('.race-list > li');
   const empty = document.getElementById('race-empty');
   for (const button of buttons) {
     button.addEventListener('click', () => {
@@ -80,6 +92,8 @@ const cards = entries.map((entry) => {
           if (visible) shown++;
         }
         if (empty !== null) empty.hidden = shown > 0;
+        // A season with no race left after filtering hides its heading too.
+        for (const season of document.querySelectorAll<HTMLElement>('section[data-season]')) season.hidden = season.querySelector('li:not([hidden])') === null;
       };
       // Cards glide to their new places instead of jumping (View Transitions; plain update elsewhere).
       if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);

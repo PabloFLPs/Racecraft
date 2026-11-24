@@ -21,6 +21,7 @@ If docs disagree with code, the code wins — then fix the docs in the same chan
 
 ```bash
 npm run data -- --offline     # rebuild data/ from .cache/ (no network); drop --offline to download
+                              # every season in calendar.ts (2025, 2026); --year 2025 for one
 npm run dev                   # dev server
 npm run check                 # oxlint + tsc + astro check + vitest — must pass before any commit
 npm run build && npm run test:e2e   # Playwright smoke + axe (desktop + mobile)

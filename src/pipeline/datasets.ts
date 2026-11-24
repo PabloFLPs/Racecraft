@@ -21,8 +21,9 @@ export async function writeDataset(path: string, value: unknown): Promise<void> 
 
 export interface BuildReport {
   readonly generatedAtIso: string;
-  readonly year: number;
+  readonly years: readonly number[];
+  /** "<year>/<event name>" */
   readonly races: readonly string[];
-  readonly tracks: readonly { readonly eventName: string; readonly session: string }[];
+  readonly tracks: readonly { readonly year: number; readonly eventName: string; readonly session: string }[];
   readonly failures: readonly string[];
 }

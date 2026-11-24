@@ -93,14 +93,16 @@ const sections = [
   <Section id="summary" locale={locale} terms={['speed-trap', 'pit-loss', 'safety-car']} title={t.debrief.summary.title} lede={t.debrief.summary.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="summary" fileName={`${fileBase}-summary`} storyTitle={view.title} storySubtitle={t.debrief.summary.title} lines={storyText(view.insights)} image={false} />
     <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
-      <ol class="measure space-y-2.5 text-[1.02rem]">
-        {view.insights.map((insight) => <li class="border-l-2 border-line pl-3"><RichText value={insight} /></li>)}
-      </ol>
+      <div>
+        <ol class="measure space-y-2.5 text-[1.02rem]">
+          {view.insights.map((insight) => <li class="border-l-2 border-line pl-3"><RichText value={insight} /></li>)}
+        </ol>
+        <p class="mt-4 text-sm"><a href={shareImage} download={`${fileBase}-share.png`} data-share-image>{t.debrief.shareImage.download}</a></p>
+      </div>
       <dl class="grid grid-cols-2 content-start gap-x-4 gap-y-5 md:grid-cols-1">
         {kpis.map((kpi) => (
           <div><dt class="text-xs text-fog">{kpi.label}</dt><dd class="heading text-2xl">{kpi.value}</dd><dd class="text-xs text-fog">{kpi.detail}</dd></div>
         ))}
-        <div class="col-span-2 md:col-span-1"><a class="text-sm" href={shareImage} download={`${fileBase}-share.png`} data-share-image>{t.debrief.shareImage.download}</a></div>
       </dl>
     </div>
   </Section>

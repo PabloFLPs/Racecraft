@@ -30,7 +30,7 @@ Missing values arrive as `null` or `"None"`; `src/pipeline/source/coerce.ts` tur
 
 | Path | Type | Notes |
 | --- | --- | --- |
-| `data/races/<year>/<slug>.json` | `Debrief` (`src/core/race/types.ts`) | ≈ 220 KB; telemetry traces for every classified driver on a 10 m grid |
+| `data/races/<year>/<slug>.json` | `Debrief` (`src/core/race/types.ts`) | ≈ 400 KB; best lap and best lap per stint of every classified driver on a 10 m grid, qualifying order, tyre wear, race-control events |
 | `data/tracks/<year>/<slug>.json` | `TrackPage` (`src/application/build-track.ts`) | ≈ 50 KB; 5 m grid profile |
 | `data/report.json` | `BuildReport` | races and tracks built, every failure with its cause |
 
@@ -55,5 +55,8 @@ reported as skipped when that race is not cached.
 ## Adding a season or a race
 
 - New race of the current season: nothing to do; `publishedRaces()` discovers it once the upstream folder exists.
-- New season: add its calendar to `src/pipeline/source/calendar.ts` and allow the year in `cli.ts`.
-  Routes already include the year.
+- Seasons: `EVENTS_BY_YEAR` in `src/pipeline/source/calendar.ts` (2025 and 2026). `npm run data` builds
+  every season's races; `--year 2025` limits it. Track pages are built only for `TRACK_SEASONS` (2026).
+  A new season also needs its race fuel allowance in `RACE_FUEL_KG` (`src/application/build-debrief.ts`)
+  for tyre wear, and PT-BR names for new events (`src/i18n/events.ts`, checked by a test).
+- Each race also reads its Grand Prix's `Qualifying/session_laptimes.json` (qualifying position).

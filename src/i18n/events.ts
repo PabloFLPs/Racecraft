@@ -15,6 +15,8 @@ const PT_BR: Readonly<Record<string, EventName>> = {
   'Chinese Grand Prix': { short: 'China', full: 'GP da China' },
   'Japanese Grand Prix': { short: 'Japão', full: 'GP do Japão' },
   'Bahrain Grand Prix': { short: 'Bahrein', full: 'GP do Bahrein' },
+  'Saudi Arabian Grand Prix': { short: 'Arábia Saudita', full: 'GP da Arábia Saudita' },
+  'Emilia Romagna Grand Prix': { short: 'Emília-Romanha', full: 'GP da Emília-Romanha' },
   'Miami Grand Prix': { short: 'Miami', full: 'GP de Miami' },
   'Canadian Grand Prix': { short: 'Canadá', full: 'GP do Canadá' },
   'Monaco Grand Prix': { short: 'Mônaco', full: 'GP de Mônaco' },
@@ -40,6 +42,7 @@ const EN_SHORT: Readonly<Record<string, string>> = {
   'Australian Grand Prix': 'Australia', 'Chinese Grand Prix': 'China', 'Japanese Grand Prix': 'Japan', 'Bahrain Grand Prix': 'Bahrain',
   'Canadian Grand Prix': 'Canada', 'Spanish Grand Prix': 'Spain', 'Austrian Grand Prix': 'Austria', 'British Grand Prix': 'Great Britain',
   'Belgian Grand Prix': 'Belgium', 'Hungarian Grand Prix': 'Hungary', 'Dutch Grand Prix': 'Netherlands', 'Italian Grand Prix': 'Italy',
+  'Saudi Arabian Grand Prix': 'Saudi Arabia',
 };
 
 /** Unknown events (a new season) fall back to the upstream name, never to an empty string. */

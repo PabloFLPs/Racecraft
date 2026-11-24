@@ -28,7 +28,8 @@ export const en: Messages = {
   neutral: { SC: 'safety car', VSC: 'VSC', RED: 'red flag' },
   units: { lap: (n: number) => `L${n}`, laps: (n: number) => plural(n, 'lap', 'laps'), seconds: 's', kmh: 'km/h', metres: 'm' },
   debriefIndex: {
-    title: 'Season debriefs',
+    title: 'Race debriefs',
+    season: (year: string) => `${year} season`, seasonsNav: 'Seasons',
     lede: 'One page per race, built with the same method for all of them. Pick a race for strategy, tyre switches and telemetry.',
     filters: { label: 'Show', all: 'All', wet: 'With rain', neutralised: 'With a safety car or VSC' },
     stops: (n: number) => plural(n, 'stop', 'stops'),

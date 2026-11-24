@@ -55,7 +55,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
     vs the field median in slow / medium / fast corners. Effects of setup and driving; corner bands
     in ADR 0009 (proposed).
 2.8 Optional LLM pass that only rephrases insight facts, never computes numbers (ADR 0004).
-2.9 Previous seasons (TracingInsights/2025) and season-level views (who gained most from strategy).
+2.9 ✅ (2026-11-24) 2025 season (Pablo: 2025 only): 24 debriefs, one list per season on the index;
+    lab pages stay on 2026 (proposed). Still to do: season-level views (who gained most from strategy).
 
 ## 3. Lab — next features
 
