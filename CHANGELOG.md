@@ -3,6 +3,48 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.27.7 — 2026-11-24
+
+### Fixes
+
+- **i18n:** show the 2026 Bahrain GP's venue as Sepang (Malaysia), not "Kuala Lumpur" (126dffc)
+
+## 0.27.6 — 2026-11-24
+
+### Fixes
+
+- **lab:** Interlagos corner names checked against a cited source (03f5afd)
+
+## 0.27.5 — 2026-11-24
+
+### Fixes
+
+- **i18n:** document the lap-time dot in PT-BR, and round lap times to the millisecond first (f5c8203)
+
+## 0.27.4 — 2026-11-24
+
+### Fixes
+
+- **core:** name every driver tied on the speed-trap maximum (a479be8)
+
+## 0.27.3 — 2026-11-24
+
+### Fixes
+
+- **core:** SC → red flag → SC told as one incident (6e0ff4b)
+
+## 0.27.2 — 2026-11-24
+
+### Fixes
+
+- **core:** switch windows measure gaps against the field's median gap, not the lap leader (92c3212)
+
+## 0.27.1 — 2026-11-24
+
+### Fixes
+
+- **core:** penalty reasons from the incident's clock time, drive-throughs, unknown reasons kept (8170bc1)
+
 ## 0.27.0 — 2026-11-24
 
 ### Features
