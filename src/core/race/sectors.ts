@@ -1,7 +1,7 @@
 // Sectors (ROADMAP: new feature 4): where in the lap each driver was quickest, and each driver's
 // theoretical best lap (best three sectors) against the real best lap. Pure.
 
-import type { RaceSession } from './types.ts';
+import type { Lap } from './types.ts';
 
 export type SectorTriple = readonly [number | null, number | null, number | null];
 
@@ -29,7 +29,10 @@ const round3 = (value: number): number => Math.round(value * 1000) / 1000;
  * lap 1 are slow and never win a sector). Times as the timing feed rounds them (ms).
  * null when the feed has no sector times at all.
  */
-export function sectorAnalysis(session: RaceSession): SectorAnalysis | null {
+/** The lap fields sectors need: F1's `Lap` has them, and so does a timing sheet's lap (ADR 0016). */
+export type SectorLap = Pick<Lap, 'driver' | 'timeSec' | 'deleted' | 'sectorsSec'>;
+
+export function sectorAnalysis(session: { readonly laps: readonly SectorLap[] }): SectorAnalysis | null {
   const byDriver = new Map<string, { best: [number | null, number | null, number | null]; bestLap: number | null }>();
   for (const lap of session.laps) {
     if (lap.deleted) continue;

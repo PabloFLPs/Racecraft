@@ -11,6 +11,7 @@ const stop = (driver: string, inLap: number, extra: Partial<PitStop> = {}): PitS
 });
 const debrief = (overrides: Partial<Debrief> = {}): Debrief => ({
   schemaVersion: DEBRIEF_SCHEMA_VERSION,
+  series: 'f1',
   meta: { year: 2026, eventName: 'Test GP', circuitName: 'Test', dateIso: '2026-01-01T00:00:00', totalLaps: 50, pitLossSec: 22, pitLossUnderScSec: 12, pitLossUnderVscSec: 16, generatedAtIso: '', source: '' },
   drivers: [], classification: [row('AAA', 1), row('BBB', 2), row('CCC', 3, { positionAfterLap1: 9, positionsGained: 6 })],
   positionsByLap: {}, lapTimes: {}, gapsToLeader: {}, phases: [{ fromLap: 1, toLap: 50, family: 'slick' }], rainByLap: [], switchWindows: [],

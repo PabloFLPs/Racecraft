@@ -36,6 +36,21 @@ Golden numbers (São Paulo 2026, `src/pipeline/real-race.test.ts`): VER/HAD gaps
 RUS/BEA/HAM first-stop pit lane 24.97/39.88/24.38 s; phases inter 1–16 / slick 17–61 / inter 62–71;
 NOR vs VER best-lap delta ≈ 0.15 s.
 
+## Timing-only analyses (`src/core/race/timing.ts`, ADR 0016, proposed)
+
+For series whose only source is the official timing sheets (Stock Car: Chronon PDFs). They read a
+minimal `TimingSession` (laps with time, pit flag, optional sectors, position and line-crossing time).
+F1 does not use them; `timingSessionFromRace` maps an F1 race onto the same port to test them.
+
+| Analysis | How | Limits |
+| --- | --- | --- |
+| Stints (`timingStints`) | A stint ends with a lap the source marks as a pit lap (Chronon `p`, F1 in-lap); the next lap starts the next stint | Whether Chronon's `p` marks the in-lap or the lap that includes the stop is checked on the real files in phase 2. A pit visit with no tyre change still counts as a stop |
+| Lap chart (`lapChartFromCrossings`) | Lap n's order = the order in which cars completed lap n (the source's position when it gives one); gap = crossing time − first crossing | Same reading as F1's gap to the lap leader |
+| Probable safety car (`estimateSlowLaps`) | From lap 2, the median lap time of the cars that did not pit on that lap; reference = median of the faster half of those medians; a lap is slow when its median is ≥ 20% over the reference; consecutive slow laps form one period. Labelled "estimated from lap times" | Checked on the 45 cached F1 races (2025–2026) against FIA track status (a lap counts as neutralised when most cars' status is SC/VSC/red): at 20%, lap precision 0.93, recall 0.72, and 54 of 66 SC/VSC/red periods found (10%: 0.80 / 0.82; 30%: 0.95 / 0.59). The 13 extra laps are red-flag laps the status marks green (Italy and Mexico City 2026), double-yellow laps and rain (Britain 2025). Missed laps: the last lap of a period, short VSCs. A wet race can sit just under the threshold (São Paulo 2026's wet phase is +19%); laps where the field changes tyres can cross it (São Paulo 2026 laps 17 and 62, no SC). Confidence ~75% that a reported period is a neutralisation |
+| Pace drop per lap of stint (`stintPaceDrop`) | Per stint, clean laps only (timed, not lap 1, not a pit lap or the lap after it, not a slow lap or the lap after it, ≤ 3% over the stint median), ≥ 6 laps; least-squares slope of lap time over lap of stint with its standard error (`fitWithErrors`). Published only when the error is ≤ 0.1 s/lap, otherwise "too uncertain" | **Tyre wear and fuel burn together, not separable**: there is no fuel model, so a positive slope means the tyre loss outweighed the fuel gain. Traffic and track evolution also move it. Confidence ~55% on a published value, as a relative reading between cars of the same race |
+| Best lap per stint (`stintBestLapTimes`) | Fastest timed lap of each stint, never lap 1, a pit lap or the stint's first lap after a stop | — |
+| Sectors (`sectors.ts`) | The F1 analysis, typed on the lap fields it needs, so timing sheets with S1–S3 use it unchanged | As for F1 |
+
 ## Elevation lab (`src/core/track/`)
 
 **Profile** (`profile.ts`): the z coordinate of the cars' position telemetry, from up to 6 laps by

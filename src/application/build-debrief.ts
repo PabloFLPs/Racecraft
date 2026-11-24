@@ -134,6 +134,7 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
 
   return {
     schemaVersion: DEBRIEF_SCHEMA_VERSION,
+    series: 'f1',
     meta: {
       year: session.year,
       eventName: session.eventName,

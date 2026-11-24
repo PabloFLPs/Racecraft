@@ -4,6 +4,7 @@ import type { TyreWear } from './tyre-wear.ts';
 import type { RaceControlEvent } from './race-control.ts';
 import type { CompoundPace } from './compound-pace.ts';
 import type { SectorAnalysis } from './sectors.ts';
+import type { Series, SlowLapEstimate, StintBestLap, StintPaceDrop } from './timing.ts';
 
 export type Compound = 'SOFT' | 'MEDIUM' | 'HARD' | 'INTERMEDIATE' | 'WET' | 'UNKNOWN';
 export type TyreFamily = 'slick' | 'inter' | 'wet' | 'unknown';
@@ -295,10 +296,26 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 13; // 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 14; // 14: series, optional timingOnly (ADR 0016); 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+
+/** A fact about the series' rules that changes how a race reads. A code, not prose (src/i18n words it). */
+export type SeriesNote =
+  /** The race started from a grid that reversed the top N of qualifying (Stock Car sprint, Art. 8.2). */
+  | { readonly code: 'inverted-grid'; readonly positions: number };
+
+/** Analyses for series with timing sheets only (ADR 0016). Absent for F1, so F1 datasets don't change. */
+export interface TimingOnlyAnalysis {
+  /** Probable safety car, estimated from lap times (no race-control feed); null with too few timed laps. */
+  readonly slowLaps: SlowLapEstimate | null;
+  /** Pace drop per lap of stint: tyre wear and fuel burn together, not separable. */
+  readonly stintPace: StintPaceDrop;
+  readonly stintBestLaps: Readonly<Record<string, readonly StintBestLap[]>>;
+  readonly notes: readonly SeriesNote[];
+}
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
+  readonly series: Series;
   readonly meta: {
     readonly year: number;
     readonly eventName: string;
@@ -343,4 +360,5 @@ export interface Debrief {
   readonly compoundPace: CompoundPace | null;
   /** Best sectors and theoretical best laps; null when the feed has no sector times. */
   readonly sectors: SectorAnalysis | null;
+  readonly timingOnly?: TimingOnlyAnalysis;
 }

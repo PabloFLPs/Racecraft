@@ -104,7 +104,7 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
 
 8.1 Phase 0 ✅ (2026-11-24): facts re-checked, ADRs 0016–0019 (proposed), licence table in
     docs/data-sources.md, permission e-mail draft (docs/outreach/chronon-vicar.md).
-8.2 Series-agnostic timing debrief in core: `series` field, `TimingSession` port, slow-lap / safety-car
+8.2 ✅ (2026-11-24, schema 14) Series-agnostic timing debrief in core: `series` field, `TimingSession` port, slow-lap / safety-car
     estimate, stint-age pace drop (tyre + fuel), schema 14, F1 regression test.
 8.3 Chronon PDF adapter and Curvelo 2026 round 1 debriefs (Corrida 1, Corrida 2): needs the four PDFs
     in `.cache/stockcar/2026/` (the hosts are not on the sandbox allowlist).

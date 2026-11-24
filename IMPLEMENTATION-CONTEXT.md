@@ -3,6 +3,20 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (night) — multi-series round, phase 1: timing-only core, schema 14
+
+- **Proposed (ADR 0016, D1 default):** `Debrief.series` (`'f1' | 'stock-car' | 'gtwc'`) and an
+  optional `timingOnly` block (absent for F1). Timing-only analyses in `src/core/race/timing.ts` read
+  a `TimingSession` port; F1 keeps its own analyses. `sectorAnalysis` now takes the lap fields it
+  needs, so timing sheets reuse it. **Schema 14.**
+- **Checked:** all 45 cached F1 debriefs are identical to v13 apart from `series` (and
+  `schemaVersion`); `real-race.test.ts` pins São Paulo 2026 by a hash taken at v0.28.0.
+- **Proposed:** probable-SC threshold 20% over the reference lap, chosen on the 45 F1 races against
+  FIA track status (lap precision 0.93, recall 0.72, 54/66 periods; docs/methods.md). The PT-BR label
+  must not say more than "provável" (rain, red-flag laps and tyre-change laps can trip it).
+- **Proposed:** pace drop per lap of stint (no fuel model) published only with SE ≤ 0.1 s/lap,
+  labelled tyre + fuel.
+
 ## 2026-11-24 (night) — multi-series round, phase 0: facts re-checked, ADRs 0016–0019
 
 - **Pablo:** handoff for experiments outside F1 (Stock Car timing debrief, Curvelo relief, GTWC spike).

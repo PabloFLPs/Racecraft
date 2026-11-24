@@ -1,5 +1,6 @@
 // Golden test on a real race, read from the local cache. Skipped (and reported as skipped) when the
 // race is not cached: run `npm run data -- --event "São Paulo Grand Prix"` once to enable it.
+import { createHash } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +48,16 @@ describe.skipIf(!cached)('São Paulo GP 2026 (cached real data)', async () => {
     expect(norris && verstappen).toBeTruthy();
     const delta = (verstappen?.timeSec.at(-1) ?? 0) - (norris?.timeSec.at(-1) ?? 0);
     expect(Math.abs(delta - 0.148)).toBeLessThan(0.05);
+  });
+
+  it('is unchanged by the multi-series model apart from `series` (ADR 0016, schema 13 → 14)', () => {
+    // Hash of this debrief built at v0.28.0 (schema 13), before `series` existed. A later, deliberate
+    // change to an F1 analysis changes it too: update the hash and say why in the commit.
+    const { schemaVersion, series, ...rest } = debrief;
+    expect(schemaVersion).toBe(14);
+    expect(series).toBe('f1');
+    expect('timingOnly' in debrief).toBe(false);
+    expect(createHash('sha256').update(JSON.stringify(rest)).digest('hex')).toBe('bf1bf4e6e7fcc7f0ad876ea8ed8af37492b2274820218ce1cc5a25963c859c1a');
   });
 
   it('is deterministic: same inputs, byte-identical dataset', async () => {
