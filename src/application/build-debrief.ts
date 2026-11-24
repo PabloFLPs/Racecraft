@@ -19,6 +19,7 @@ import type { SwitchWindow } from '../core/race/types.ts';
 import type { LapTelemetryInput } from '../core/race/analysis.ts';
 import { setupFingerprint } from '../core/race/setup-fingerprint.ts';
 import { qualifyingOrder } from '../core/race/qualifying.ts';
+import { fuelCorrectionPerLap, tyreWear } from '../core/race/tyre-wear.ts';
 import { DEBRIEF_SCHEMA_VERSION, type Compound, type Debrief, type Lap, type RaceSession, type StintLapTrace, type TelemetryGap, type TelemetryGapReason, type TelemetrySample, type TelemetrySet } from '../core/race/types.ts';
 
 /** A lap's telemetry, or the reason it is unavailable (missing file, GPS dropout...). Never throws for data problems. */
@@ -60,6 +61,13 @@ async function loadStintLaps(session: RaceSession, set: TelemetrySet, telemetry:
   }
   return out;
 }
+
+/**
+ * Fuel correction for tyre wear (docs/methods.md): ~0.03 s of lap time per kg (a common rule of
+ * thumb: "10 kg ≈ 0.3 s"), and the race fuel allowance per season (110 kg up to 2025; 70 kg from 2026).
+ */
+export const SECONDS_PER_KG = 0.03;
+export const RACE_FUEL_KG: Readonly<Record<number, number>> = { 2025: 110, 2026: 70 };
 
 const nonEmpty = <T>(list: readonly T[]): readonly T[] | null => (list.length === 0 ? null : list);
 
@@ -152,5 +160,6 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
     corners: session.corners,
     setupFingerprint: setupFingerprint(telemetrySet, session.corners),
     qualifying: session.qualifying === null ? null : nonEmpty(qualifyingOrder(session.qualifying)),
+    tyreWear: RACE_FUEL_KG[session.year] === undefined ? null : tyreWear(session, phases, fuelCorrectionPerLap(SECONDS_PER_KG, RACE_FUEL_KG[session.year] ?? 0, totalLaps)),
   };
 }

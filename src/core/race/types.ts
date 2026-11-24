@@ -1,5 +1,6 @@
 // Domain types for a post-race debrief. Pure data — no I/O here.
 import type { QualifyingLap, QualifyingRow } from './qualifying.ts';
+import type { TyreWear } from './tyre-wear.ts';
 
 export type Compound = 'SOFT' | 'MEDIUM' | 'HARD' | 'INTERMEDIATE' | 'WET' | 'UNKNOWN';
 export type TyreFamily = 'slick' | 'inter' | 'wet' | 'unknown';
@@ -280,7 +281,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 6; // 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 7; // 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
@@ -319,4 +320,6 @@ export interface Debrief {
   readonly setupFingerprint: SetupFingerprint | null;
   /** Qualifying order (not the grid: penalties are not in the data); null without a qualifying session. */
   readonly qualifying: readonly QualifyingRow[] | null;
+  /** Fuel-corrected wear per slick stint; null when the season's fuel allowance is not known. */
+  readonly tyreWear: TyreWear | null;
 }

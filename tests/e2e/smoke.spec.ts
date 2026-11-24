@@ -297,3 +297,13 @@ test('classification shows the qualifying position, labelled as not the grid', a
   await expect(section.locator('tbody tr').first().locator('td').nth(3)).toHaveText(/^P\d+$/);
   await expect(section).toContainText('not the starting grid');
 });
+
+test('tyre wear: stints grouped by compound with a fuel-corrected trend', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  const section = page.locator('#tyre-wear');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole('heading', { level: 2 })).toHaveText('Tyre wear');
+  await expect(section.locator('tbody td.num').last()).toHaveText(/^[+−-]?\d\.\d{3} s$/);
+  await expect(section).toContainText('Fuel correction');
+  await expect(section).toContainText('drying track'); // São Paulo dried out after the inter phase
+});

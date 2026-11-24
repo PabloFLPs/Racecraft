@@ -59,6 +59,15 @@ export const ptBr = {
     pace: { title: 'Ritmo no seco', lede: (from: number, to: number) => `Mediana das voltas limpas da V${Math.max(2, from)} à V${to}: sem pit stop, safety car nem VSC.`, perLap: 'por volta', laps: (n: number) => plural(n, 'volta limpa', 'voltas limpas') },
     positions: { title: 'Posições volta a volta', lede: 'Escolha os pilotos. Passe o mouse (ou o dedo) sobre o gráfico para ver cada volta.' },
     trace: { title: 'Gap para o líder', lede: 'Segundos atrás de quem liderava ao fim de cada volta. Quando a linha sobe, o piloto está perdendo tempo.' },
+    tyreWear: {
+      title: 'Desgaste de pneus', nav: 'Desgaste',
+      lede: 'Quanto cada volta ficou mais lenta conforme o pneu envelheceu, já descontando o combustível queimado. Compare pilotos no mesmo composto.',
+      driver: 'Piloto', laps: 'Voltas', clean: 'Voltas limpas', trend: 'Por volta',
+      trendHint: 'Variação do tempo de volta por volta de uso do pneu, com correção de combustível',
+      drying: 'pista secando', least: 'menor desgaste',
+      note: (fuel: string) => `Correção de combustível: ${fuel} por volta, igual para todos (não muda a ordem). Positivo: ficou mais lento com o pneu (desgaste). Negativo: ficou mais rápido mesmo assim (pista emborrachando ou secando, economia de combustível no começo do stint, tráfego que ficou para trás).`,
+      none: 'Nenhum stint de pneus de pista seca teve voltas limpas suficientes (6) para medir.',
+    },
     setup: {
       title: 'Assinatura de acerto',
       lede: 'O que a melhor volta de cada carro mostra sobre o acerto: velocidade de reta contra velocidade nas curvas rápidas, e tempo ganho ou perdido por tipo de curva em relação à mediana do pelotão. São efeitos do acerto e da pilotagem, não uma medição aerodinâmica: os dados públicos não trazem aerodinâmica.',
@@ -237,7 +246,7 @@ export const ptBr = {
     otherTracks: 'Outras pistas',
   },
   glossary: { button: 'Termos', open: 'Termos: o que significam nesta seção', all: 'Ver o glossário completo', title: 'Glossário', lede: 'Os termos usados no Racecraft, explicados para quem acompanha F1 sem ser engenheiro.' },
-  search: { button: 'Buscar', open: 'Buscar corrida, pista ou página', label: 'Buscar', placeholder: 'GP, pista ou página…', empty: 'Nada encontrado.', hint: '↑ ↓ para escolher, Enter para abrir, Esc para fechar.', kind: { race: 'Corrida', track: 'Pista', page: 'Página' } },
+  search: { failed: 'Não foi possível carregar a busca. Tente de novo.', button: 'Buscar', open: 'Buscar corrida, pista ou página', label: 'Buscar', placeholder: 'GP, pista ou página…', empty: 'Nada encontrado.', hint: '↑ ↓ para escolher, Enter para abrir, Esc para fechar.', kind: { race: 'Corrida', track: 'Pista', page: 'Página' } },
   cars: { road: 'Carro de rua', gt3: 'GT3', f1: 'F1' },
   common: { back: 'Voltar', close: 'Fechar', loading: 'Carregando…' },
 };

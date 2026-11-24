@@ -37,7 +37,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.2 ✅ (2026-11-24) Duel on any lap — Pablo: best lap per stint. A lap picker per driver; stint laps
     fetched per driver on demand; `?duel=NOR.30-VER` links a lap.
 2.3 Shareable deep links: ✅ `?duel=NOR-VER`; ✅ drivers per lap chart (2.6b); still to do: active section.
-2.4 Tyre degradation per stint (fuel-corrected slope) and "who managed tyres best".
+2.4 ✅ (2026-11-24) Tyre wear per slick stint (fuel-corrected slope), grouped by compound, least wear
+    marked; drying-track stints flagged. Method and confidence in docs/methods.md.
 2.5 Race-control timeline (flags, investigations, penalties) aligned with the race strip.
 2.6 Open Graph image per race (race strip + headline) generated at build time. Next up.
 2.6b ✅ (2026-11-24, v0.18) Lap charts keep their drivers in the link (`?positions=`, `?gaps=`, `?laps=`);

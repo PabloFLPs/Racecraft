@@ -16,6 +16,7 @@ import ExportActions from '../../../../islands/ExportActions.tsx';
 import { races, driverLookup } from '../../../../lib/data.ts';
 import { INSIGHT_THRESHOLDS } from '../../../../core/race/insights.ts';
 import { gainedFromQualifying } from '../../../../core/race/qualifying.ts';
+import { COMPOUND_COLOR } from '../../../../components/charts/colors.ts';
 import { debriefView, storyText } from '../../../../lib/debrief-view.ts';
 import { i18n } from '../../../../i18n/index.ts';
 import { localeFromParam, localeParam, LOCALES } from '../../../../i18n/locales.ts';
@@ -54,6 +55,8 @@ const classOrder = new Map(debrief.classification.map((row, index) => [row.drive
 const setupRows = fingerprint === null ? [] : [...fingerprint.entries].sort((a, b) => (classOrder.get(a.driver) ?? 99) - (classOrder.get(b.driver) ?? 99));
 const setupPoints = setupRows.flatMap((row) => (row.fastCornerMinVsMedianKmh === null ? [] : [{ code: row.driver, color: color(row.driver), x: row.topSpeedVsMedianKmh, y: row.fastCornerMinVsMedianKmh }]));
 const qualifying = debrief.qualifying;
+const wear = debrief.tyreWear;
+const wearGroups = wear === null ? [] : (['SOFT', 'MEDIUM', 'HARD'] as const).map((compound) => ({ compound, stints: wear.stints.filter((stint) => stint.compound === compound) })).map((group) => ({ ...group, least: group.stints.length > 1 ? group.stints.find((stint) => !stint.dryingTrack) : undefined })).filter((group) => group.stints.length > 0);
 const qualifyingPosition = new Map((qualifying ?? []).map((row) => [row.driver, row.position]));
 const gainCell = (gained: number | null) => (gained === null ? null : gained > 0 ? { text: `▲${gained}`, cls: 'text-good' } : gained < 0 ? { text: `▼${-gained}`, cls: 'text-bad' } : { text: '·', cls: '' });
 const deltaCell = (value: number | null) => (value === null ? '—' : f.signed(value, 2));
@@ -64,6 +67,7 @@ const sections = [
   ...(view.dryPhase && paceRows.length > 1 ? [{ id: 'pace', label: t.debrief.pace.title }] : []),
   { id: 'positions', label: t.debrief.positions.title },
   { id: 'strategy', label: t.debrief.strategy.title },
+  ...(debrief.tyreWear !== null ? [{ id: 'tyre-wear', label: t.debrief.tyreWear.nav }] : []),
   ...view.switches.map((s) => ({ id: `switch-${s.index}`, label: t.debrief.nav.switchWindow(t.tyres.family[s.window.toFamily]) })),
   { id: 'trace', label: t.debrief.trace.title },
   { id: 'duel', label: t.debrief.duel.heading },
@@ -166,6 +170,32 @@ const sections = [
       </ul>
     )}
   </Section>
+
+  {wear !== null && (
+    <Section id="tyre-wear" locale={locale} terms={['fuel-correction', 'stint', 'compound']} title={t.debrief.tyreWear.title} lede={t.debrief.tyreWear.lede}>
+      {wearGroups.length === 0 ? <p class="note">{t.debrief.tyreWear.none}</p> : (
+        <div class="table-scroll" tabindex="0">
+          <table class="data-table">
+            <thead><tr><th>{t.debrief.tyreWear.driver}</th><th class="num">{t.debrief.tyreWear.laps}</th><th class="num">{t.debrief.tyreWear.clean}</th><th class="num"><abbr title={t.debrief.tyreWear.trendHint}>{t.debrief.tyreWear.trend}</abbr></th></tr></thead>
+            {wearGroups.map((group) => (
+              <tbody>
+                <tr><th colspan="4" scope="colgroup" class="pt-4 text-left"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={`background:${COMPOUND_COLOR[group.compound]}`}></span>{t.tyres.compound[group.compound]}</th></tr>
+                {group.stints.map((stint) => (
+                  <tr data-driver={stint.driver}>
+                    <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(stint.driver)}`}></span>{name(stint.driver)} <span class="text-xs text-fog">{stint.driver}</span>{stint === group.least && <span class="ml-2 text-xs text-good">{t.debrief.tyreWear.least}</span>}{stint.dryingTrack && <span class="ml-2 text-xs text-fog">· {t.debrief.tyreWear.drying}</span>}</td>
+                    <td class="num">{t.units.lap(stint.fromLap)}–{stint.toLap}</td>
+                    <td class="num">{stint.laps}</td>
+                    <td class="num">{f.signed(stint.wearSecPerLap, 3)} s</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
+      <p class="note mt-2">{t.debrief.tyreWear.note(`${f.num(wear.fuelCorrectionSecPerLap, 3)} s`)}</p>
+    </Section>
+  )}
 
   {view.switches.map((s) => (
     <Section id={`switch-${s.index}`} locale={locale} terms={['switch-window', 'field-median', 'lap-leader', 'pit-loss']} title={s.title} lede={t.debrief.switchWindow.lede}>

@@ -56,6 +56,15 @@ export const en: Messages = {
     pace: { title: 'Dry pace', lede: (from: number, to: number) => `Median of clean laps from L${Math.max(2, from)} to L${to}: no pit laps, safety car or VSC.`, perLap: 'per lap', laps: (n: number) => plural(n, 'clean lap', 'clean laps') },
     positions: { title: 'Positions lap by lap', lede: 'Pick the drivers. Hover or touch to read a lap.' },
     trace: { title: 'Gap to the leader', lede: 'Seconds behind whoever led at the end of each lap. A rising line means losing time.' },
+    tyreWear: {
+      title: 'Tyre wear', nav: 'Tyre wear',
+      lede: 'How much slower each lap got as the tyre aged, with the fuel burned taken out. Compare drivers on the same compound.',
+      driver: 'Driver', laps: 'Laps', clean: 'Clean laps', trend: 'Per lap',
+      trendHint: 'Change in lap time per lap of tyre age, fuel-corrected',
+      drying: 'drying track', least: 'least wear',
+      note: (fuel: string) => `Fuel correction: ${fuel} per lap, the same for everyone (it never changes the order). Positive: slower as the tyre aged (wear). Negative: faster anyway (track rubbering in or drying, fuel saving early in the stint, clearing traffic).`,
+      none: 'No dry-tyre stint had enough clean laps (6) to measure.',
+    },
     setup: {
       title: 'Setup fingerprint',
       lede: 'What each car’s best lap shows about its setup: straight-line speed against speed in fast corners, and time gained or lost per type of corner against the field median. These are effects of setup and driving, not an aerodynamic measurement: the public data has no aerodynamics.',
@@ -234,7 +243,7 @@ export const en: Messages = {
     otherTracks: 'Other tracks',
   },
   glossary: { button: 'Terms', open: 'Terms: what they mean in this section', all: 'See the full glossary', title: 'Glossary', lede: 'The terms Racecraft uses, explained for fans who are not engineers.' },
-  search: { button: 'Search', open: 'Search a race, track or page', label: 'Search', placeholder: 'Grand Prix, track or page…', empty: 'Nothing found.', hint: '↑ ↓ to choose, Enter to open, Esc to close.', kind: { race: 'Race', track: 'Track', page: 'Page' } },
+  search: { failed: 'Could not load search. Try again.', button: 'Search', open: 'Search a race, track or page', label: 'Search', placeholder: 'Grand Prix, track or page…', empty: 'Nothing found.', hint: '↑ ↓ to choose, Enter to open, Esc to close.', kind: { race: 'Race', track: 'Track', page: 'Page' } },
   cars: { road: 'Road car', gt3: 'GT3', f1: 'F1' },
   common: { back: 'Back', close: 'Close', loading: 'Loading…' },
 };
