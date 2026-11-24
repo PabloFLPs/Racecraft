@@ -30,6 +30,9 @@ test.describe('Stock Car debriefs (experimental)', () => {
     const first = page.locator('#classification tbody tr').first();
     await expect(first).toContainText('Enzo Elias');
     await expect(first.locator('td').nth(3)).toHaveText('1');
+    // #24's drive-through is a p lap too: the page says every pit-lane visit counts.
+    await expect(page.locator('[data-any-visit]')).toContainText('drive-through');
+    await expect(page.locator('#classification tr[data-driver="11"]')).toContainText('1 volta completada');
   });
 
   test('main race: no inverted-grid note; Fraga wins; the likely safety car is labelled as an estimate', async ({ page }) => {

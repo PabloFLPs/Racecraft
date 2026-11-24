@@ -4,10 +4,10 @@
 import Base from '../../../../layouts/Base.astro';
 import Section from '../../../../components/ui/Section.astro';
 import { ReliefProfile } from '../../../../components/charts/ReliefProfile.tsx';
-import { reliefPages } from '../../../../lib/experiments.ts';
+import { reliefPages, stockCarRaces } from '../../../../lib/experiments.ts';
 import { COPERNICUS_LIABILITY, COPERNICUS_NOTICE, ODBL_NOTE_URL, OSM_COPYRIGHT_URL, OSM_NOTICE, trackFileUrl } from '../../../../lib/attributions.ts';
 import { i18n } from '../../../../i18n/index.ts';
-import { localeFromParam, localeParam, LOCALES } from '../../../../i18n/locales.ts';
+import { localeFromParam, localePath, localeParam, LOCALES } from '../../../../i18n/locales.ts';
 
 export async function getStaticPaths() {
   const pages = await reliefPages();
@@ -22,6 +22,7 @@ const { relief, meta } = page;
 const stats = relief.stats;
 const metres = (value: number, digits = 1) => `${f.num(value, digits)} m`;
 const title = r.title(meta.circuitName);
+const races = (await stockCarRaces()).filter((race) => race.round.startsWith(slug));
 ---
 <Base locale={locale} title={title} description={r.lede} dataAsOfIso={meta.generatedAtIso} dataCredit={{ source: `${r.source}. ${OSM_NOTICE}.`, disclaimer: t.stockCar.footer.disclaimer }}>
   <header class="pt-6">
@@ -32,6 +33,9 @@ const title = r.title(meta.circuitName);
     <p class="mt-2 text-sm font-semibold" data-source-line>{r.source}</p>
     <p class="callout measure mt-4" data-precision-label>{r.precision}</p>
     <p class="note measure mt-2" data-accuracy>{r.accuracy}</p>
+    {races.length > 0 && (
+      <p class="mt-2 text-sm">{r.races}: {races.map((race, index) => <>{index > 0 && ' · '}<a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${race.year}/${race.round}/${race.race}/`)}>{t.stockCar.kind[race.debrief.timingOnly?.race.kind ?? 'main']} {race.year}</a></>)}</p>
+    )}
   </header>
 
   <Section id="profile" title={r.profileTitle} lede={r.profileLede}>

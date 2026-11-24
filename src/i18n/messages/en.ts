@@ -294,14 +294,15 @@ export const en: Messages = {
   stockCar: {
     badge: 'Experimental',
     breadcrumb: 'Experiments · Stock Car',
+    heading: (circuit: string, year: number) => `Stock Car Pro Series · ${circuit} ${year}`,
     kind: { sprint: 'Sprint Race', main: 'Main Race' },
     subtitle: (round: number, circuit: string, date: string, laps: number) => `Round ${round} · ${circuit} · ${date} · ${plural(laps, 'lap', 'laps')}`,
     intro: 'A debrief built only from the official timing sheets: lap times, sectors, pit laps and the classification. Experimental page: it exists only in the local build of Racecraft.',
     source: 'Timing: Chronon',
     otherRace: 'The round’s other race',
-    kpi: { winner: 'Winner', fastestLap: 'Fastest lap', pitStops: 'Pit stops', slowLaps: 'Likely safety car', none: 'none', laps: (from: number, to: number) => (from === to ? `L${from}` : `L${from}–L${to}`) },
+    kpi: { winner: 'Winner', fastestLap: 'Fastest lap', pitStops: 'Pit stops', slowLaps: 'Likely safety car', none: 'none', estimated: 'estimated from lap times', notClassified: 'not classified', pitNote: 'every pit-lane visit counts, drive-throughs too', laps: (from: number, to: number) => (from === to ? `L${from}` : `L${from}–L${to}`) },
     classification: {
-      lede: 'Official classification. The start is the order the timing recorded when the race began.',
+      lede: 'Classification as published on Chronon’s sheet. The start is the order the timing recorded when the race began.',
       car: 'Car', start: 'Start', startHint: 'Starting position as recorded by the timing (lap 0 of Chronon’s lap chart)',
       gained: '±S', gainedHint: 'Places gained or lost since the start', best: 'Best lap',
       notClassified: 'Not classified', notClassifiedHint: (laps: number) => `${plural(laps, 'lap', 'laps')} completed`,
@@ -310,7 +311,7 @@ export const en: Messages = {
       mismatch: (cars: string) => `The two sheets disagree on the lap count of: ${cars}. The charts use the lap-by-lap sheet.`,
     },
     slowLaps: {
-      title: 'Likely safety car', nav: 'Safety car',
+      title: 'Likely safety car', nav: 'Likely SC',
       label: 'likely safety car (estimated from lap times)',
       period: (laps: string, pct: string) => `${laps}: field median ${pct} over the reference lap`,
       none: 'No lap was slow enough to suggest a safety car.',
@@ -321,6 +322,7 @@ export const en: Messages = {
       title: 'Stints and pit stops',
       lede: 'Each bar is a stint: from the start, or from the out-lap, to the in-lap. The data don’t say which tyres each car ran.',
       pitLap: 'On the sheet, the lap marked p is the in-lap, with the stop inside it: S3 has no time and the next lap starts without S1. The time lost in the pit lane isn’t given separately.',
+      anyVisit: 'Every pass through the pit lane counts as a stop and starts a new stint, even without a tyre change: a drive-through (a penalty) is marked p too. The stewards’ notes on the results sheet say when there was one.',
     },
     stintPace: {
       title: 'Pace by stint', nav: 'Pace',
@@ -333,6 +335,7 @@ export const en: Messages = {
       fieldMedian: (value: string) => `Field median: ${value} s/lap.`,
       method: (minLaps: number, maxError: string) => `A least-squares line through the stint’s clean laps: no lap 1, no in-lap or out-lap, no likely-safety-car lap or the one after it, and within 3% of the stint’s median. It needs ${minLaps} clean laps and shows only with a standard error of up to ${maxError} s/lap. Positive = slower each lap. Tyre wear makes the car slower and burning fuel makes it faster: without fuel data, the two can’t be separated.`,
     },
+    sectorsNote: 'Sectors of the completed laps on the lap-by-lap sheet. Chronon’s “Ideal Lap” page also counts the sectors of a lap the car didn’t complete, so its ideal lap can be lower for cars that stopped on track.',
     lapTimesLede: 'Each dot is a lap. Lap 1, in-laps, out-laps and likely-safety-car laps are left out of the chart.',
     footer: {
       source: 'Official Stock Car Pro Series timing, published as PDFs by Chronon. Only derived numbers appear here; the PDFs are not copied.',
@@ -368,6 +371,7 @@ export const en: Messages = {
     download: 'Download the track with altitudes (JSON)', licence: 'The file’s ODbL licence',
     attributionTitle: 'Sources and notices',
     link: 'Circuit relief (estimated)',
+    races: 'Races at this circuit',
   },
   glossary: { button: 'Terms', open: 'Terms: what they mean in this section', all: 'See the full glossary', title: 'Glossary', lede: 'The terms Racecraft uses, explained for fans who are not engineers.' },
   search: { failed: 'Could not load search. Try again.', button: 'Search', open: 'Search a race, track or page', label: 'Search', placeholder: 'Grand Prix, track or page…', empty: 'Nothing found.', hint: '↑ ↓ to choose, Enter to open, Esc to close.', kind: { race: 'Race', track: 'Track', page: 'Page' } },

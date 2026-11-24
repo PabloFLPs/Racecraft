@@ -10,12 +10,12 @@ export const getStaticPaths = (async () => {
 
 export const GET: APIRoute<{ files: readonly string[] }> = ({ props }) => {
   const text = [
-    `The files ${props.files.join(', ')} are made available under the Open Database License: ${ODBL_URL}.`,
+    `${props.files.length === 1 ? 'The file' : 'The files'} ${props.files.join(', ')} ${props.files.length === 1 ? 'is' : 'are'} made available under the Open Database License: ${ODBL_URL}.`,
     `Any rights in individual contents of the database are licensed under the Database Contents License: ${DBCL_URL}.`,
     '',
-    `They contain data from OpenStreetMap, ${OSM_NOTICE} (${OSM_COPYRIGHT_URL}), available under the ODbL.`,
+    `${props.files.length === 1 ? 'It contains' : 'They contain'} data from OpenStreetMap, ${OSM_NOTICE} (${OSM_COPYRIGHT_URL}), available under the ODbL.`,
     '',
-    `Their heights were ${COPERNICUS_NOTICE}.`,
+    `${props.files.length === 1 ? 'Its' : 'Their'} heights were ${COPERNICUS_NOTICE}.`,
     COPERNICUS_LIABILITY,
     '',
     'Racecraft treats each file as a Derivative Database of OpenStreetMap (an OSM line resampled every 10 m plus terrain heights).',

@@ -8,7 +8,6 @@ import SectionNav from '../../../../../components/SectionNav.astro';
 import { StintChart } from '../../../../../components/charts/StintChart.tsx';
 import LapExplorer from '../../../../../islands/LapExplorer.tsx';
 import { encodeLapData } from '../../../../../islands/lap-payload.ts';
-import { dashedTeammates } from '../../../../../components/charts/colors.ts';
 import { driverLookup } from '../../../../../lib/data.ts';
 import { reliefPages, stockCarRaces } from '../../../../../lib/experiments.ts';
 import { STINT_PACE_RULES } from '../../../../../core/race/timing.ts';
@@ -43,7 +42,13 @@ const fullName = (code: string): string => {
 const kindTitle = s.kind[timing.race.kind];
 const title = `${kindTitle} · ${meta.circuitName.split(', ').at(-1) ?? meta.circuitName} ${meta.year}`;
 const subtitle = s.subtitle(timing.race.round, meta.circuitName, f.date(meta.dateIso), totalLaps);
-const chips = dashedTeammates(debrief.classification.map((row) => ({ code: row.driver, label: `#${row.driver}`, color: color(row.driver) })));
+// Teammates (same team as printed) share a colour; the second is dashed. Keyed by team, not colour:
+// teams past the palette share the neutral grey without being teammates.
+const chips = debrief.classification.map((row, index) => {
+  const team = driver(row.driver)?.team ?? '';
+  const dashed = team !== '' && debrief.classification.slice(0, index).some((other) => driver(other.driver)?.team === team);
+  return { code: row.driver, label: `#${row.driver}`, name: fullName(row.driver), color: color(row.driver), dashed };
+});
 const winner = debrief.classification[0];
 const slow = timing.slowLaps;
 const neutral: NeutralPeriod[] = (slow?.periods ?? []).map((period) => ({ kind: 'SC', fromLap: period.fromLap, toLap: period.toLap }));
@@ -74,9 +79,9 @@ const fastest = debrief.fastestLap;
 const lapsLabel = (from: number, to: number) => s.kpi.laps(from, to);
 const kpis = [
   { label: s.kpi.winner, value: winner === undefined ? '—' : fullName(winner.driver), detail: winner === undefined ? '' : `#${winner.driver} · ${driver(winner.driver)?.team ?? ''}` },
-  { label: s.kpi.fastestLap, value: fastest === null ? '—' : f.lapTime(fastest.timeSec), detail: fastest === null ? '' : `${fullName(fastest.driver)}, ${t.units.lap(fastest.lap)}` },
-  { label: s.kpi.pitStops, value: String(totalStops), detail: '' },
-  { label: s.kpi.slowLaps, value: neutral.length === 0 ? s.kpi.none : neutral.map((period) => lapsLabel(period.fromLap, period.toLap)).join(', '), detail: s.slowLaps.label },
+  { label: s.kpi.fastestLap, value: fastest === null ? '—' : f.lapTime(fastest.timeSec), detail: fastest === null ? '' : `${fullName(fastest.driver)}, ${t.units.lap(fastest.lap)}${debrief.classification.find((row) => row.driver === fastest.driver)?.status === 'NC' ? ` (${s.kpi.notClassified})` : ''}` },
+  { label: s.kpi.pitStops, value: String(totalStops), detail: s.kpi.pitNote },
+  { label: s.kpi.slowLaps, value: neutral.length === 0 ? s.kpi.none : neutral.map((period) => lapsLabel(period.fromLap, period.toLap)).join(', '), detail: s.kpi.estimated },
 ];
 const classOrder = new Map(debrief.classification.map((row, index) => [row.driver, index]));
 const paceRows = [...timing.stintPace.stints].sort((a, b) => (classOrder.get(a.driver) ?? 99) - (classOrder.get(b.driver) ?? 99) || a.stint - b.stint);
@@ -101,18 +106,18 @@ const sections = [
   <header class="pt-6">
     <p class="text-sm text-fog">{s.breadcrumb} / {entry.year}</p>
     <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{s.badge}</span></p>
-    <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{kindTitle}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">Stock Car Pro Series {meta.year}</span></h1>
+    <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{kindTitle}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">{s.heading(meta.circuitName.split(', ').at(-1) ?? meta.circuitName, meta.year)}</span></h1>
     <p class="mt-3 text-fog">{subtitle}</p>
     <p class="measure mt-3">{s.intro}</p>
     <p class="mt-2 text-sm font-semibold" data-source-line>{s.source}</p>
-    {hasRelief && <p class="mt-1 text-sm"><a class="underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/stock-car/relevo/curvelo/')}>{t.relief.link}</a></p>}
+    {hasRelief && <p class="mt-1 text-sm"><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/stock-car/relevo/curvelo/')}>{t.relief.link}</a></p>}
     {siblings.length > 0 && (
-      <p class="mt-2 text-sm">{s.otherRace}: {siblings.map((other) => <a class="underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${other.year}/${other.round}/${other.race}/`)}>{s.kind[other.debrief.timingOnly?.race.kind ?? 'main']}</a>)}</p>
+      <p class="mt-2 text-sm">{s.otherRace}: {siblings.map((other) => <a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${other.year}/${other.round}/${other.race}/`)}>{s.kind[other.debrief.timingOnly?.race.kind ?? 'main']}</a>)}</p>
     )}
   </header>
   <SectionNav label={t.debrief.nav.label} items={sections} />
 
-  <Section id="summary" locale={locale} terms={['safety-car', 'stint']} title={t.debrief.summary.title}>
+  <Section id="summary" locale={locale} terms={['safety-car']} title={t.debrief.summary.title}>
     <dl class="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">
       {kpis.map((kpi) => (
         <div><dt class="text-xs text-fog">{kpi.label}</dt><dd class="heading text-2xl">{kpi.value}</dd><dd class="text-xs text-fog">{kpi.detail}</dd></div>
@@ -173,14 +178,15 @@ const sections = [
     {slow !== null && <p class="note mt-3">{s.slowLaps.method(slow.thresholdPct, f.lapTime(slow.referenceSec))}</p>}
   </Section>
 
-  <Section id="strategy" locale={locale} terms={['stint', 'pit-lane']} title={s.strategy.title} lede={s.strategy.lede}>
+  <Section id="strategy" title={s.strategy.title} lede={s.strategy.lede}>
     <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
       <StintChart totalLaps={totalLaps} rows={debrief.classification.map((row) => ({ driver: row.driver, label: `#${row.driver}`, stints: debrief.stints[row.driver] ?? [] }))} stops={debrief.pitStops} compoundShort={emptyShort} usedTyreLabel="" ariaLabel={s.strategy.title} />
     </div></div>
     <p class="note mt-2">{s.strategy.pitLap}</p>
+    <p class="note mt-1" data-any-visit>{s.strategy.anyVisit}</p>
   </Section>
 
-  <Section id="stint-pace" locale={locale} terms={['stint']} title={s.stintPace.title} lede={s.stintPace.lede}>
+  <Section id="stint-pace" title={s.stintPace.title} lede={s.stintPace.lede}>
     <p class="mb-2 text-sm font-semibold" data-stint-pace-label>{s.stintPace.label}</p>
     <div class="table-scroll" tabindex="0">
       <table class="data-table">
@@ -205,7 +211,7 @@ const sections = [
     <p class="note mt-1">{s.stintPace.method(STINT_PACE_RULES.minLaps, f.num(STINT_PACE_RULES.maxSlopeError, 1))}</p>
   </Section>
 
-  <Section id="lap-times" locale={locale} terms={['neutralised']} title={t.debrief.lapTimes.title} lede={s.lapTimesLede}>
+  <Section id="lap-times" title={t.debrief.lapTimes.title} lede={s.lapTimesLede}>
     <LapExplorer client:visible locale={locale} metric="lapTimes" linkKey="laps" totalLaps={totalLaps} phases={[]} neutral={neutral} neutralEstimated drivers={chips} payload={encodeLapData({ values: lapTimes, excluded }, 3)} initial={chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
   </Section>
 
@@ -231,7 +237,7 @@ const sections = [
           </tbody>
         </table>
       </div>
-      <p class="note mt-2">{t.debrief.sectors.note}</p>
+      <p class="note mt-2">{s.sectorsNote}</p>
     </Section>
   )}
 
