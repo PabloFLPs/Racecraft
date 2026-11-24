@@ -53,3 +53,14 @@ braking physics have no input there.
   latitude, longitude and height) is offered under ODbL with `/data/experiments/LICENSE-ODbL.txt`
   beside it; both are built only with `RACECRAFT_EXPERIMENTS=1`.
 - Still no braking model (D5).
+
+## Addendum (2026-11-24, night): downloads and the 3D track
+
+- **Downloads:** the OSM export comes from one API 0.6 `map` call for the box of Pablo's export; the
+  GLO-30 crop is read by HTTP range from `copernicus-dem-30m.s3.amazonaws.com` (COG: only the tiles under
+  the crop; tested against a local range server serving the real tile: identical crop, < 5 MB moved).
+  `--offline` fetches nothing. The sandboxes can't reach these hosts; a Mac or CI can.
+- **3D track (Pablo's request):** the relief page reuses the Elevation Lab's `TrackExplorer`, fed from
+  terrain (OSM plan in metres, DEM altitude and gradient). Without speed data it draws no speed line or
+  braking, shows no km/h, and plays back at a fixed 100 km/h, which the page says. Still no braking
+  model (D5). "Altitude ao longo da volta" is unchanged.

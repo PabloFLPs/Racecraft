@@ -1,6 +1,6 @@
 # 0017 — Stock Car timing source (Chronon PDFs) and licence posture
 
-Status: proposed (2026-11-24). D3 and D4 had no answer from Pablo; defaults applied. Not legal
+Status: accepted for D3 by Pablo (2026-11-24, night); the rest proposed (2026-11-24). D4 had no answer from Pablo; default applied. D3 superseded: the pages ship with the site (addendum, 2026-11-24, night). Not legal
 advice: a cautious, documented posture for a fan project.
 
 ## Context
@@ -64,3 +64,20 @@ copies", but it does not replace permission, and the PDFs as documents are left 
   build's pages are identical to before (checked: only asset hashes and island ids differ).
 - The footer on these pages credits Chronon and disclaims Stock Car, Vicar and Chronon; it does not
   mention TracingInsights.
+
+## Addendum (2026-11-24, night): the pages ship with the site — Pablo's decision
+
+- **Decision (Pablo):** the Stock Car pages and the Curvelo relief are part of every build;
+  `RACECRAFT_EXPERIMENTS` is gone. The site itself isn't online yet (ROADMAP 7.3).
+- **Basis Pablo gave:** an AI search answer (Google, 2026-11-24): facts and sports results aren't
+  protected by Brazilian copyright; don't redistribute the PDFs, don't use logos, don't scrape
+  aggressively, don't monetise the raw data. Checked against the law: Lei 9.610/98 art. 7 XIII
+  protects databases and compilations for their selection, organisation or arrangement, and § 2 says
+  that protection doesn't cover the data themselves; art. 8 lists what isn't protected.
+- **What Racecraft does, matching that:** derived numbers and charts only, credited "Cronometragem:
+  Chronon"; PDFs never committed or served; no logos, liveries or official fonts; one polite download
+  per file; non-commercial. The footer invites takedown requests (GitHub).
+- **Residual risk (stated to Pablo):** that answer is not legal advice; the practical risk is a
+  takedown request from Chronon/Vicar, not a claim on the numbers. The courtesy e-mail
+  (`docs/outreach/chronon-vicar.md`) is still worth sending once a contact address is found.
+- The "Experimental" badge, source lines and "can't show" lists stay.

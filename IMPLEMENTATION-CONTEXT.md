@@ -3,6 +3,20 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (night) — Stock Car in the build, downloads, Curvelo in 3D
+
+- **Pablo's decision:** the Stock Car pages and the relief ship with the site (ADR 0017 addendum; basis:
+  an AI search answer, checked against Lei 9.610/98 art. 7 XIII § 2). `RACECRAFT_EXPERIMENTS` removed
+  from the pipeline and the web layer; `/stock-car/` index and a header/footer item.
+- **Downloads:** OSM (API `map`) and the GLO-30 crop (HTTP range from the AWS bucket) join the Chronon
+  download, so a Mac or CI can rebuild `.cache/` from nothing. The sandboxes still can't reach them.
+- **3D track:** the relief page reuses `TrackExplorer` with a no-speed mode (no speed line, braking or
+  km/h; fixed 100 km/h playback, stated). Core helpers `loopGradientPct`, `reliefPlan`.
+- **Schema 16:** `timingOnly.stewardsNotes` — the results sheet's "Announcements", verbatim, one per
+  note (wrapped lines joined); shown under the classification.
+- **e2e:** the lap-readout flake fixed in the test (focus + key retried until the readout answers).
+- **Checked:** 296 unit, 135 e2e (3 skipped), heaviest page 48.1 KB gz, one build.
+
 ## 2026-11-24 (late) — multi-series round 2, phase E: QA (3 agents) and fixes
 
 - **Content (checked against the PDFs):** 63/63 classification rows, 63/63 start positions, 1,664 chart

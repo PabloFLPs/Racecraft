@@ -109,21 +109,26 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
 8.3 Chronon PDF adapter and Curvelo 2026 round 1 debriefs (Corrida 1, Corrida 2).
     ✅ (2026-11-24) parser (`src/pipeline/adapters/chronon-pdf.ts`), synthetic tests, download step.
     ✅ (2026-11-24, schema 15) parser verified on the four real PDFs; `buildTimingDebrief`; pages
-    `/stock-car/2026/curvelo-1/corrida-1/` and `corrida-2/` (+ EN) behind `RACECRAFT_EXPERIMENTS=1`
-    with badge, source line, "can't show" list, inverted-grid note, recorded start order; e2e + axe.
+    `/stock-car/2026/curvelo-1/corrida-1/` and `corrida-2/` (+ EN) with badge, source line, "can't
+    show" list, inverted-grid note, recorded start order; e2e + axe.
+    ✅ (2026-11-24, night, schema 16) in every build (no flag), `/stock-car/` index + nav item; the
+    stewards' notes shown as printed.
     Open, needs Pablo: the qualifying sheet (to show the qualifying order beside the recorded start);
-    whether to show the stewards' "Announcements" lines (parsed, not shown); what the RES S/Q/A letter
-    and the VAV Speed column are (ask Chronon in the permission e-mail).
+    what the RES S/Q/A letter and the VAV Speed column are (ask Chronon in the courtesy e-mail).
 8.4 Curvelo relief from OSM + Copernicus GLO-30, labelled low precision; derived track JSON under ODbL.
     ✅ (2026-11-24) core (`src/core/track/terrain.ts`) and tests.
     ✅ (2026-11-24) OSM and GeoTIFF readers (D6: `geotiff`), crop in `.cache/dem/`, gates passed,
     page `/stock-car/relevo/curvelo/` with label, cited accuracy, notices, ODbL track file + note.
+    ✅ (2026-11-24, night) OSM and DEM download steps (DEM by HTTP range from the AWS bucket); the
+    page gets the Elevation Lab's 3D explorer (no speed: fixed playback pace, stated).
     Open: place the distance origin at the start/finish line (needs its position: not tagged in the
     OSM export); compare with a second source (SRTM) if Pablo wants a cross-check.
 8.5 GT World Challenge spike (local only): one public results file, car ≠ driver model.
     ✅ (2026-11-24) spike done (ADR 0019 addendum): the public 2026 files are classification PDFs with
     no per-lap times, sectors or driver per lap, so no parser. Revisit if SRO publishes a lap analysis.
-8.6 Before any public deploy: written permission from Chronon and/or Vicar (and SRO for GTWC).
+8.6 Publication: Pablo decided (2026-11-24, night) that the Stock Car pages ship with the site (ADR 0017
+    addendum): derived data only, credit, no PDFs or logos, honour takedown requests. Still to do:
+    send the courtesy e-mail once a contact is found. GTWC: nothing to publish (8.5).
 8.7 Curvelo round 8 (September 2026): only if Chronon's files are found (`2026/09/SP26_8_*` did not
     resolve on 2026-11-24).
 
@@ -176,7 +181,8 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
   - Phone tap targets: section-nav links (28 px) and header links stay small by design (dense nav).
   - 3D relief framing on portrait phones (empty band reported once; not reproduced on 2026-11-24).
   - Bahrain 2026 winning margin reads 2.23 s vs 2.307 s published (feed timing).
-  - e2e flake (2026-11-24): `dark: lap readout and the open search dialog` timed out once waiting for
+  - ✅ (2026-11-24, night) fixed in the test: focus + key press retried until the readout answers (the chart
+    re-renders right after hydration and can drop focus). Was: e2e flake (2026-11-24): `dark: lap readout and the open search dialog` timed out once waiting for
     the lap readout during a full run (hydration under load); passed on rerun (4/4). Seen again on
     `[desktop]` in the unflagged full run of 2026-11-24 (late); 16/16 on `--repeat-each 4`.
 

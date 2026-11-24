@@ -61,9 +61,16 @@ reported as skipped when that race is not cached.
   for tyre wear, and PT-BR names for new events (`src/i18n/events.ts`, checked by a test).
 - Each race also reads its Grand Prix's `Qualifying/session_laptimes.json` (qualifying position).
 
-## Experiments (ADR 0017)
+## Stock Car and terrain (ADR 0017, 0018)
 
-`RACECRAFT_EXPERIMENTS=1 npm run data` also makes sure the Stock Car timing PDFs listed in
-`src/pipeline/source/chronon.ts` are in `.cache/stockcar/<year>/` (one download per file; with
-`--offline` it only reports what is missing). Missing files are failures in `data/report.json`.
-The PDFs are never committed or served. Parsing: `src/pipeline/adapters/chronon-pdf.ts`.
+`npm run data` also builds the Stock Car debriefs and the Curvelo relief. It makes sure their raw files
+are in `.cache/` (with `--offline` it only reports what is missing; missing files are failures in
+`data/report.json`):
+
+- Chronon timing PDFs listed in `src/pipeline/source/chronon.ts` → `.cache/stockcar/<year>/` (one
+  download per file). Never committed or served. Parsing: `src/pipeline/adapters/chronon-pdf.ts`.
+- OpenStreetMap export of the circuit's box (one API 0.6 `map` call) → `.cache/osm/<circuit>.osm`.
+- Copernicus GLO-30: the crop around the circuit → `.cache/dem/<circuit>-crop.json`, read by HTTP range
+  from the public AWS bucket (only the COG tiles under the crop) unless the full tile is in `.cache/dem/`.
+
+These hosts answer from a Mac or CI, not from the cloud sandboxes (stage the files there).
