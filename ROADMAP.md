@@ -176,8 +176,24 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
   - Phone tap targets: section-nav links (28 px) and header links stay small by design (dense nav).
   - 3D relief framing on portrait phones (empty band reported once; not reproduced on 2026-11-24).
   - Bahrain 2026 winning margin reads 2.23 s vs 2.307 s published (feed timing).
-  - e2e flake (2026-11-24): `[mobile] dark: lap readout and the open search dialog` timed out once
-    waiting for the lap readout during a full run (hydration under load); passed on rerun (4/4).
+  - e2e flake (2026-11-24): `dark: lap readout and the open search dialog` timed out once waiting for
+    the lap readout during a full run (hydration under load); passed on rerun (4/4). Seen again on
+    `[desktop]` in the unflagged full run of 2026-11-24 (late); 16/16 on `--repeat-each 4`.
+
+5.B From the QA pass of 2026-11-24 (late, Stock Car + relief pages, 3 agents), not fixed (shared F1 design
+    or larger than a fix):
+  - Tables lose the driver when scrolled sideways on phones: make the identifying cell sticky
+    (classification: Pos + car + driver). Same on F1 pages.
+  - Stint bar chart: its car labels scroll away with the bars on phones, and the 1.5-unit gap between
+    stints is hard to see; measure the container like the lap charts, or a fixed label column.
+  - Driver picker: one Tab stop per chip (33 on Stock Car pages ×3 charts = 142 Tab presses to the sectors
+    table); a roving tabindex would make it one.
+  - Lap-time chart: arrow keys landing on an excluded lap (lap 1, pit laps, likely SC) fall back to the
+    hint text; say "no data (left out)". Small ranges (Stock Car: 1:22–1:24) get two ticks and empty
+    space: add 0.5 s ticks or tighter padding.
+  - Neutral hatch is faint in the light theme (flag colour at 16%).
+  - Team-colour line labels: 3.07–3.94:1 on white (light theme), F1 and Stock Car alike.
+  - Charts grow from 303 to 360 px when they hydrate on phones (wide-then-narrow mechanism).
 
 5.0b ✅ (2026-11-24) Tables: `.table-scroll` is positioned, so an `.sr-only` cell off the right edge of a phone
     no longer widens the page (seen on the Stock Car table).

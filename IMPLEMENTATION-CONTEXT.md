@@ -3,6 +3,30 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (late) — multi-series round 2, phase E: QA (3 agents) and fixes
+
+- **Content (checked against the PDFs):** 63/63 classification rows, 63/63 start positions, 1,664 chart
+  cells, 84/84 stint rows, KPIs and the relief stats match. **Art. 8.2 re-checked** in the main 2026
+  sporting regulation (cba.org.br, via the web reader): "Posições 1ª a 12ª: inversão dos 12 primeiros
+  colocados do treino classificatório". Mandatory stops appear only for the Endurance race and the RPP.
+- **Fixed:** sector note (Chronon's Ideal Lap also counts an unfinished lap: 3 cars differ); a
+  drive-through is a `p` lap, so "every pit-lane visit counts" is said on the page and the F1 glossary
+  popovers (tyre changes, VSC) were removed from those sections; "1 volta completada"; the not-classified
+  fastest lap is marked; "classification as published on Chronon's sheet"; singular grammar in the
+  ODbL note; KPI and nav wording ("Provável SC"); H1 subtitle names the circuit; the relief page links
+  back to the races; taller links.
+- **Fixed (shared, F1 too):** line-end labels are clamped inside the plot (they spilled below the x axis
+  with a leader at 0 s or with all drivers); neutral-band labels are drawn over the lines with a halo;
+  "Top 5" no longer wraps; chips are 40 px tall on touch screens; chart labels use the chip label.
+- **Proposed:** team colours are fixed per round (main-race order, then sprint), so a team keeps its
+  colour on both pages; teammates are keyed by team name, so the neutral-grey teams aren't drawn as
+  each other's teammates; chips carry the driver's full name for screen readers.
+- **Logged:** ROADMAP 5.B (sticky table column, stint chart on phones, roving tabindex, lap-time ticks and
+  excluded-lap readout, light hatch, label contrast). Team names differ between the sheets for the same
+  car (#24: "RTR SPORT TEAM" / "SG28 POWERED RTR"): shown as printed.
+- **Checked:** flagged build: 288 unit, 135 e2e (3 skipped), heaviest page 48.1 KB gz. Unflagged build:
+  no experiment pages or files, 101 e2e passed + 1 known flake (16/16 on repeat).
+
 ## 2026-11-24 (late) — multi-series round 2, phase D: GTWC spike
 
 - **Found:** GTWC Europe 2026 publishes "Result List" / "Class Result List" PDFs (text, signed) on its
