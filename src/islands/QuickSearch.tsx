@@ -1,6 +1,6 @@
-// Quick search (⌘K / Ctrl+K or "/"): jump to any race, track or page. Items are built at build time
-// and passed as one JSON string; matching ignores accents and case ("sao" finds "São Paulo").
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+// Quick search (⌘K / Ctrl+K or "/"): jump to any race, track or page. The index is a static JSON built
+// at build time and fetched the first time the dialog opens; matching ignores accents and case.
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 
@@ -32,20 +32,36 @@ export function searchItems(items: readonly SearchItem[], query: string, limit =
     .map((entry) => entry.item);
 }
 
-export default function QuickSearch({ locale, itemsJson }: { readonly locale: Locale; readonly itemsJson: string }) {
+type IndexLoad = { readonly state: 'idle' | 'loading' | 'failed' } | { readonly state: 'ready'; readonly items: readonly SearchItem[] };
+
+export default function QuickSearch({ locale, url }: { readonly locale: Locale; readonly url: string }) {
   const { t } = i18n(locale);
   const copy = t.search;
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const items = useMemo(() => JSON.parse(itemsJson) as SearchItem[], [itemsJson]);
-  const results = searchItems(items, query);
+  const [searchIndex, setIndex] = useState<IndexLoad>({ state: 'idle' });
+  const results = searchIndex.state === 'ready' ? searchItems(searchIndex.items, query) : [];
 
   const open = (): void => {
     setQuery('');
     setActive(0);
+    if (searchIndex.state === 'idle' || searchIndex.state === 'failed') {
+      setIndex({ state: 'loading' });
+      fetch(url)
+        .then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.json() as Promise<SearchItem[]>;
+        })
+        .then((items) => setIndex({ state: 'ready', items }))
+        .catch((error: unknown) => {
+          console.error('Search index failed to load', error);
+          setIndex({ state: 'failed' });
+        });
+    }
     dialog.current?.showModal();
     input.current?.focus();
   };
@@ -55,7 +71,8 @@ export default function QuickSearch({ locale, itemsJson }: { readonly locale: Lo
       const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName));
       if (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') || (event.key === '/' && !typing)) {
         event.preventDefault();
-        if (dialog.current?.open !== true) open();
+        // Same path as a click, so the shortcut also loads the index the first time.
+        if (dialog.current?.open !== true) trigger.current?.click();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -75,7 +92,7 @@ export default function QuickSearch({ locale, itemsJson }: { readonly locale: Lo
 
   return (
     <>
-      <button type="button" className="btn !min-h-8 !px-2 text-fog" onClick={open} aria-keyshortcuts="Meta+K Control+K /" title={copy.open}>
+      <button ref={trigger} type="button" className="btn !min-h-8 !px-2 text-fog" onClick={open} aria-keyshortcuts="Meta+K Control+K /" title={copy.open}>
         <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <span className="sr-only sm:not-sr-only">{copy.button}</span>
         <kbd className="hidden rounded border border-line px-1 text-[10px] sm:inline" aria-hidden="true">⌘K</kbd>
@@ -89,7 +106,7 @@ export default function QuickSearch({ locale, itemsJson }: { readonly locale: Lo
             value={query} onChange={(event) => { setQuery(event.target.value); setActive(0); }} onKeyDown={onListKey}
           />
           <ul id={`${id}-list`} role="listbox" className="mt-2 max-h-[50vh] overflow-y-auto" aria-label={copy.label}>
-            {results.length === 0 && <li className="p-3 text-sm text-fog">{copy.empty}</li>}
+            {results.length === 0 && <li className="p-3 text-sm text-fog" role="status">{searchIndex.state === 'loading' || searchIndex.state === 'idle' ? t.common.loading : searchIndex.state === 'failed' ? copy.failed : copy.empty}</li>}
             {results.map((item, index) => (
               <li key={item.href} id={`${id}-option-${index}`} role="option" aria-selected={index === active}>
                 <a href={item.href} className="search-result flex items-baseline justify-between gap-3 rounded-md px-3 py-2 no-underline" onMouseEnter={() => setActive(index)}>
