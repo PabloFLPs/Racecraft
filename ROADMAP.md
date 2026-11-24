@@ -169,6 +169,8 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
   - Phone tap targets: section-nav links (28 px) and header links stay small by design (dense nav).
   - 3D relief framing on portrait phones (empty band reported once; not reproduced on 2026-11-24).
   - Bahrain 2026 winning margin reads 2.23 s vs 2.307 s published (feed timing).
+  - e2e flake (2026-11-24): `[mobile] dark: lap readout and the open search dialog` timed out once
+    waiting for the lap readout during a full run (hydration under load); passed on rerun (4/4).
 
 5.0 ✅ (2026-11-24) "Kuala Lumpur" on the 2026 Bahrain GP: the race really was moved to Sepang, Malaysia
     (F1: "Bahrain Grand Prix in Malaysia", 4 Oct 2026). Pages now show "Sepang (Malásia)" / "Sepang
