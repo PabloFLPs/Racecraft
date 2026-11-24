@@ -1,6 +1,8 @@
 // Quick search (⌘K / Ctrl+K or "/"): jump to any race, track or page. The index is a static JSON built
 // at build time and fetched the first time the dialog opens; matching ignores accents and case.
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+
+const noSubscription = (): (() => void) => () => undefined;
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 
@@ -46,6 +48,7 @@ export default function QuickSearch({ locale, url }: { readonly locale: Locale; 
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [searchIndex, setIndex] = useState<IndexLoad>({ state: 'idle' });
+  const shortcut = useSyncExternalStore(noSubscription, () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'), () => '⌘K');
   const results = searchIndex.state === 'ready' ? searchItems(searchIndex.items, query) : [];
 
   const open = (): void => {
@@ -88,6 +91,12 @@ export default function QuickSearch({ locale, url }: { readonly locale: Locale; 
   }, []);
 
   const onListKey = (event: KeyboardEvent<HTMLInputElement>): void => {
+    // Esc closes at once (a search input would otherwise only clear itself first).
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog.current?.close();
+      return;
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
@@ -107,7 +116,7 @@ export default function QuickSearch({ locale, url }: { readonly locale: Locale; 
       <button ref={trigger} type="button" className="btn !min-h-8 !px-2 text-fog" onClick={open} aria-keyshortcuts="Meta+K Control+K /" title={copy.open}>
         <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <span className="sr-only sm:not-sr-only">{copy.button}</span>
-        <kbd className="hidden rounded border border-line px-1 text-[10px] sm:inline" aria-hidden="true">⌘K</kbd>
+        <kbd className="hidden rounded border border-line px-1 text-[10px] sm:inline" aria-hidden="true">{shortcut}</kbd>
       </button>
       <dialog ref={dialog} className="quick-search" aria-labelledby={`${id}-label`} onClick={(event) => { if (event.target === dialog.current) dialog.current.close(); }}>
         <div className="p-3">

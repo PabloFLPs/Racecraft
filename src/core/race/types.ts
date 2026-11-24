@@ -85,6 +85,8 @@ export interface ClassificationRow {
   readonly pitStops: number;
   /** Time penalties not served in a stop, added after the finish (s); 0 when none. */
   readonly postRacePenaltySec: number;
+  /** The feed's finish time contradicts the order (a gap larger than the car behind): gap withheld. */
+  readonly timingGlitch: boolean;
 }
 
 export interface Phase {
@@ -289,7 +291,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 11; // 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 12; // 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;

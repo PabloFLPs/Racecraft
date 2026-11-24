@@ -47,6 +47,18 @@ export function LapChart(props: LapChartProps) {
   const y = scaleLinear().domain(invert ? [yDomain[1], yDomain[0]] : [yDomain[0], yDomain[1]]).range([box.height - box.bottom, box.top]);
   const anyEmphasis = series.some((s) => s.emphasis === true);
   const clampY = (value: number): number => y(Math.min(Math.max(value, Math.min(...yDomain)), Math.max(...yDomain)));
+  // Line-end labels: pushed apart (≥ 13 units) so two drivers ending close together stay readable.
+  const labelY = new Map<string, number>();
+  const ends = series.flatMap((s) => {
+    const last = [...s.values].reverse().find((value) => value !== null);
+    return last === undefined || last === null ? [] : [{ id: s.id, y: clampY(last) }];
+  }).sort((a, b) => a.y - b.y);
+  let previous = Number.NEGATIVE_INFINITY;
+  for (const end of ends) {
+    const placed = Math.max(end.y, previous + 13);
+    labelY.set(end.id, placed);
+    previous = placed;
+  }
   return (
     <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart" role="img" aria-label={props.ariaLabel}>
       <LapBands x={x} top={box.top} bottom={box.height - box.bottom} phases={props.phases} neutral={props.neutral} familyLabel={props.familyLabel} neutralLabel={props.neutralLabel} />
@@ -66,7 +78,7 @@ export function LapChart(props: LapChartProps) {
             {segments(s.values, (index) => x(index + 1), clampY).map((points, index) => (
               <polyline key={index} points={points} fill="none" stroke={s.color} strokeWidth={s.emphasis === true ? 3.6 : 2} strokeOpacity={anyEmphasis && s.emphasis !== true ? 0.55 : 1} strokeDasharray={s.dashed === true ? '5 4' : undefined} strokeLinejoin="round" style={{ transition: 'stroke-width 200ms var(--ease-out), stroke-opacity 200ms var(--ease-out)' }} />
             ))}
-            {endLabels && <EndLabel series={s} x={x} y={clampY} />}
+            {endLabels && <EndLabel series={s} x={x} y={(value) => labelY.get(s.id) ?? clampY(value)} />}
           </g>
         ) : (
           <g key={s.id} className="series-enter">

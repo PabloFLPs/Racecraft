@@ -22,6 +22,13 @@ interface Props {
 /** Tyre-phase backgrounds and SC/VSC/red-flag hatching behind any lap-based chart. */
 export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutralLabel }: Props) {
   const showPhaseLabels = familyLabel !== undefined && phases.length > 1;
+  // Neutral labels stack upwards while they would overlap the previous one (SC → red flag → SC).
+  const labelRows: number[] = [];
+  neutral.forEach((period, index) => {
+    const before = neutral[index - 1];
+    const crowded = before !== undefined && x(period.fromLap - 0.5) - x(before.fromLap - 0.5) < neutralLabel(before.kind).length * 6 + 6;
+    labelRows.push(crowded ? ((labelRows[index - 1] ?? 0) + 1) % 3 : 0);
+  });
   return (
     <g aria-hidden="true">
       <defs>
@@ -42,12 +49,15 @@ export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutral
           )}
         </g>
       ))}
-      {neutral.map((period) => (
-        <g key={`neutral-${period.kind}-${period.fromLap}`}>
-          <rect x={x(period.fromLap - 0.5)} y={top} width={x(period.toLap + 0.5) - x(period.fromLap - 0.5)} height={bottom - top} fill={period.kind === 'RED' ? 'url(#hatch-red)' : 'url(#hatch-flag)'} />
-          <text x={x(period.fromLap - 0.5) + 2} y={bottom - 4} fontSize={10}>{neutralLabel(period.kind)}</text>
-        </g>
-      ))}
+      {neutral.map((period, index) => {
+        const left = x(period.fromLap - 0.5);
+        return (
+          <g key={`neutral-${period.kind}-${period.fromLap}`}>
+            <rect x={left} y={top} width={x(period.toLap + 0.5) - left} height={bottom - top} fill={period.kind === 'RED' ? 'url(#hatch-red)' : 'url(#hatch-flag)'} />
+            <text x={left + 2} y={bottom - 4 - (labelRows[index] ?? 0) * 12} fontSize={10}>{neutralLabel(period.kind)}</text>
+          </g>
+        );
+      })}
     </g>
   );
 }

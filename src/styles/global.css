@@ -83,7 +83,7 @@
   .chart-frame svg { display: block; width: 100%; height: auto; }
 
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 12px;
     border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-raised); color: var(--color-chalk);
     font: inherit; font-size: 0.875rem; font-weight: 560; cursor: pointer; user-select: none;
     transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out), box-shadow 150ms var(--ease-out);
@@ -102,13 +102,21 @@
   .field { display: grid; gap: 4px; font-size: 0.875rem; color: var(--color-fog); }
   .field output { color: var(--color-chalk); font-weight: 650; }
   .select, .input {
-    min-height: 36px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px;
+    min-height: 40px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 8px;
     background: var(--color-raised); color: var(--color-chalk); font: inherit; font-size: 0.875rem;
     transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
   }
   .select:hover, .input:hover { border-color: var(--color-fog); }
   .select:focus-visible, .input:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent); }
-  input[type='range'] { accent-color: var(--color-medium); width: 100%; cursor: pointer; }
+  input[type='range'] { accent-color: var(--color-medium); width: 100%; cursor: pointer; min-height: 32px; }
+  /* Phones: island charts render wide on the server, then at the screen's width once hydrated. Until then
+     the wide chart is kept invisible (its box keeps the space), so there is no sideways flash. */
+  @media (max-width: 639px) {
+    [data-chart-width='760'] > svg, svg[data-chart-width='760'] { visibility: hidden; }
+    .data-table th, .data-table td { padding-inline: 6px; }
+    /* Lesson diagrams are server SVG scaled to the phone: bigger text units keep them readable. */
+    [id^='lesson-'] svg.chart text { font-size: 19px; }
+  }
   .data-table tbody tr { transition: background-color 150ms var(--ease-out); }
   .data-table tbody tr.is-mine { background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--color-accent); font-weight: 600; }
   .data-table tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 60%, transparent); }

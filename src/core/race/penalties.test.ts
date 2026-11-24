@@ -70,7 +70,7 @@ describe('post-race penalties', () => {
       'FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 23 (ALB) (15:04:34)',
     ]));
     expect([...owed]).toEqual([['GAS', 10]]);
-    const base = { lapsCompleted: 78, status: 'Finished', positionAfterLap1: 3, pitStops: 1, postRacePenaltySec: 0 };
+    const base = { lapsCompleted: 78, status: 'Finished', positionAfterLap1: 3, pitStops: 1, postRacePenaltySec: 0, timingGlitch: false };
     const rows = applyPostRacePenalties([
       { ...base, driver: 'ANT', finalPosition: 1, finishSessionTimeSec: 6000, positionsGained: 2, gapToWinnerSec: 0 },
       { ...base, driver: 'GAS', finalPosition: 2, finishSessionTimeSec: 6004, positionsGained: 1, gapToWinnerSec: 4 },

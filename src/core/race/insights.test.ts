@@ -4,7 +4,7 @@ import { DEBRIEF_SCHEMA_VERSION, type ClassificationRow, type Debrief, type PitS
 
 const row = (driver: string, finalPosition: number, extra: Partial<ClassificationRow> = {}): ClassificationRow => ({
   driver, finalPosition, lapsCompleted: 50, finishSessionTimeSec: null, status: 'Finished', positionAfterLap1: finalPosition,
-  positionsGained: 0, gapToWinnerSec: finalPosition === 1 ? null : finalPosition * 2, pitStops: 1, postRacePenaltySec: 0, ...extra,
+  positionsGained: 0, gapToWinnerSec: finalPosition === 1 ? null : finalPosition * 2, pitStops: 1, postRacePenaltySec: 0, timingGlitch: false, ...extra,
 });
 const stop = (driver: string, inLap: number, extra: Partial<PitStop> = {}): PitStop => ({
   driver, inLap, fromCompound: 'MEDIUM', toCompound: 'HARD', pitLaneSec: 22, deltaToMedianSec: 0, underNeutralisation: null, anomaly: null, ...extra,

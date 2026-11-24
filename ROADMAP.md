@@ -121,40 +121,20 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 - ✅ (2026-11-24) Decided by Pablo: PT-BR lap times keep the dot; documented in AGENTS.md (i18n) and
   tested. Also fixed: 119.9996 s read "1:60.000".
 
-- From the QA pass of 2026-11-24 (mobile), not fixed:
-  - Tap targets under 40 px on phones: "Termos" (32 px), most `.btn` (36 px), section-nav links (28 px),
-    range thumbs (16 px). Raising `.btn` affects every page; decide together with a type-scale pass.
-  - Island charts first render at 760 units, then re-render at the phone's width after hydration
-    (`client:visible`): a visible reflow, and section-nav jumps land a little off until islands settle.
-  - Lesson diagrams (server SVG) scale down to ~7–9 px text on phones.
-  - Ghost lap total ("0:00.000 de 1:12.696") is the replay length on the shared grid, shorter than both
-    lap times; label it as the replay or show the lap times.
-  - Race-control message list is long on phones (~2,700 px at São Paulo); consider collapsing
-    "no further action" and "penalty served" rows.
-  - 3D relief leaves an empty band under the track on portrait phones.
-  - Tyre-wear and classification tables scroll sideways at 360 px (12 and 62 px).
-
-- From the QA pass of 2026-11-24 (content), not fixed (no source in the public feed):
-  - Post-race decisions: disqualifications (Las Vegas 2025: Norris and Piastri) and penalties reversed
-    after the race (Antonelli, Australia 2025, from memory ~85%) are not in the data; the classification
-    note says so. A results source (or a small hand-kept list with citations) would fix it — owner decision.
-  - A car that did not start shows as "Retired" with 0 laps (Colapinto, Britain 2025).
-  - Bahrain 2026: one sesT glitch puts LEC (P4) at +26.8 s behind HAD (P5, +8.7 s); the winning margin
-    reads 2.23 s vs 2.307 s published.
-  - "Least wear" is only given to a positive slope now; negative slopes still lead the list (they are
-    explained in the note).
-
-- From the QA pass of 2026-11-24 (UI and accessibility), not fixed:
-  - Ctrl+K before the search island hydrates (`client:idle`) goes to the browser; the key hint shows
-    "⌘K" on Linux/Windows; the first Esc only clears the field.
-  - Ghost-lap clock shows the replay length on the shared grid, not the lap time (also in the mobile list);
-    the duel lede still says "fastest race lap" when a stint lap is chosen.
-  - Label collisions: band labels "safety car"/"red flag" at Mexico L44–45; line-end labels (ANT/RUS) in #trace.
-  - "Show on the profile" moves the cursor and scrolls but keeps focus on the course button.
-  - The course lede says "where the relief moves the braking point most", but on some tracks most stops
-    have a small effect (Spa: 3 of 5) — reword or set a minimum effect.
-  - og:image uses the placeholder `site` (racecraft.local) until deploy (ROADMAP 1.3); no og:image:alt.
-  - Light theme: grey "no further action" cells in the race-control stewards lane have low non-text contrast.
+- ✅ (2026-11-24, v0.28) QA leftovers of 2026-11-24 fixed: `.btn`/selects 40 px tall and taller range
+  inputs; no sideways flash before phone charts hydrate (wide SVG hidden below 640 px until measured);
+  bigger lesson-diagram text on phones; "Replay time" and the replay's end explained; duel lede covers
+  stint laps; race-control "no further action"/"served" rows behind a disclosure; tighter table cells
+  on phones; search hydrates on load, shows "Ctrl K" off Apple devices, Esc closes at once; stacked
+  SC/red labels and pushed-apart line-end labels; focus moves to the profile after "Show on the
+  profile"; course lede reworded; og:image:alt; light-theme lane contrast; "No lap (out on L1 or did not
+  start)"; a finish time that contradicts the order is withheld (Bahrain 2026, LEC).
+- Still open from that pass:
+  - Post-race decisions (disqualifications, reversals) need a source — owner decision (see 2026-11-24 note).
+  - og:image needs the real `site` (deploy, 1.3).
+  - Phone tap targets: section-nav links (28 px) and header links stay small by design (dense nav).
+  - 3D relief framing on portrait phones (empty band reported once; not reproduced on 2026-11-24).
+  - Bahrain 2026 winning margin reads 2.23 s vs 2.307 s published (feed timing).
 
 5.0 ✅ (2026-11-24) "Kuala Lumpur" on the 2026 Bahrain GP: the race really was moved to Sepang, Malaysia
     (F1: "Bahrain Grand Prix in Malaysia", 4 Oct 2026). Pages now show "Sepang (Malásia)" / "Sepang

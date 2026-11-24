@@ -2,6 +2,7 @@
 import {
   analyseSwitchWindow,
   applyPostRacePenalties,
+  flagTimingGlitches,
   gapsToVirtualLeader,
   buildTelemetrySet,
   classify,
@@ -79,7 +80,7 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
   if (session.laps.length === 0) throw new DebriefError('Session has no laps — has the race been published yet?');
 
   // Unserved time penalties are added after the finish, as in the official result.
-  const classification = applyPostRacePenalties(classify(session), unservedTimePenalties(session));
+  const classification = flagTimingGlitches(applyPostRacePenalties(classify(session), unservedTimePenalties(session)));
   const winner = classification[0];
   if (winner === undefined) throw new DebriefError('Could not classify any driver');
   const totalLaps = session.totalLaps ?? winner.lapsCompleted;

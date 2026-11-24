@@ -176,6 +176,7 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
       {gl === 'yes' && <p id="relief-keys" className="mt-2 text-xs text-fog pointer-coarse:hidden">{copy.keys}</p>}
       <div
         ref={setProfileHost}
+        data-profile-frame
         className="chart-frame mt-6 overflow-x-auto"
         tabIndex={0}
         role="group"

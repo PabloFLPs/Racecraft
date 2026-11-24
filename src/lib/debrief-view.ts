@@ -116,6 +116,9 @@ export function debriefView(debrief: Debrief, { locale, t, f, writeInsight }: I1
   const gapText = (row: ClassificationRow): string => {
     if (row.finalPosition === 1 && row.status !== 'DNF') return t.debrief.classification.winner;
     if (row.gapToWinnerSec !== null) return `+${f.num(row.gapToWinnerSec)} s`;
+    if (row.timingGlitch) return '—';
+    // No completed lap: out on lap 1 or did not start — the feed does not tell them apart.
+    if (row.status === 'DNF' && row.lapsCompleted === 0) return t.debrief.classification.noLap;
     if (row.status === 'DNF') return t.debrief.classification.retired;
     const lapsDown = winner.lapsCompleted - row.lapsCompleted;
     return t.debrief.classification.lapped(Math.max(1, lapsDown));

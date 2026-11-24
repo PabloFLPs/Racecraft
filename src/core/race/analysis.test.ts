@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'vitest';
-import { analyseSwitchWindow, buildTelemetrySet, classify, sharedPath, stintBestLaps, stintLapTrace, topSpeed, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
+import { analyseSwitchWindow, buildTelemetrySet, classify, sharedPath, stintBestLaps, stintLapTrace, topSpeed, flagTimingGlitches, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
 import { buildSession, repeat } from './test-fixtures.ts';
 
 describe('median', () => {
@@ -277,5 +277,13 @@ describe('topSpeed', () => {
     const laps = session.laps.map((lap) => ({ ...lap, topSpeedKmh: lap.driver === 'CCC' ? 330 : 333 }));
     expect(topSpeed({ ...session, laps })).toEqual({ drivers: ['AAA', 'BBB'], speedKmh: 333 });
     expect(topSpeed({ ...session, laps: laps.map((lap) => ({ ...lap, topSpeedKmh: null })) })).toBeNull();
+  });
+});
+
+describe('flagTimingGlitches', () => {
+  it('withholds a gap larger than the gap of a car behind (Leclerc, Bahrain 2026)', () => {
+    const row = (driver: string, gapToWinnerSec: number | null) => ({ driver, finalPosition: 1, lapsCompleted: 57, finishSessionTimeSec: null, status: 'Finished', positionAfterLap1: null, positionsGained: null, gapToWinnerSec, pitStops: 1, postRacePenaltySec: 0, timingGlitch: false });
+    const rows = flagTimingGlitches([row('VER', 0), row('LEC', 26.8), row('HAD', 8.7), row('NOR', 30)]);
+    expect(rows.map((r) => [r.driver, r.gapToWinnerSec, r.timingGlitch])).toEqual([['VER', 0, false], ['LEC', null, true], ['HAD', 8.7, false], ['NOR', 30, false]]);
   });
 });

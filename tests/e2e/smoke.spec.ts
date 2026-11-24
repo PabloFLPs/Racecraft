@@ -126,7 +126,7 @@ test('lab: the scoreboard still works for the page when localStorage is blocked'
 test('race page: lapped cars and retirements are told apart', async ({ page }) => {
   await page.goto('/en/debrief/2026/belgian/');
   const russell = page.locator('#classification tr', { hasText: 'Russell' });
-  await expect(russell).toContainText('Retired');
+  await expect(russell).toContainText('No lap (out on L1 or did not start)'); // no completed lap: the feed can't tell DNS from a lap-1 retirement
 });
 
 test.describe('accessibility (axe, serious and critical), both themes', () => {
@@ -191,7 +191,7 @@ test('ghost lap: both cars on the map, play/pause, keyboard scrubbing and a shar
   await expect(map).toBeVisible();
   await expect(map.locator('circle[data-car]')).toHaveCount(2);
   await expect(page.getByTestId('ghost-gap')).toHaveText('Side by side');
-  const slider = page.getByRole('slider', { name: /Lap time/ });
+  const slider = page.getByRole('slider', { name: /Replay time/ });
   await slider.focus();
   for (let i = 0; i < 50; i++) await slider.press('ArrowRight'); // 5 s into the lap
   await expect(slider).toHaveAttribute('aria-valuetext', /^0:05\.000 of 1:/);

@@ -180,6 +180,8 @@ const stats = [
     if (cursor !== undefined) {
       emitCursor(Number(cursor));
       document.getElementById('relief')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Keyboard users continue on the elevation profile, where the arrows move the cursor.
+      document.querySelector<HTMLElement>('#relief [data-profile-frame]')?.focus({ preventScroll: true });
     }
     const zone = target.dataset['challenge'];
     if (zone !== undefined) {

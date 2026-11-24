@@ -123,7 +123,21 @@ export function classify(session: RaceSession): ClassificationRow[] {
       gapToWinnerSec,
       pitStops: summary.pitStops,
       postRacePenaltySec: 0,
+      timingGlitch: false,
     };
+  });
+}
+
+/**
+ * The order comes from the timing positions; the gap from each car's crossing time. When a finisher's
+ * gap exceeds the gap of a car classified behind it by more than 1 s, that crossing time is wrong in the
+ * feed (Leclerc, Bahrain 2026: P4 at +26.8 s, P5 at +8.7 s): the gap is withheld and flagged.
+ */
+export function flagTimingGlitches(rows: readonly ClassificationRow[]): ClassificationRow[] {
+  return rows.map((row, index) => {
+    const behind = rows.slice(index + 1).filter((other) => other.gapToWinnerSec !== null);
+    const glitch = row.gapToWinnerSec !== null && behind.some((other) => (row.gapToWinnerSec as number) - (other.gapToWinnerSec as number) > 1);
+    return glitch ? { ...row, gapToWinnerSec: null, timingGlitch: true } : row;
   });
 }
 

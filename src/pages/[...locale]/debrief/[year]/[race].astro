@@ -137,6 +137,7 @@ const sections = [
       </table>
     </div>
     {qualifying !== null && <p class="note mt-2">{t.debrief.classification.qualifyingNote}</p>}
+    {debrief.classification.some((row) => row.timingGlitch) && <p class="note mt-1">{t.debrief.classification.timingGlitch(debrief.classification.filter((row) => row.timingGlitch).map((row) => name(row.driver)).join(', '))}</p>}
     <p class="note mt-1">{t.debrief.classification.postRaceNote}</p>
   </Section>
 
