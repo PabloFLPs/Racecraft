@@ -121,6 +121,19 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 - ✅ (2026-11-24) Decided by Pablo: PT-BR lap times keep the dot; documented in AGENTS.md (i18n) and
   tested. Also fixed: 119.9996 s read "1:60.000".
 
+- From the QA pass of 2026-11-24 (mobile), not fixed:
+  - Tap targets under 40 px on phones: "Termos" (32 px), most `.btn` (36 px), section-nav links (28 px),
+    range thumbs (16 px). Raising `.btn` affects every page; decide together with a type-scale pass.
+  - Island charts first render at 760 units, then re-render at the phone's width after hydration
+    (`client:visible`): a visible reflow, and section-nav jumps land a little off until islands settle.
+  - Lesson diagrams (server SVG) scale down to ~7–9 px text on phones.
+  - Ghost lap total ("0:00.000 de 1:12.696") is the replay length on the shared grid, shorter than both
+    lap times; label it as the replay or show the lap times.
+  - Race-control message list is long on phones (~2,700 px at São Paulo); consider collapsing
+    "no further action" and "penalty served" rows.
+  - 3D relief leaves an empty band under the track on portrait phones.
+  - Tyre-wear and classification tables scroll sideways at 360 px (12 and 62 px).
+
 5.0 ✅ (2026-11-24) "Kuala Lumpur" on the 2026 Bahrain GP: the race really was moved to Sepang, Malaysia
     (F1: "Bahrain Grand Prix in Malaysia", 4 Oct 2026). Pages now show "Sepang (Malásia)" / "Sepang
     (Malaysia)" (`circuitName`, src/i18n/events.ts); upstream data left as is.
