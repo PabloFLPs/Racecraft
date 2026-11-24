@@ -55,6 +55,8 @@ export const en: Messages = {
       title: 'Classification', lede: 'Gap to the winner and places gained since the end of lap 1.',
       position: 'Pos', driver: 'Driver', gap: 'Gap', gained: '±L1', gainedHint: 'Places gained or lost since the end of lap 1', stops: 'Stops',
       winner: 'Winner', retired: 'Retired', lapped: (laps: number) => `+${plural(laps, 'lap', 'laps')}`,
+      postRacePenalty: (seconds: number) => `+${seconds} s penalty`,
+      postRaceNote: 'Time penalties not served in a pit stop are already added, as in the official result. Decisions taken after the race, such as disqualifications, are not in the public data.',
       ledeQualifying: 'Gap to the winner, qualifying position and places gained since qualifying.',
       qualifying: 'Quali', qualifyingHint: 'Qualifying position (not the starting grid)',
       gainedQualifying: '±Q', gainedQualifyingHint: 'Places gained or lost from the qualifying position',
@@ -67,7 +69,7 @@ export const en: Messages = {
       title: 'Race control', nav: 'Race control',
       lede: 'Safety car, VSC, investigations and penalties, lap by lap, on the same scale as the race strip.',
       lanes: { track: 'Track', stewards: 'Stewards' },
-      kind: { 'safety-car': 'Safety car', vsc: 'VSC', 'neutral-ending': 'SC/VSC ending', 'red-flag': 'Red flag', investigation: 'Investigation', 'no-action': 'No further action', penalty: 'Penalty', 'penalty-served': 'Penalty served', 'black-white': 'Black and white flag' },
+      kind: { 'start-aborted': 'Start delayed or aborted', 'standing-start': 'Standing start', reprimand: 'Reprimand',  'safety-car': 'Safety car', vsc: 'VSC', 'neutral-ending': 'SC/VSC ending', 'red-flag': 'Red flag', investigation: 'Investigation', 'no-action': 'No further action', penalty: 'Penalty', 'penalty-served': 'Penalty served', 'black-white': 'Black and white flag' },
       markerTitle: (lap: string, kinds: string) => `${lap}: ${kinds}`,
       listTitle: 'Messages', original: 'Messages as race control published them.',
       none: 'No safety car, investigation or penalty message in this race.',
@@ -169,8 +171,9 @@ export const en: Messages = {
       reason: {
         'leaving-track-advantage': 'leaving the track and gaining an advantage', 'track-limits': 'track limits', 'unsafe-rejoin': 'rejoining unsafely',
         'causing-collision': 'causing a collision', 'false-start': 'false start', 'pit-speeding': 'pit-lane speeding', 'unsafe-release': 'unsafe release',
-        'forcing-off': 'forcing another driver off', 'pit-lane': 'pit-lane infringement', 'yellow-flag': 'ignoring yellow flags', 'safety-car': 'safety-car infringement', 'erratic-driving': 'driving erratically', 'change-of-direction': 'more than one change of direction', 'blue-flags': 'ignoring blue flags', 'start-procedure': 'start procedure infringement', 'race-director': 'not following race director instructions', 'serving-penalty': 'serving a penalty incorrectly', incident: 'incident (no reason given)', other: 'reason not given',
+        'forcing-off': 'forcing another driver off', 'pit-lane': 'pit-lane infringement', 'yellow-flag': 'ignoring yellow flags', 'safety-car': 'safety-car infringement', 'erratic-driving': 'driving erratically', 'change-of-direction': 'more than one change of direction', 'blue-flags': 'ignoring blue flags', 'start-procedure': 'start procedure infringement', 'race-director': 'not following race director instructions', 'serving-penalty': 'serving a penalty incorrectly', incident: 'an incident, no reason given', other: 'reason not given',
       },
+      incidentWith: (cars: string, turn: string | null) => `incident${cars === '' ? '' : ` with ${cars}`}${turn === null ? '' : ` at ${turn}`}, no reason given`,
       stopGo: 'stop and go', driveThrough: 'drive-through',
     },
     export: {

@@ -3,7 +3,7 @@ import type { ClassificationRow, SwitchEntry } from './types.ts';
 import { estimatedLossSec, leadLapFinishers, positionIfFaster, whatIfCandidates } from './what-if.ts';
 
 const row = (driver: string, finalPosition: number, finishSessionTimeSec: number | null, lapsCompleted = 50): ClassificationRow => ({
-  driver, finalPosition, lapsCompleted, finishSessionTimeSec, status: 'Finished', positionAfterLap1: null, positionsGained: null, gapToWinnerSec: null, pitStops: 1,
+  driver, finalPosition, lapsCompleted, finishSessionTimeSec, status: 'Finished', positionAfterLap1: null, positionsGained: null, gapToWinnerSec: null, pitStops: 1, postRacePenaltySec: 0,
 });
 const classification = [row('AAA', 1, 5000), row('BBB', 2, 5004), row('CCC', 3, 5010), row('DDD', 4, null, 49)];
 const entry = (driver: string, extra: Partial<SwitchEntry>): SwitchEntry => ({

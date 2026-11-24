@@ -48,11 +48,11 @@ export function writeInsightEn(insight: Insight, { name, f, t }: WriterContext):
         const lead = [
           incident.before === null ? '' : `${incident.before.kind === 'SC' ? 'Safety car' : 'VSC'} on ${span(incident.before.fromLap, incident.before.toLap)}, then `,
           `${incident.before === null ? 'Red' : 'red'} flag on ${span(incident.redFromLap, incident.redToLap)}`,
-          incident.after === null ? '' : ` and a ${incident.after.kind === 'SC' ? 'safety-car' : 'VSC'} restart (${span(incident.after.fromLap, incident.after.toLap)})`,
+          incident.after === null ? '' : ` and the ${incident.after.kind === 'SC' ? 'safety car' : 'VSC'} again on ${span(incident.after.fromLap, incident.after.toLap)}`,
           ': ',
         ].join('');
         const story = incident.stoppedBefore > 0
-          ? [lead, strong(`${incident.stoppedBefore} driver${incident.stoppedBefore === 1 ? '' : 's'}`), ' had already stopped under the ', incident.before?.kind === 'SC' ? 'safety car' : 'VSC', '; the red flag gave everyone else a “free” tyre change.']
+          ? [lead, strong(`${incident.stoppedBefore} driver${incident.stoppedBefore === 1 ? '' : 's'}`), ` had already pitted under the ${incident.before?.kind === 'SC' ? 'safety car' : 'VSC'}; under the red flag anyone could change tyres for free, so ${incident.stoppedBefore === 1 ? 'that driver' : 'they'} paid for a stop the rest did not need.`]
           : [lead, 'a “free” tyre change for the whole field.'];
         return index === 0 ? story : [' ', ...story];
       });

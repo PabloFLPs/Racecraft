@@ -29,6 +29,14 @@ describe('raceControlTimeline', () => {
     expect(events.at(-1)?.lap).toBe(71);
     expect(events[4]?.message).toBe('FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 23 (ALB) - REJOINING UNSAFELY (14:50:05)');
   });
+  it('keeps aborted and delayed starts, standing restarts and reprimands', () => {
+    const more = raceControlTimeline([
+      msg(1, 'ABORTED START'), msg(1, 'STARTING PROCEDURE SUSPENDED'), msg(46, 'STANDING START'),
+      msg(60, 'FIA STEWARDS: REPRIMAND (DRIVING) FOR CAR 44 (HAM) - DRIVING ERRATICALLY'),
+    ], 71);
+    expect(more.map((e) => e.kind)).toEqual(['start-aborted', 'start-aborted', 'standing-start', 'reprimand']);
+    expect(more[3]?.drivers).toEqual(['HAM']);
+  });
   it('names every driver in the message', () => {
     expect(driversIn('TURN 1 INCIDENT INVOLVING CARS 23 (ALB) AND 10 (GAS) NOTED (14:50:05)')).toEqual(['ALB', 'GAS']);
     expect(events[4]?.drivers).toEqual(['ALB']);

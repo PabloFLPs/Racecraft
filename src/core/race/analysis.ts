@@ -122,8 +122,35 @@ export function classify(session: RaceSession): ClassificationRow[] {
       positionsGained: summary.positionAfterLap1 === null || retired ? null : summary.positionAfterLap1 - finalPosition,
       gapToWinnerSec,
       pitStops: summary.pitStops,
+      postRacePenaltySec: 0,
     };
   });
+}
+
+/**
+ * Add unserved time penalties to the lead-lap finishers' race times and re-rank them (the official
+ * result does the same). Lapped cars and retirements keep their places: a few seconds cannot move a
+ * car across a lap in this data. Gaps and places gained follow the new order.
+ */
+export function applyPostRacePenalties(rows: readonly ClassificationRow[], owedSec: ReadonlyMap<string, number>): ClassificationRow[] {
+  const winnerTime = rows[0]?.finishSessionTimeSec ?? null;
+  const leadLap = rows.filter((row) => row.status === 'Finished' && row.finishSessionTimeSec !== null);
+  const rest = rows.filter((row) => !leadLap.includes(row));
+  if (winnerTime === null || leadLap.every((row) => (owedSec.get(row.driver) ?? 0) === 0)) return rows.map((row) => ({ ...row, postRacePenaltySec: owedSec.get(row.driver) ?? 0 }));
+  const adjusted = leadLap
+    .map((row) => ({ row, owed: owedSec.get(row.driver) ?? 0, time: (row.finishSessionTimeSec as number) + (owedSec.get(row.driver) ?? 0) }))
+    .sort((a, b) => a.time - b.time);
+  const fastest = adjusted[0]?.time ?? winnerTime;
+  return [
+    ...adjusted.map(({ row, owed, time }, index) => ({
+      ...row,
+      finalPosition: index + 1,
+      gapToWinnerSec: time - fastest,
+      positionsGained: row.positionAfterLap1 === null ? null : row.positionAfterLap1 - (index + 1),
+      postRacePenaltySec: owed,
+    })),
+    ...rest.map((row) => ({ ...row, postRacePenaltySec: owedSec.get(row.driver) ?? 0 })),
+  ];
 }
 
 // ---------- per-lap series ----------

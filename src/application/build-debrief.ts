@@ -1,6 +1,7 @@
 // Use case: turn one finished race into the Debrief consumed by the web page.
 import {
   analyseSwitchWindow,
+  applyPostRacePenalties,
   gapsToVirtualLeader,
   buildTelemetrySet,
   classify,
@@ -18,6 +19,7 @@ import { neutralisedLaps, pitBattles, pitStops, stintsByDriver } from '../core/r
 import type { SwitchWindow } from '../core/race/types.ts';
 import type { LapTelemetryInput } from '../core/race/analysis.ts';
 import { setupFingerprint } from '../core/race/setup-fingerprint.ts';
+import { unservedTimePenalties } from '../core/race/penalties.ts';
 import { qualifyingOrder } from '../core/race/qualifying.ts';
 import { fuelCorrectionPerLap, tyreWear } from '../core/race/tyre-wear.ts';
 import { raceControlTimeline } from '../core/race/race-control.ts';
@@ -76,7 +78,8 @@ const nonEmpty = <T>(list: readonly T[]): readonly T[] | null => (list.length ==
 export async function buildDebrief(session: RaceSession, telemetry: TelemetryPort, source: string, generatedAt: Date): Promise<Debrief> {
   if (session.laps.length === 0) throw new DebriefError('Session has no laps — has the race been published yet?');
 
-  const classification = classify(session);
+  // Unserved time penalties are added after the finish, as in the official result.
+  const classification = applyPostRacePenalties(classify(session), unservedTimePenalties(session));
   const winner = classification[0];
   if (winner === undefined) throw new DebriefError('Could not classify any driver');
   const totalLaps = session.totalLaps ?? winner.lapsCompleted;
@@ -160,7 +163,7 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
     telemetry: telemetrySet,
     corners: session.corners,
     setupFingerprint: setupFingerprint(telemetrySet, session.corners),
-    qualifying: session.qualifying === null ? null : nonEmpty(qualifyingOrder(session.qualifying)),
+    qualifying: session.qualifying === null ? null : nonEmpty(qualifyingOrder(session.qualifying, session.drivers.map((driver) => driver.code))),
     raceControl: raceControlTimeline(session.raceControl, totalLaps),
     tyreWear: RACE_FUEL_KG[session.year] === undefined ? null : tyreWear(session, phases, fuelCorrectionPerLap(SECONDS_PER_KG, RACE_FUEL_KG[session.year] ?? 0, totalLaps)),
   };

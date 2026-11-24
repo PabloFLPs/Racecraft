@@ -58,3 +58,27 @@ describe('penalties', () => {
     expect(reasonOf('SOMETHING NEW')).toBe('other');
   });
 });
+
+describe('post-race penalties', () => {
+  it('adds unserved time penalties and re-ranks the lead-lap finishers (Gasly, Monaco 2026)', async () => {
+    const { unservedTimePenalties } = await import('./penalties.ts');
+    const { applyPostRacePenalties } = await import('./analysis.ts');
+    const owed = unservedTimePenalties(session([
+      'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 10 (GAS) - SPEEDING IN THE PIT LANE',
+      'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 10 (GAS) - SPEEDING IN THE PIT LANE',
+      'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 23 (ALB) - TRACK LIMITS',
+      'FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 23 (ALB) (15:04:34)',
+    ]));
+    expect([...owed]).toEqual([['GAS', 10]]);
+    const base = { lapsCompleted: 78, status: 'Finished', positionAfterLap1: 3, pitStops: 1, postRacePenaltySec: 0 };
+    const rows = applyPostRacePenalties([
+      { ...base, driver: 'ANT', finalPosition: 1, finishSessionTimeSec: 6000, positionsGained: 2, gapToWinnerSec: 0 },
+      { ...base, driver: 'GAS', finalPosition: 2, finishSessionTimeSec: 6004, positionsGained: 1, gapToWinnerSec: 4 },
+      { ...base, driver: 'HAD', finalPosition: 3, finishSessionTimeSec: 6008, positionsGained: 0, gapToWinnerSec: 8 },
+      { ...base, driver: 'LAP', finalPosition: 4, finishSessionTimeSec: 6100, status: '+1 Lap', lapsCompleted: 77, positionsGained: -1, gapToWinnerSec: null },
+    ], owed);
+    expect(rows.map((row) => [row.driver, row.finalPosition, row.gapToWinnerSec, row.postRacePenaltySec])).toEqual([
+      ['ANT', 1, 0, 0], ['HAD', 2, 8, 0], ['GAS', 3, 14, 10], ['LAP', 4, null, 0],
+    ]);
+  });
+});

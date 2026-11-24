@@ -18,11 +18,11 @@ interface Props {
 const { totalLaps, events, neutral, t, lang } = Astro.props;
 const copy = t.debrief.raceControl;
 const MARK: Readonly<Record<RaceControlKind, string>> = {
-  'safety-car': 'rc-flag', vsc: 'rc-flag', 'neutral-ending': 'rc-end', 'red-flag': 'rc-red',
-  investigation: 'rc-open', 'no-action': 'rc-quiet', penalty: 'rc-penalty', 'penalty-served': 'rc-quiet', 'black-white': 'rc-bw',
+  'safety-car': 'rc-flag', vsc: 'rc-flag', 'neutral-ending': 'rc-end', 'red-flag': 'rc-red', 'start-aborted': 'rc-open', 'standing-start': 'rc-end',
+  investigation: 'rc-open', 'no-action': 'rc-quiet', penalty: 'rc-penalty', 'penalty-served': 'rc-quiet', 'black-white': 'rc-bw', reprimand: 'rc-bw',
 };
 // One marker per lap and lane; the most serious kind decides its look.
-const SEVERITY: readonly RaceControlKind[] = ['red-flag', 'safety-car', 'vsc', 'penalty', 'black-white', 'investigation', 'neutral-ending', 'penalty-served', 'no-action'];
+const SEVERITY: readonly RaceControlKind[] = ['red-flag', 'safety-car', 'vsc', 'start-aborted', 'penalty', 'black-white', 'reprimand', 'investigation', 'standing-start', 'neutral-ending', 'penalty-served', 'no-action'];
 const lanes = (['track', 'stewards'] as const).map((lane) => {
   const byLap = new Map<number, RaceControlEvent[]>();
   for (const event of events) if (RACE_CONTROL_LANE[event.kind] === lane) byLap.set(event.lap, [...(byLap.get(event.lap) ?? []), event]);

@@ -160,9 +160,10 @@ export function insightsOf(debrief: Debrief): Insight[] {
   // SC/VSC periods touching a red flag belong to that red flag's story (one incident, not three).
   const redPeriods = periods.filter((p) => p.kind === 'RED');
   const touches = (period: NeutralPeriod, red: NeutralPeriod): boolean => period.toLap >= red.fromLap - 1 && period.fromLap <= red.toLap + 1;
+  // Only stops whose pit entry (the in-lap) was under that SC/VSC: a green in-lap just before it is not one.
   const stoppedUnder = (period: NeutralPeriod): number => new Set(
     debrief.pitStops
-      .filter((stop) => stop.underNeutralisation !== 'RED') // red-flag tyre changes are not stops
+      .filter((stop) => stop.underNeutralisation === period.kind)
       .filter((stop) => {
         const lap = stop.inLap + (lapsDown.get(stop.driver) ?? 0);
         return lap >= period.fromLap - 1 && lap <= period.toLap;
@@ -172,7 +173,7 @@ export function insightsOf(debrief: Debrief): Insight[] {
   for (const period of periods.filter((p) => p.kind !== 'RED' && !redPeriods.some((red) => touches(p, red)))) {
     const drivers = new Set(
       debrief.pitStops
-        .filter((stop) => stop.underNeutralisation !== 'RED') // red-flag tyre changes are not stops
+        .filter((stop) => stop.underNeutralisation === period.kind) // pit entry under this SC/VSC (red-flag changes are not stops)
         .filter((stop) => {
           const lap = stop.inLap + (lapsDown.get(stop.driver) ?? 0);
           return lap >= period.fromLap - 1 && lap <= period.toLap;

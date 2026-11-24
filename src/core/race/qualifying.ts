@@ -27,12 +27,14 @@ const RANK: Readonly<Record<QualifyingSegment, number>> = { Q3: 0, Q2: 1, Q1: 2 
  * Q1. A deleted lap never counts. Without a valid time in their last segment a driver goes to the
  * end of that segment, in code order so the result is stable. Returns [] when no lap has a segment.
  */
-export function qualifyingOrder(laps: readonly QualifyingLap[]): QualifyingRow[] {
+export function qualifyingOrder(laps: readonly QualifyingLap[], entrants: readonly string[] = []): QualifyingRow[] {
   const reached = new Map<string, QualifyingSegment>();
+  // Race entrants with no qualifying lap in the feed (did not take part) rank last, in Q1, without a time.
+  if (laps.some((lap) => lap.segment !== null)) for (const driver of entrants) reached.set(driver, 'Q1');
   for (const lap of laps) {
     if (lap.segment === null) continue;
     const current = reached.get(lap.driver);
-    if (current === undefined || RANK[lap.segment] < RANK[current]) reached.set(lap.driver, lap.segment);
+    if (current === undefined || RANK[lap.segment] <= RANK[current]) reached.set(lap.driver, lap.segment);
   }
   const rows = [...reached].map(([driver, segment]) => {
     const times = laps

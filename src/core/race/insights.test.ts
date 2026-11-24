@@ -4,7 +4,7 @@ import { DEBRIEF_SCHEMA_VERSION, type ClassificationRow, type Debrief, type PitS
 
 const row = (driver: string, finalPosition: number, extra: Partial<ClassificationRow> = {}): ClassificationRow => ({
   driver, finalPosition, lapsCompleted: 50, finishSessionTimeSec: null, status: 'Finished', positionAfterLap1: finalPosition,
-  positionsGained: 0, gapToWinnerSec: finalPosition === 1 ? null : finalPosition * 2, pitStops: 1, ...extra,
+  positionsGained: 0, gapToWinnerSec: finalPosition === 1 ? null : finalPosition * 2, pitStops: 1, postRacePenaltySec: 0, ...extra,
 });
 const stop = (driver: string, inLap: number, extra: Partial<PitStop> = {}): PitStop => ({
   driver, inLap, fromCompound: 'MEDIUM', toCompound: 'HARD', pitLaneSec: 22, deltaToMedianSec: 0, underNeutralisation: null, anomaly: null, ...extra,
@@ -55,9 +55,10 @@ describe('insightsOf', () => {
 
   it('tells the safety-car story only when enough drivers used it, with the SC discount', () => {
     const neutralisedLaps = [{ lap: 20, kind: 'SC' as const }, { lap: 21, kind: 'SC' as const }];
-    const two = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 20), stop('BBB', 21)] }));
+    const sc = { underNeutralisation: 'SC' as const };
+    const two = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 20, sc), stop('BBB', 21, sc)] }));
     expect(two.some((insight) => insight.kind === 'neutralised-stops')).toBe(false);
-    const three = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 20), stop('BBB', 21), stop('CCC', 19)] }));
+    const three = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 20, sc), stop('BBB', 21, sc), stop('CCC', 19, sc), stop('DDD', 19)] })); // DDD: green in-lap
     expect(three.find((insight) => insight.kind === 'neutralised-stops')).toEqual({ kind: 'neutralised-stops', period: { kind: 'SC', fromLap: 20, toLap: 21 }, stops: 3, savingSec: 10 });
   });
 
@@ -66,18 +67,18 @@ describe('insightsOf', () => {
     const classification = [row('AAA', 1), row('BBB', 2), row('CCC', 3, { lapsCompleted: 48, gapToWinnerSec: null }), row('EEE', 4)];
     const insights = insightsOf(debrief({
       neutralisedLaps, classification,
-      pitStops: [stop('AAA', 20), stop('AAA', 21), stop('BBB', 21, { underNeutralisation: 'RED' }), stop('CCC', 18), stop('EEE', 20)],
+      pitStops: [stop('AAA', 20, { underNeutralisation: 'SC' }), stop('AAA', 21, { underNeutralisation: 'SC' }), stop('BBB', 21, { underNeutralisation: 'RED' }), stop('CCC', 18, { underNeutralisation: 'SC' }), stop('EEE', 20, { underNeutralisation: 'SC' })],
     }));
     expect(insights.find((insight) => insight.kind === 'neutralised-stops')).toMatchObject({ stops: 3 }); // AAA, CCC (L18 + 2 laps down), EEE
   });
 
   it('tells SC → red flag → SC as one incident, with who had already stopped (Mexico City 2026)', () => {
     const neutralisedLaps = [{ lap: 44, kind: 'SC' as const }, { lap: 45, kind: 'RED' as const }, { lap: 46, kind: 'SC' as const }, { lap: 60, kind: 'SC' as const }];
-    const insights = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 44), stop('BBB', 44), stop('CCC', 43), stop('AAA', 45, { underNeutralisation: 'RED' })] }));
+    const insights = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 44, { underNeutralisation: 'SC' }), stop('BBB', 44, { underNeutralisation: 'SC' }), stop('CCC', 43), stop('AAA', 45, { underNeutralisation: 'RED' })] }));
     expect(insights.filter((insight) => insight.kind === 'neutralised-stops')).toEqual([]); // the SC on L44 is part of the incident
     expect(insights.find((insight) => insight.kind === 'red-flag')).toEqual({
       kind: 'red-flag',
-      incidents: [{ redFromLap: 45, redToLap: 45, before: { kind: 'SC', fromLap: 44, toLap: 44 }, after: { kind: 'SC', fromLap: 46, toLap: 46 }, stoppedBefore: 3 }],
+      incidents: [{ redFromLap: 45, redToLap: 45, before: { kind: 'SC', fromLap: 44, toLap: 44 }, after: { kind: 'SC', fromLap: 46, toLap: 46 }, stoppedBefore: 2 }], // CCC pitted on a green in-lap
     });
   });
 

@@ -58,6 +58,8 @@ export const ptBr = {
       title: 'Classificação', lede: 'Gap para o vencedor e posições ganhas desde o fim da 1ª volta.',
       position: 'Pos', driver: 'Piloto', gap: 'Gap', gained: '±V1', gainedHint: 'Posições ganhas ou perdidas desde o fim da 1ª volta', stops: 'Paradas',
       winner: 'Vencedor', retired: 'Abandono', lapped: (laps: number) => `+${plural(laps, 'volta', 'voltas')}`,
+      postRacePenalty: (seconds: number) => `+${seconds} s de punição`,
+      postRaceNote: 'Punições de tempo não cumpridas em pit stop já estão somadas, como no resultado oficial. Decisões tomadas depois da corrida, como desclassificações, não aparecem nos dados públicos.',
       ledeQualifying: 'Gap para o vencedor, posição no quali e posições ganhas desde o quali.',
       qualifying: 'Quali', qualifyingHint: 'Posição no quali (não é o grid de largada)',
       gainedQualifying: '±Q', gainedQualifyingHint: 'Posições ganhas ou perdidas desde a posição no quali',
@@ -70,7 +72,7 @@ export const ptBr = {
       title: 'Direção de prova', nav: 'Direção de prova',
       lede: 'Safety car, VSC, investigações e punições, volta a volta, na mesma escala da faixa da corrida.',
       lanes: { track: 'Pista', stewards: 'Comissários' },
-      kind: { 'safety-car': 'Safety car', vsc: 'VSC', 'neutral-ending': 'Fim do SC/VSC', 'red-flag': 'Bandeira vermelha', investigation: 'Investigação', 'no-action': 'Sem punição', penalty: 'Punição', 'penalty-served': 'Punição cumprida', 'black-white': 'Bandeira preta e branca' },
+      kind: { 'start-aborted': 'Largada adiada ou abortada', 'standing-start': 'Largada parada', reprimand: 'Advertência',  'safety-car': 'Safety car', vsc: 'VSC', 'neutral-ending': 'Fim do SC/VSC', 'red-flag': 'Bandeira vermelha', investigation: 'Investigação', 'no-action': 'Sem punição', penalty: 'Punição', 'penalty-served': 'Punição cumprida', 'black-white': 'Bandeira preta e branca' },
       markerTitle: (lap: string, kinds: string) => `${lap}: ${kinds}`,
       listTitle: 'Mensagens', original: 'Mensagens como a direção de prova publicou, em inglês.',
       none: 'Nenhuma mensagem de safety car, investigação ou punição nesta corrida.',
@@ -172,8 +174,9 @@ export const ptBr = {
       reason: {
         'leaving-track-advantage': 'ganhar vantagem fora da pista', 'track-limits': 'limites de pista', 'unsafe-rejoin': 'retorno inseguro à pista',
         'causing-collision': 'causar colisão', 'false-start': 'largada queimada', 'pit-speeding': 'excesso de velocidade no pit lane', 'unsafe-release': 'liberação insegura',
-        'forcing-off': 'jogar outro carro para fora', 'pit-lane': 'infração no pit lane', 'yellow-flag': 'desrespeito à bandeira amarela', 'safety-car': 'infração sob safety car', 'erratic-driving': 'direção errática', 'change-of-direction': 'mais de uma mudança de direção', 'blue-flags': 'ignorar bandeira azul', 'start-procedure': 'procedimento de largada', 'race-director': 'descumprir instrução da direção de prova', 'serving-penalty': 'cumprir punição de forma errada', incident: 'incidente (sem motivo informado)', other: 'motivo não informado',
+        'forcing-off': 'jogar outro carro para fora', 'pit-lane': 'infração no pit lane', 'yellow-flag': 'desrespeito à bandeira amarela', 'safety-car': 'infração sob safety car', 'erratic-driving': 'direção errática', 'change-of-direction': 'mais de uma mudança de direção', 'blue-flags': 'ignorar bandeira azul', 'start-procedure': 'procedimento de largada', 'race-director': 'descumprir instrução da direção de prova', 'serving-penalty': 'cumprir punição de forma errada', incident: 'incidente sem motivo informado', other: 'motivo não informado',
       } satisfies Record<PenaltyReason, string>,
+      incidentWith: (cars: string, turn: string | null) => `incidente${cars === '' ? '' : ` com ${cars}`}${turn === null ? '' : ` na ${turn}`}, sem motivo informado`,
       stopGo: 'stop and go', driveThrough: 'drive-through',
     },
     export: {

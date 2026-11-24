@@ -46,5 +46,7 @@ describe('penalty wording', () => {
     const text = plainText(i18n('en').writeInsight({ kind: 'penalties', groups }, (code) => code));
     expect(text).toContain('OCO drive-through (pit-lane speeding)');
     expect(text).toContain('BEA +10 s stop and go (“unsafe condition”)');
+    const incident = plainText(i18n('en').writeInsight({ kind: 'penalties', groups: [{ driver: 'ALB', seconds: 10, kind: 'time', reason: 'incident', rawReason: 'TURN 6 INCIDENT INVOLVING CARS 23 (ALB) AND 87 (BEA)', count: 1 }] }, (code) => code));
+    expect(incident).toContain('ALB +10 s (incident with BEA at T6, no reason given)');
   });
 });

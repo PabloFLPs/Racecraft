@@ -18,5 +18,12 @@ export function penaltyLength(group: Pick<PenaltyGroup, 'seconds' | 'kind'>, t: 
 
 /** The reason in the locale's words; a reason with no code keeps the upstream wording, quoted (it is data, in English). */
 export function penaltyReason(group: Pick<PenaltyGroup, 'reason' | 'rawReason'>, t: Messages): string {
-  return group.reason === 'other' && group.rawReason !== '' ? `“${group.rawReason.toLowerCase()}”` : t.debrief.penalties.reason[group.reason];
+  if (group.reason === 'other' && group.rawReason !== '') return `“${group.rawReason.toLowerCase()}”`;
+  // The incident itself, when no message gives a reason: "incident with BEA at T6, no reason given".
+  if (group.reason === 'incident') {
+    const turn = /TURN (\d+)/.exec(group.rawReason)?.[1];
+    const others = [...group.rawReason.matchAll(/\(([A-Z]{3})\)/g)].map((match) => match[1]).slice(1);
+    return t.debrief.penalties.incidentWith(others.join(', '), turn === undefined ? null : `T${turn}`);
+  }
+  return t.debrief.penalties.reason[group.reason];
 }

@@ -58,7 +58,7 @@ const setupRows = fingerprint === null ? [] : [...fingerprint.entries].sort((a, 
 const setupPoints = setupRows.flatMap((row) => (row.fastCornerMinVsMedianKmh === null ? [] : [{ code: row.driver, color: color(row.driver), x: row.topSpeedVsMedianKmh, y: row.fastCornerMinVsMedianKmh }]));
 const qualifying = debrief.qualifying;
 const wear = debrief.tyreWear;
-const wearGroups = wear === null ? [] : (['SOFT', 'MEDIUM', 'HARD'] as const).map((compound) => ({ compound, stints: wear.stints.filter((stint) => stint.compound === compound) })).map((group) => ({ ...group, least: group.stints.length > 1 ? group.stints.find((stint) => !stint.dryingTrack) : undefined })).filter((group) => group.stints.length > 0);
+const wearGroups = wear === null ? [] : (['SOFT', 'MEDIUM', 'HARD'] as const).map((compound) => ({ compound, stints: wear.stints.filter((stint) => stint.compound === compound) })).map((group) => ({ ...group, least: group.stints.length > 1 ? group.stints.find((stint) => !stint.dryingTrack && stint.wearSecPerLap >= 0) : undefined })).filter((group) => group.stints.length > 0);
 const qualifyingPosition = new Map((qualifying ?? []).map((row) => [row.driver, row.position]));
 const gainCell = (gained: number | null) => (gained === null ? null : gained > 0 ? { text: `▲${gained}`, cls: 'text-good' } : gained < 0 ? { text: `▼${-gained}`, cls: 'text-bad' } : { text: '·', cls: '' });
 const deltaCell = (value: number | null) => (value === null ? '—' : f.signed(value, 2));
@@ -125,7 +125,7 @@ const sections = [
               <tr data-driver={row.driver}>
                 <td class="num">{row.status === 'DNF' ? '—' : row.finalPosition}</td>
                 <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
-                <td class="num">{view.gapText(row)}</td>
+                <td class="num">{view.gapText(row)}{row.postRacePenaltySec > 0 && <span class="block text-xs text-bad" data-post-race-penalty>{t.debrief.classification.postRacePenalty(row.postRacePenaltySec)}</span>}</td>
                 {qualifying !== null && <td class="num">{qualified === undefined ? '—' : `P${qualified}`}</td>}
                 <td class="num">{gain === null ? '' : gain.cls === '' ? gain.text : <span class={gain.cls}>{gain.text}</span>}</td>
                 <td class="num">{row.pitStops}</td>
@@ -136,6 +136,7 @@ const sections = [
       </table>
     </div>
     {qualifying !== null && <p class="note mt-2">{t.debrief.classification.qualifyingNote}</p>}
+    <p class="note mt-1">{t.debrief.classification.postRaceNote}</p>
   </Section>
 
   {view.dryPhase && paceRows.length > 1 && (

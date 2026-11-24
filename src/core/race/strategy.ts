@@ -53,7 +53,9 @@ export function pitStops(session: RaceSession): PitStop[] {
         toCompound: outLap.compound,
         // Red-flag "stops" (tyre change in the pit lane while stopped) are not comparable: no pit-lane time.
         pitLaneSec: neutralisationOf(inLap.trackStatus) === 'RED' ? null : pitLaneSec,
-        underNeutralisation: neutralisationOf(inLap.trackStatus) ?? neutralisationOf(outLap.trackStatus),
+        // The stop happens when the car enters the pit lane, at the end of the in-lap: only that lap's
+        // status counts (an SC called while the car is already in the pit lane does not make it an SC stop).
+        underNeutralisation: neutralisationOf(inLap.trackStatus),
       });
     }
   }

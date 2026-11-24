@@ -134,6 +134,16 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
   - 3D relief leaves an empty band under the track on portrait phones.
   - Tyre-wear and classification tables scroll sideways at 360 px (12 and 62 px).
 
+- From the QA pass of 2026-11-24 (content), not fixed (no source in the public feed):
+  - Post-race decisions: disqualifications (Las Vegas 2025: Norris and Piastri) and penalties reversed
+    after the race (Antonelli, Australia 2025, from memory ~85%) are not in the data; the classification
+    note says so. A results source (or a small hand-kept list with citations) would fix it — owner decision.
+  - A car that did not start shows as "Retired" with 0 laps (Colapinto, Britain 2025).
+  - Bahrain 2026: one sesT glitch puts LEC (P4) at +26.8 s behind HAD (P5, +8.7 s); the winning margin
+    reads 2.23 s vs 2.307 s published.
+  - "Least wear" is only given to a positive slope now; negative slopes still lead the list (they are
+    explained in the note).
+
 5.0 ✅ (2026-11-24) "Kuala Lumpur" on the 2026 Bahrain GP: the race really was moved to Sepang, Malaysia
     (F1: "Bahrain Grand Prix in Malaysia", 4 Oct 2026). Pages now show "Sepang (Malásia)" / "Sepang
     (Malaysia)" (`circuitName`, src/i18n/events.ts); upstream data left as is.

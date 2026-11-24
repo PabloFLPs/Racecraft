@@ -410,3 +410,11 @@ test('lab: the elevation profile and the challenge chart fit the screen on phone
     expect(overflow).toBeLessThanOrEqual(1);
   }
 });
+
+test('unserved time penalties are added to the result (Monaco 2026: Hadjar third, Gasly +10 s)', async ({ page }) => {
+  await page.goto('/en/debrief/2026/monaco/');
+  const rows = page.locator('#classification tbody tr');
+  await expect(rows.nth(2)).toContainText('Hadjar');
+  await expect(page.locator('#classification tr', { hasText: 'Gasly' }).locator('[data-post-race-penalty]')).toHaveText('+10 s penalty');
+  await expect(page.locator('#classification')).toContainText('disqualifications');
+});

@@ -25,6 +25,10 @@ describe('qualifyingOrder', () => {
     ]);
     expect(order.map((row) => [row.driver, row.bestSec])).toEqual([['BBB', 80.0], ['AAA', 81.0], ['CCC', null]]);
   });
+  it('ranks race entrants with no qualifying lap last (Sainz and Stroll, Australia 2026)', () => {
+    const order = qualifyingOrder([lap('AAA', 'Q1', 80), lap('BBB', 'Q2', 79)], ['STR', 'AAA', 'SAI', 'BBB']);
+    expect(order.map((row) => [row.driver, row.position, row.bestSec])).toEqual([['BBB', 1, 79], ['AAA', 2, 80], ['SAI', 3, null], ['STR', 4, null]]);
+  });
   it('returns nothing when the feed has no segments', () => {
     expect(qualifyingOrder([lap('AAA', null, 80)])).toEqual([]);
   });

@@ -18,7 +18,7 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
       return [`Corrida em ${insight.phases.length} fases de pneus: `, insight.phases.map((p) => `${t.tyres.family[p.family]} (V${p.fromLap}–${p.toLap})`).join(' → '), '.'];
     case 'biggest-climber': {
       const parts = insight.climbers.map((c) => `${name(c.driver)} (P${c.fromPosition} → P${c.toPosition})`);
-      return [insight.climbers.length > 1 ? 'Maiores escaladas, empatadas: ' : 'Maior escalada: ', strong(parts.join(' e ')), `, ${insight.gained} posições ganhas desde o fim da 1ª volta.`];
+      return [insight.climbers.length > 1 ? 'Quem mais ganhou posições, empatados: ' : 'Quem mais ganhou posições: ', strong(parts.join(' e ')), `, ${insight.gained} posições ganhas desde o fim da 1ª volta.`];
     }
     case 'retirement':
       return ['Abandono: ', strong(name(insight.driver)), ` saiu da corrida na V${insight.lap} quando estava em P${insight.position}.`];
@@ -48,11 +48,11 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
         const lead = [
           incident.before === null ? '' : `${incident.before.kind === 'SC' ? 'Safety car' : 'VSC'} na ${span(incident.before.fromLap, incident.before.toLap)}, depois `,
           `${incident.before === null ? 'Bandeira' : 'bandeira'} vermelha na ${span(incident.redFromLap, incident.redToLap)}`,
-          incident.after === null ? '' : ` e relargada atrás do ${incident.after.kind === 'SC' ? 'safety car' : 'VSC'} (${span(incident.after.fromLap, incident.after.toLap)})`,
+          incident.after === null ? '' : ` e ${incident.after.kind === 'SC' ? 'safety car' : 'VSC'} de novo na ${span(incident.after.fromLap, incident.after.toLap)}`,
           ': ',
         ].join('');
         const story = incident.stoppedBefore > 0
-          ? [lead, strong(`${incident.stoppedBefore} piloto${incident.stoppedBefore === 1 ? '' : 's'}`), ` já ${incident.stoppedBefore === 1 ? 'tinha parado' : 'tinham parado'} sob o ${incident.before?.kind === 'SC' ? 'safety car' : 'VSC'}; a bandeira vermelha deu aos outros uma troca de pneus sem perder tempo no pit lane.`]
+          ? [lead, strong(`${incident.stoppedBefore} piloto${incident.stoppedBefore === 1 ? '' : 's'}`), ` já ${incident.stoppedBefore === 1 ? 'tinha parado' : 'tinham parado'} sob o ${incident.before?.kind === 'SC' ? 'safety car' : 'VSC'}; sob a bandeira vermelha qualquer um podia trocar de pneus sem perder tempo, então ${incident.stoppedBefore === 1 ? 'essa parada custou' : 'essas paradas custaram'} um tempo que os outros não perderam.`]
           : [lead, 'todo o grid trocou de pneus sem perder tempo no pit lane.'];
         return index === 0 ? story : [' ', ...story];
       });

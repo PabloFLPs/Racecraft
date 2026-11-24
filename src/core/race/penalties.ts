@@ -69,3 +69,22 @@ export function penalties(session: RaceSession): PenaltyGroup[] {
   }
   return [...groups.values()];
 }
+
+const SERVED_TIME = /PENALTY SERVED - (\d+) SECOND TIME PENALTY FOR CAR \d+ \((\w+)\)/;
+
+/**
+ * Time penalties never served in a pit stop, per driver, in seconds: the stewards add them to the race
+ * time after the finish (Gasly at Monaco 2026: two 5 s penalties, no "PENALTY SERVED"). Issued time
+ * penalties minus served ones; drive-throughs and stop-and-gos are served in the race.
+ */
+export function unservedTimePenalties(session: RaceSession): Map<string, number> {
+  const owed = new Map<string, number>();
+  for (const group of penalties(session)) if (group.kind === 'time') owed.set(group.driver, (owed.get(group.driver) ?? 0) + group.seconds * group.count);
+  for (const { message } of session.raceControl) {
+    const served = SERVED_TIME.exec(message);
+    if (served === null) continue;
+    const driver = served[2] ?? '';
+    owed.set(driver, (owed.get(driver) ?? 0) - Number(served[1]));
+  }
+  return new Map([...owed].filter(([, seconds]) => seconds > 0));
+}
