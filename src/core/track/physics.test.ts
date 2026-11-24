@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'vitest';
-import { airDensityAt, brakingDistance, CARS, corneringLimit, deceleration, GRAVITY, idealBrakePoint, simulateApproach, verticalLoad, type CarModel } from './physics.ts';
+import { airDensityAt, brakingDistance, CARS, corneringLimit, deceleration, F1_ERS, GRAVITY, idealBrakePoint, realisticTerms, simulateApproach, verticalLoad, type CarModel } from './physics.ts';
 
 // A car with no aero, so the analytic answer is (v1² - v2²) / (2·μ·g).
 const brick: CarModel = { massKg: 1000, mu: 1, liftAreaM2: 0, dragAreaM2: 0, entryFactor: 1, exitFactor: 1 };
@@ -119,5 +119,26 @@ describe('corneringLimit', () => {
   it('refuses impossible inputs instead of returning NaN', () => {
     expect(() => corneringLimit({ ...base, radiusM: 0 })).toThrow(RangeError);
     expect(() => corneringLimit({ ...base, mu: -1 })).toThrow(RangeError);
+  });
+});
+
+describe('realistic terms (ROADMAP 3.3)', () => {
+  const flat = { car: CARS.f1, entryKmh: 300, targetKmh: 100, approachM: 420, gradientAt: () => 0, curvatureAt: () => 0 };
+  it('trail braking moves the braking point earlier than the simple model', () => {
+    const simple = idealBrakePoint(flat);
+    const trailing = idealBrakePoint({ ...flat, realistic: realisticTerms('gt3') });
+    expect(trailing).toBeGreaterThan(simple + 5);
+  });
+  it('the simple model is unchanged when the terms are off', () => {
+    expect(idealBrakePoint({ ...flat, realistic: null })).toBeCloseTo(idealBrakePoint(flat), 6);
+    expect(simulateApproach(flat, 150).recoveredJ).toBeNull();
+  });
+  it('the F1 car recovers energy under braking, capped by the MGU-K power', () => {
+    const scenario = { ...flat, realistic: realisticTerms('f1') };
+    const run = simulateApproach(scenario, idealBrakePoint(scenario));
+    expect(run.recoveredJ).toBeGreaterThan(100_000);
+    // Never more than 350 kW for the whole run.
+    expect(run.recoveredJ ?? 0).toBeLessThanOrEqual(F1_ERS.maxPowerW * run.timeSec);
+    expect(simulateApproach({ ...flat, car: CARS.gt3, realistic: realisticTerms('gt3') }, 150).recoveredJ).toBeNull();
   });
 });

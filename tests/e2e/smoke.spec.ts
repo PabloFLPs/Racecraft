@@ -358,3 +358,17 @@ test('lab: the guided course lists stops in lap order and ticks a stop once its 
   await course.locator('button[data-challenge]').first().click();
   await expect(page.locator('#challenge')).toHaveAttribute('data-zone', zoneKey ?? '');
 });
+
+test('lab: the realistic model brakes earlier, reports F1 energy recovery and scores apart', async ({ page }) => {
+  await page.goto(`/en${TRACK}`);
+  const challenge = page.locator('#challenge');
+  await challenge.scrollIntoViewIfNeeded();
+  await challenge.getByRole('button', { name: 'F1', exact: true }).click();
+  await challenge.getByRole('button', { name: 'Realistic', exact: true }).click();
+  await expect(challenge.getByRole('button', { name: 'Realistic', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(challenge.locator('[data-model-hint]')).toBeVisible();
+  await challenge.locator('input[type=range]').fill('380');
+  await challenge.getByRole('button', { name: 'Brake', exact: true }).click();
+  await expect(challenge.locator('[data-recovered]')).toContainText('kJ', { timeout: 5000 });
+  await expect(challenge.locator('table')).toContainText('F1 (realistic)');
+});

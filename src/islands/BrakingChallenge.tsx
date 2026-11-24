@@ -2,7 +2,7 @@
 // with the ideal point and with what a flat track would ask for. Personal bests stay in this browser.
 import { useId, useState, useSyncExternalStore } from 'react';
 import { APPROACH_M, elevationAt, judgeAttempt, mergeBest, zoneScenario, type AttemptJudgement, type CarKey } from '../core/track/braking.ts';
-import { CARS } from '../core/track/physics.ts';
+import { CARS, realisticTerms } from '../core/track/physics.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { useStoredJson } from './browser-state.ts';
@@ -42,6 +42,8 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
   // The selected zone lives on the #challenge section, so a request made before hydration is not lost.
   const requested = useSyncExternalStore(subscribeToZoneRequests, requestedChallengeZone, () => null);
   const [car, setCar] = useState<CarKey>('gt3');
+  // ROADMAP 3.3: the lessons keep the simple model; the challenge can switch to the realistic one.
+  const [realistic, setRealistic] = useState(false);
   const [brakeAt, setBrakeAt] = useState(150);
   // Results and the reveal belong to one zone + car; changing either hides them.
   const [result, setResult] = useState<{ key: string; judgement: AttemptJudgement; improved: boolean } | null>(null);
@@ -52,8 +54,9 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
   const option = zones.find((zone) => zone.key === requested) ?? zones[0];
   const zone = option === undefined ? undefined : profile.brakingZones[option.zoneIndex];
   if (option === undefined || zone === undefined) return null;
-  const scenario = zoneScenario(profile, zone, CARS[car]);
-  const scenarioKey = `${option.key}|${car}`;
+  const scenario = { ...zoneScenario(profile, zone, CARS[car]), realistic: realistic ? realisticTerms(car) : null };
+  // Realistic attempts are scored apart ("Z3|gt3|real"): the two models have different ideal points.
+  const scenarioKey = `${option.key}|${car}${realistic ? '|real' : ''}`;
   const current = result !== null && result.key === scenarioKey ? result : null;
   const revealed = revealedKey === scenarioKey;
 
@@ -101,9 +104,9 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
   );
   const verdict = current?.judgement.verdict;
   const scoreRows = Object.entries(scores).flatMap(([key, best]) => {
-    const [zonePart, carPart] = key.split('|');
+    const [zonePart, carPart, modelPart] = key.split('|');
     const label = zones.find((z) => z.key === zonePart)?.label;
-    return label === undefined || (carPart !== 'road' && carPart !== 'gt3' && carPart !== 'f1') ? [] : [{ key, label, car: t.cars[carPart], best }];
+    return label === undefined || (carPart !== 'road' && carPart !== 'gt3' && carPart !== 'f1') ? [] : [{ key, label, car: modelPart === 'real' ? `${t.cars[carPart]} (${copy.model.tag})` : t.cars[carPart], best }];
   });
 
   return (
@@ -115,7 +118,12 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
           </select>
         </label>
         <CarPicker value={car} onChange={setCar} labels={t.cars} group={copy.car} />
+        <div role="group" aria-label={copy.model.label} className="flex gap-1.5">
+          <button type="button" className="btn" aria-pressed={!realistic} onClick={() => { setRealistic(false); setResult(null); }}>{copy.model.simple}</button>
+          <button type="button" className="btn" aria-pressed={realistic} onClick={() => { setRealistic(true); setResult(null); }}>{copy.model.realistic}</button>
+        </div>
       </div>
+      {realistic && <p className="mt-2 text-xs text-fog" data-model-hint>{copy.model.hint}</p>}
       <p className="mt-2 text-sm text-fog">{copy.scenario(scenario.entryKmh, scenario.targetKmh)}</p>
       <div className="chart-frame mt-3 overflow-x-auto" tabIndex={0}>
         <svg viewBox={`0 0 ${width} ${height}`} className="chart min-w-[560px]" aria-hidden="true">
@@ -148,6 +156,7 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
                 : copy[verdict].body(f.num(Math.abs(current.judgement.missM), 0), f.num(current.judgement.lossSec, verdict === 'early' ? 2 : 3))}
             </p>
             {current.improved && <p className="mt-1 text-sm text-good">{copy.personalBest}</p>}
+            {current.judgement.attempt.recoveredJ !== null && <p className="mt-1 text-sm text-fog" data-recovered>{copy.model.recovered(f.num(current.judgement.attempt.recoveredJ / 1000, 0))}</p>}
           </div>
         )}
         {revealed && (

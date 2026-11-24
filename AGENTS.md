@@ -106,7 +106,7 @@ the page HTML). Telemetry JSON: `/data/telemetry/<year>/<slug>.json` (best laps 
   `path` of x/y on the 10 m grid for the ghost lap — never per-driver positions, see docs/data-sources.md).
 - localStorage: `racecraft:theme` → `'light' | 'dark'` (absent = follow the system);
   `racecraft:my-driver` → `"HAM"` (JSON string) or absent;
-  `racecraft:challenge:<year>/<slug>` → `{ "<zoneKey>|<car>": { ok, lossSec, attempts } }` (also read by
+  `racecraft:challenge:<year>/<slug>` → `{ "<zoneKey>|<car>[|real]": { ok, lossSec, attempts } }` (`|real` = realistic model; also read by
   the guided course to tick stops; validator and `zoneDone` in `src/islands/lab-types.ts`).
   Treat storage as optional; the app must work when it throws.
 - Island props: never pass big arrays as props (Astro serialises each element). Encode them as one

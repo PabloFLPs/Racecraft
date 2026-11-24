@@ -31,10 +31,16 @@ export const CARS: Readonly<Record<'road' | 'gt3' | 'f1', CarModel>> = {
  * gradient = rise/run (+ uphill); verticalCurvature in 1/m (+ = compression/sag, − = crest).
  */
 export function deceleration(speedMs: number, gradient: number, verticalCurvature: number, car: CarModel, airDensity = AIR_DENSITY): number {
+  const parts = decelerationParts(speedMs, gradient, verticalCurvature, car, airDensity);
+  return parts.tyres + parts.dragAndSlope;
+}
+
+/** The same deceleration split into what the tyres provide and what drag and the slope add (m/s²). */
+export function decelerationParts(speedMs: number, gradient: number, verticalCurvature: number, car: CarModel, airDensity = AIR_DENSITY): { readonly tyres: number; readonly dragAndSlope: number } {
   const theta = Math.atan(gradient);
   const dynamicPressure = 0.5 * airDensity * speedMs * speedMs;
   const normalForce = car.massKg * GRAVITY * Math.cos(theta) + car.massKg * speedMs * speedMs * verticalCurvature + dynamicPressure * car.liftAreaM2;
-  return (car.mu * Math.max(normalForce, 0) + dynamicPressure * car.dragAreaM2 + car.massKg * GRAVITY * Math.sin(theta)) / car.massKg;
+  return { tyres: (car.mu * Math.max(normalForce, 0)) / car.massKg, dragAndSlope: (dynamicPressure * car.dragAreaM2 + car.massKg * GRAVITY * Math.sin(theta)) / car.massKg };
 }
 
 /** Distance (m) to slow from v1 to v2 on a constant gradient/curvature. */
@@ -59,6 +65,30 @@ export function verticalLoad(speedKmh: number, verticalCurvature: number): numbe
   return 1 + (speed * speed * verticalCurvature) / GRAVITY;
 }
 
+/**
+ * "Realistic" terms (ROADMAP 3.3), off by default so the lessons keep the simple model.
+ * - Trail braking: in the last `trailShare` of the speed-energy drop (v² − v_target²) the driver
+ *   turns in and eases off; braking force tapers linearly to `trailFloor` of the limit at the target
+ *   speed. Braking starts earlier and the zone gets longer, as real braking zones are.
+ * - Energy recovery (F1 only): the MGU-K harvests up to `maxPowerW` from the rear axle's share of the
+ *   braking force. At the grip limit it replaces friction braking, so it does not move the braking
+ *   point; it is reported as energy recovered in the zone.
+ * Parameter values are illustrative (docs/methods.md); teams publish none of them.
+ */
+export interface RealisticTerms {
+  readonly trailShare: number;
+  readonly trailFloor: number;
+  readonly ers: { readonly maxPowerW: number; readonly rearShare: number } | null;
+}
+
+export const TRAIL_BRAKING = { trailShare: 0.35, trailFloor: 0.4 } as const;
+/** 2026 MGU-K: 350 kW; rear share of braking force illustrative (brake balance is set per car and corner). */
+export const F1_ERS = { maxPowerW: 350_000, rearShare: 0.4 } as const;
+
+export function realisticTerms(carKey: 'road' | 'gt3' | 'f1'): RealisticTerms {
+  return { ...TRAIL_BRAKING, ers: carKey === 'f1' ? F1_ERS : null };
+}
+
 export interface ApproachScenario {
   readonly car: CarModel;
   readonly entryKmh: number;
@@ -68,11 +98,15 @@ export interface ApproachScenario {
   readonly gradientAt: (metresBeforeApex: number) => number;
   readonly curvatureAt: (metresBeforeApex: number) => number;
   readonly airDensity?: number;
+  /** Absent or null: the simple model (full braking force until the target speed). */
+  readonly realistic?: RealisticTerms | null;
 }
 
 export interface ApproachResult {
   readonly apexKmh: number;
   readonly timeSec: number;
+  /** Energy the MGU-K recovered in the zone (J); null without energy recovery. */
+  readonly recoveredJ: number | null;
   readonly samples: readonly { readonly metresBeforeApex: number; readonly speedKmh: number }[]; // every 5 m, for animation
 }
 
@@ -85,18 +119,33 @@ export function simulateApproach(scenario: ApproachScenario, brakeAtM: number, f
   const target = scenario.targetKmh / 3.6;
   let speed = scenario.entryKmh / 3.6;
   let timeSec = 0;
+  const realistic = scenario.realistic ?? null;
+  const energyDrop = Math.max(0, speed * speed - target * target);
+  let recoveredJ = realistic?.ers === null || realistic === null ? null : 0;
   const samples: { metresBeforeApex: number; speedKmh: number }[] = [];
   for (let s = scenario.approachM; s > 0; s -= step) {
     if (s <= brakeAtM && speed > target) {
       const gradient = flatTrack ? 0 : scenario.gradientAt(s);
       const curvature = flatTrack ? 0 : scenario.curvatureAt(s);
-      const decel = deceleration(speed, gradient, curvature, scenario.car, scenario.airDensity ?? AIR_DENSITY);
-      speed = Math.sqrt(Math.max(speed * speed - 2 * decel * step, target * target));
+      const parts = decelerationParts(speed, gradient, curvature, scenario.car, scenario.airDensity ?? AIR_DENSITY);
+      // Trail braking eases the tyres' share only: drag and the slope keep acting.
+      let tyres = parts.tyres;
+      if (realistic !== null && energyDrop > 0) {
+        const left = (speed * speed - target * target) / (realistic.trailShare * energyDrop);
+        if (left < 1) tyres *= realistic.trailFloor + (1 - realistic.trailFloor) * Math.max(0, left);
+      }
+      const before = speed;
+      speed = Math.sqrt(Math.max(speed * speed - 2 * (tyres + parts.dragAndSlope) * step, target * target));
+      if (recoveredJ !== null && realistic?.ers) {
+        const dt = step / ((before + speed) / 2);
+        const brakingPowerW = scenario.car.massKg * tyres * ((before + speed) / 2);
+        recoveredJ += Math.min(realistic.ers.maxPowerW, realistic.ers.rearShare * brakingPowerW) * dt;
+      }
     }
     timeSec += step / speed;
     if (Math.abs(s / 5 - Math.round(s / 5)) < 1e-9) samples.push({ metresBeforeApex: s, speedKmh: speed * 3.6 });
   }
-  return { apexKmh: speed * 3.6, timeSec, samples };
+  return { apexKmh: speed * 3.6, timeSec, recoveredJ, samples };
 }
 
 /** Latest braking point (m before apex) that still reaches the apex within `toleranceKmh` of the target. */

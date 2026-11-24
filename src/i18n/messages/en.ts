@@ -243,6 +243,11 @@ export const en: Messages = {
       flat: 'flat',
     },
     challenge: {
+      model: {
+        label: 'Braking model', simple: 'Simple', realistic: 'Realistic', tag: 'realistic',
+        hint: 'Realistic: trail braking (the driver eases off the brake while turning in) and, for the F1 car, energy recovery by the MGU-K. The lessons use the simple model.',
+        recovered: (kj: string) => `The MGU-K recovered about ${kj} kJ in this stop (up to 350 kW). It replaces part of the braking; it does not move the braking point.`,
+      },
       title: 'Where would you brake?',
       lede: 'Pick the corner and the car, set your braking point and brake. The simulation drives the track’s real elevation metre by metre.',
       zone: 'Corner', car: 'Car', scenario: (entry: number, target: number) => `In at ${entry} km/h, apex at ${target} km/h`,

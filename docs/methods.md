@@ -79,6 +79,18 @@ apex), early (> 6 m before the ideal point), on target. A "twist" (the climb hel
 matters more, or the reverse) is only named when the zone's vertical shape is actually a crest or a
 compression.
 
+**Realistic model** (`realisticTerms` in `physics.ts`, challenge only; lessons keep the simple model —
+proposed): (1) trail braking — in the last 35% of the speed-energy drop (v² − v_target²) the tyres'
+braking force tapers linearly to 40% at the target speed; drag and slope keep acting. (2) Energy
+recovery, F1 only — the MGU-K takes up to 350 kW from the rear axle's share (40%) of the tyres' braking
+power, reported as kJ per stop; at the grip limit it replaces friction braking, so it does not move the
+braking point. Effect: a downhill, Interlagos-T1-like F1 stop moves from ≈103 m to ≈130 m before the
+apex (real ≈180 m), ≈0.6 MJ recovered. Sources for the fixed numbers: 350 kW MGU-K and ~9 MJ per lap
+(F1technical, "F1MATHS: The telemetry reveals key differences between a 2026 and a 2025 flying lap at
+Spa-Francorchamps"). The 35% / 40% taper and the 40% rear share are illustrative (no published
+value). Confidence: ~50% on absolute distances; the direction (earlier, longer zones) is solid.
+Realistic scores are kept apart in the scoreboard (`<zone>|<car>|real`).
+
 **Guided course** (`courseStops` in `braking.ts`, proposed): challenge zones ranked by |GT3 elevation
 effect| (metres between the ideal braking point on the real relief and on a flat track), at most 7;
 when fewer than 5 qualify, the other zones fill in, ranked the same way, as stops to look at; shown in

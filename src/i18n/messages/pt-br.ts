@@ -246,6 +246,11 @@ export const ptBr = {
       flat: 'plano',
     },
     challenge: {
+      model: {
+        label: 'Modelo de frenagem', simple: 'Simples', realistic: 'Realista', tag: 'realista',
+        hint: 'Realista: trail braking (o piloto alivia o freio ao contornar a curva) e, no F1, recuperação de energia pelo MGU-K. As lições usam o modelo simples.',
+        recovered: (kj: string) => `O MGU-K recuperou cerca de ${kj} kJ nesta frenagem (até 350 kW). Isso substitui parte do freio, não muda o ponto de frenagem.`,
+      },
       title: 'Onde você frearia?',
       lede: 'Escolha a curva e o carro, ajuste o ponto de frenagem e aperte Frear. A simulação percorre o relevo real da pista, metro a metro.',
       zone: 'Curva', car: 'Carro', scenario: (entry: number, target: number) => `Entrada a ${entry} km/h, ápice a ${target} km/h`,
