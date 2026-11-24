@@ -32,6 +32,8 @@ test.describe('Stock Car debriefs (experimental)', () => {
     await expect(first.locator('td').nth(3)).toHaveText('1');
     // #24's drive-through is a p lap too: the page says every pit-lane visit counts.
     await expect(page.locator('[data-any-visit]')).toContainText('drive-through');
+    await expect(page.locator('[data-stewards-notes] li')).toHaveCount(2);
+    await expect(page.locator('[data-stewards-notes]')).toContainText('#24 - DRIVE THROUGH POR EXCESSO DE VELOCIDADE EM BOX');
     await expect(page.locator('#classification tr[data-driver="11"]')).toContainText('1 volta completada');
   });
 

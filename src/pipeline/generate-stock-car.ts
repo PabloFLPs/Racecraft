@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import { buildTimingDebrief } from '../application/build-timing-debrief.ts';
 import type { Debrief, SeriesNote } from '../core/race/types.ts';
-import { lapCountMismatches, parseLapChart, parseLapSheet, parseResults, readTextItems, toTimingSession } from './adapters/chronon-pdf.ts';
+import { joinAnnouncementLines, lapCountMismatches, parseAnnouncements, parseLapChart, parseLapSheet, parseResults, readTextItems, toTimingSession } from './adapters/chronon-pdf.ts';
 import { chrononCachePath, type ChrononRace } from './source/chronon.ts';
 
 export const CHRONON_CREDIT = 'Chronon (cronometragem oficial da Stock Car Pro Series)';
@@ -32,7 +32,8 @@ export async function roundTeamOrder(races: readonly ChrononRace[], cacheDir: st
 export async function generateStockCarDebrief(race: ChrononRace, cacheDir: string, generatedAt: Date, teamOrder?: readonly string[]): Promise<Debrief> {
   const lapItems = await readTextItems(chrononCachePath(cacheDir, race.year, race.lapSheetUrl));
   const sheet = parseLapSheet(lapItems);
-  const results = parseResults(await readTextItems(chrononCachePath(cacheDir, race.year, race.resultsUrl)));
+  const resultItems = await readTextItems(chrononCachePath(cacheDir, race.year, race.resultsUrl));
+  const results = parseResults(resultItems);
   const chart = parseLapChart(lapItems);
   const names = new Map(sheet.cars.map((car) => [car.carNumber, car.name]));
   const codes = [...new Set([...results.map((row) => row.carNumber), ...sheet.cars.map((car) => car.carNumber)])];
@@ -56,5 +57,6 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
     notes,
     lapCountMismatches: lapCountMismatches(sheet, results).map((row) => ({ driver: row.carNumber, lapSheet: row.lapSheet, results: row.results })),
     ...(teamOrder === undefined ? {} : { teamOrder }),
+    stewardsNotes: joinAnnouncementLines(parseAnnouncements(resultItems)),
   }, generatedAt);
 }

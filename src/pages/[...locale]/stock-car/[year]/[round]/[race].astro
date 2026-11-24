@@ -157,6 +157,13 @@ const sections = [
     </div>
     {timing.notes.map((note) => note.code === 'inverted-grid' && <p class="callout mt-3" data-inverted-grid>{s.classification.invertedGrid(note.positions)}</p>)}
     {timing.startOrder !== null && <p class="note mt-2">{s.classification.startNote}</p>}
+    {timing.stewardsNotes.length > 0 && (
+      <div class="mt-5" data-stewards-notes>
+        <h3 class="heading text-lg">{s.classification.stewardsTitle}</h3>
+        <ul class="measure mt-2 space-y-1 text-sm">{timing.stewardsNotes.map((note) => <li class="border-l-2 border-line pl-3" lang="pt-BR">{note}</li>)}</ul>
+        <p class="note mt-2">{s.classification.stewardsNote}</p>
+      </div>
+    )}
     {timing.lapCountMismatches.length > 0 && <p class="note mt-1 text-bad">{s.classification.mismatch(timing.lapCountMismatches.map((row) => `#${row.driver} (${row.lapSheet}/${row.results ?? '—'})`).join(', '))}</p>}
   </Section>
 

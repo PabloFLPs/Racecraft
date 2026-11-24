@@ -568,3 +568,17 @@ export async function readTextItems(path: string): Promise<TextItem[]> {
     await loading.destroy();
   }
 }
+
+/**
+ * Printed announcement lines → one entry per note. A note starts with a car ("#24 - …") or a team
+ * ("EQUIPE …", "EQUIPES …"); any other line continues the note above it (the sheet wraps long notes).
+ */
+export function joinAnnouncementLines(lines: readonly string[]): string[] {
+  const notes: string[] = [];
+  for (const line of lines) {
+    const startsNote = /^#\d/.test(line) || /^EQUIPES?\b/i.test(line) || notes.length === 0;
+    if (startsNote) notes.push(line);
+    else notes[notes.length - 1] = `${notes[notes.length - 1] as string} ${line}`;
+  }
+  return notes;
+}

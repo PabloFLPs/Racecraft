@@ -35,6 +35,7 @@ function input(overrides: Partial<TimingRaceInput> = {}): TimingRaceInput {
     startOrder: ['38', '73', '21'],
     notes: [{ code: 'inverted-grid', positions: 12 }],
     lapCountMismatches: [],
+    stewardsNotes: ['#73 - ADVERTÊNCIA'],
     ...overrides,
   };
 }
@@ -70,7 +71,7 @@ describe('buildTimingDebrief', () => {
   it('keeps the timing-only block: notes, race kind, start order and any lap-count mismatch', () => {
     const mismatch = { driver: '21', lapSheet: 2, results: 3 };
     const timing = buildTimingDebrief(input({ lapCountMismatches: [mismatch] }), GENERATED).timingOnly;
-    expect(timing).toMatchObject({ notes: [{ code: 'inverted-grid', positions: 12 }], race: { round: 1, kind: 'sprint' }, startOrder: ['38', '73', '21'], lapCountMismatches: [mismatch] });
+    expect(timing).toMatchObject({ notes: [{ code: 'inverted-grid', positions: 12 }], race: { round: 1, kind: 'sprint' }, startOrder: ['38', '73', '21'], lapCountMismatches: [mismatch], stewardsNotes: ['#73 - ADVERTÊNCIA'] });
   });
 
   it('colours teams in the order of their best finish; teammates share one; names lose only their capitals', () => {

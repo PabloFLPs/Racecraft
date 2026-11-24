@@ -315,6 +315,8 @@ export const en: Messages = {
       car: 'Car', start: 'Start', startHint: 'Starting position as recorded by the timing (lap 0 of Chronon’s lap chart)',
       gained: '±S', gainedHint: 'Places gained or lost since the start', best: 'Best lap',
       notClassified: 'Not classified', notClassifiedHint: (laps: number) => `${plural(laps, 'lap', 'laps')} completed`,
+      stewardsTitle: 'Stewards’ notes',
+      stewardsNote: 'As printed (in Portuguese) on Chronon’s results sheet. Appeals and decisions published later don’t appear here.',
       startNote: 'Start: the order the timing recorded when the race began (lap 0 of Chronon’s lap chart), grid changes included.',
       invertedGrid: (positions: number) => `Grid: the top ${positions} of qualifying in reverse order (2026 sporting regulations, Art. 8.2). Without the qualifying sheet, this page doesn’t show the qualifying order.`,
       mismatch: (cars: string) => `The two sheets disagree on the lap count of: ${cars}. The charts use the lap-by-lap sheet.`,

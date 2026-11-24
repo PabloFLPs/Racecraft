@@ -55,6 +55,8 @@ export interface TimingRaceInput {
    * so a team keeps its colour on both pages; absent = the order of this race's classification.
    */
   readonly teamOrder?: readonly string[];
+  /** The stewards' notes as printed (Chronon results sheet), one per note. */
+  readonly stewardsNotes: readonly string[];
 }
 
 /**
@@ -204,6 +206,7 @@ export function buildTimingDebrief(input: TimingRaceInput, generatedAt: Date): D
       race: { round: input.round, kind: input.kind },
       startOrder: input.startOrder,
       lapCountMismatches: input.lapCountMismatches,
+      stewardsNotes: input.stewardsNotes,
     },
   };
 }

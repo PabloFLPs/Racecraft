@@ -9,6 +9,7 @@ import { lapChartFromCrossings, timingStints } from '../../core/race/timing.ts';
 import {
   ChrononParseError,
   lapCountMismatches,
+  joinAnnouncementLines,
   parseAnnouncements,
   parseLapChart,
   parseClock,
@@ -222,6 +223,22 @@ describe('parseResults', () => {
 
   it('throws when there is no result table', () => {
     expect(() => parseResults([item(1, 'Page 1/1', 500, 40)])).toThrow(/No result rows/);
+  });
+});
+
+describe('joinAnnouncementLines', () => {
+  it('joins a note wrapped over two printed lines; a car or a team starts a new note', () => {
+    expect(joinAnnouncementLines([
+      'EQUIPES STERLING RACING E TEAM RC - PENALIZADOS EM 5 UPS POR TREINO',
+      'DE PIT STOP NO BOX ABERTO - ART. 8.2.5.4',
+      '#24 - DRIVE THROUGH POR EXCESSO DE VELOCIDADE EM BOX - (65,1)',
+      'EQUIPE SG28 POWERED - MULTADA',
+    ])).toEqual([
+      'EQUIPES STERLING RACING E TEAM RC - PENALIZADOS EM 5 UPS POR TREINO DE PIT STOP NO BOX ABERTO - ART. 8.2.5.4',
+      '#24 - DRIVE THROUGH POR EXCESSO DE VELOCIDADE EM BOX - (65,1)',
+      'EQUIPE SG28 POWERED - MULTADA',
+    ]);
+    expect(joinAnnouncementLines([])).toEqual([]);
   });
 });
 

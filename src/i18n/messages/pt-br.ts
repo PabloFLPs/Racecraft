@@ -318,6 +318,8 @@ export const ptBr = {
       car: 'Carro', start: 'Largada', startHint: 'Posição de largada registrada pela cronometragem (volta 0 do lapchart da Chronon)',
       gained: '±L', gainedHint: 'Posições ganhas ou perdidas desde a largada', best: 'Melhor volta',
       notClassified: 'Não classificado', notClassifiedHint: (laps: number) => (laps === 1 ? '1 volta completada' : `${laps} voltas completadas`),
+      stewardsTitle: 'Avisos dos comissários',
+      stewardsNote: 'Como impressos na folha de resultado da Chronon. Recursos e decisões publicadas depois não aparecem aqui.',
       startNote: 'Largada: a ordem que a cronometragem registrou no início da corrida (volta 0 do lapchart da Chronon), já com as mudanças de grid.',
       invertedGrid: (positions: number) => `Grid: os ${positions} primeiros do treino classificatório em ordem invertida (regulamento esportivo 2026, art. 8.2). Sem a folha do treino, esta página não mostra essa ordem.`,
       mismatch: (cars: string) => `As duas folhas discordam no número de voltas de: ${cars}. Os gráficos usam a folha volta a volta.`,
