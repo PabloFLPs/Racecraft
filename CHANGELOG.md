@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.31.0 — 2026-11-24
+
+### Features
+
+- **core:** terrain relief math for circuits without car positions (1753aa5)
+
 ## 0.30.0 — 2026-11-24
 
 ### Features
