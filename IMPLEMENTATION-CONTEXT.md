@@ -3,6 +3,23 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 — phase 6: lab backlog (payload trim, 3.2, 3.3, 3.4)
+
+- **Payload first:** explorer and challenge profiles now travel as integer deltas at the same
+  precision; lab page 49.5 → 33.2 KB gz (curvature kept to 1e-8 1/m instead of 4 significant digits).
+- **Pablo (applied):** sim import (3.1) skipped until a sample; C (racing lines from sim exports)
+  recorded under ROADMAP 3.1 as later.
+- **Proposed:**
+  - Guided course (3.2): challenge zones ranked by the GT3 elevation effect, max 7; fewer than 5 →
+    other zones fill in as "look only" stops; lap order. Progress reuses the challenge scoreboard
+    (no new storage key). Buttons reuse the page's `data-challenge` / `data-cursor` handler.
+  - Realistic model (3.3), challenge only: trail-braking taper (35% of the energy drop, floor 40%,
+    tyres' force only) and F1 MGU-K energy (350 kW cap, 40% rear share) reported in kJ, not as a
+    braking effect (at the grip limit it replaces friction braking). Taper and rear share are
+    illustrative; scores kept apart as `<zone>|<car>|real`.
+  - Follow camera and keyboard (3.4): 42% distance, target slides to the car at 6/s; arrows rotate
+    15° / tilt 6°, + − zoom, F follow, 0 recentre.
+
 ## 2026-11-24 — phase 5: debrief backlog (2.6b, 2.7, 2.2, 2.1, 2.4, 2.5, 2.6, 2.9)
 
 - **Found:** the repo was at v0.17.1 (`203ce4d`, car markers back to dots), not v0.17.0 as in the
