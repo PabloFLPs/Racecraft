@@ -289,3 +289,11 @@ test('duel on any lap: a stint\'s best lap loads on demand and goes in the link'
   await expect(page.getByTestId('duel-legend')).toContainText(`NOR L${value}`);
   await expect(page.locator('#duel [data-export-lede]')).toContainText('chosen laps');
 });
+
+test('classification shows the qualifying position, labelled as not the grid', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  const section = page.locator('#classification');
+  await expect(section.locator('thead')).toContainText('Quali');
+  await expect(section.locator('tbody tr').first().locator('td').nth(3)).toHaveText(/^P\d+$/);
+  await expect(section).toContainText('not the starting grid');
+});

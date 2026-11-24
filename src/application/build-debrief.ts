@@ -18,6 +18,7 @@ import { neutralisedLaps, pitBattles, pitStops, stintsByDriver } from '../core/r
 import type { SwitchWindow } from '../core/race/types.ts';
 import type { LapTelemetryInput } from '../core/race/analysis.ts';
 import { setupFingerprint } from '../core/race/setup-fingerprint.ts';
+import { qualifyingOrder } from '../core/race/qualifying.ts';
 import { DEBRIEF_SCHEMA_VERSION, type Compound, type Debrief, type Lap, type RaceSession, type StintLapTrace, type TelemetryGap, type TelemetryGapReason, type TelemetrySample, type TelemetrySet } from '../core/race/types.ts';
 
 /** A lap's telemetry, or the reason it is unavailable (missing file, GPS dropout...). Never throws for data problems. */
@@ -59,6 +60,8 @@ async function loadStintLaps(session: RaceSession, set: TelemetrySet, telemetry:
   }
   return out;
 }
+
+const nonEmpty = <T>(list: readonly T[]): readonly T[] | null => (list.length === 0 ? null : list);
 
 /** `generatedAt` is injected (not read from the clock) so the same inputs always produce the same dataset. */
 export async function buildDebrief(session: RaceSession, telemetry: TelemetryPort, source: string, generatedAt: Date): Promise<Debrief> {
@@ -148,5 +151,6 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
     telemetry: telemetrySet,
     corners: session.corners,
     setupFingerprint: setupFingerprint(telemetrySet, session.corners),
+    qualifying: session.qualifying === null ? null : nonEmpty(qualifyingOrder(session.qualifying)),
   };
 }

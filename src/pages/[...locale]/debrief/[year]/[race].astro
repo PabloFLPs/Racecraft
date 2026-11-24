@@ -15,6 +15,7 @@ import TelemetryDuel from '../../../../islands/TelemetryDuel.tsx';
 import ExportActions from '../../../../islands/ExportActions.tsx';
 import { races, driverLookup } from '../../../../lib/data.ts';
 import { INSIGHT_THRESHOLDS } from '../../../../core/race/insights.ts';
+import { gainedFromQualifying } from '../../../../core/race/qualifying.ts';
 import { debriefView, storyText } from '../../../../lib/debrief-view.ts';
 import { i18n } from '../../../../i18n/index.ts';
 import { localeFromParam, localeParam, LOCALES } from '../../../../i18n/locales.ts';
@@ -52,6 +53,9 @@ const fingerprint = debrief.setupFingerprint;
 const classOrder = new Map(debrief.classification.map((row, index) => [row.driver, index]));
 const setupRows = fingerprint === null ? [] : [...fingerprint.entries].sort((a, b) => (classOrder.get(a.driver) ?? 99) - (classOrder.get(b.driver) ?? 99));
 const setupPoints = setupRows.flatMap((row) => (row.fastCornerMinVsMedianKmh === null ? [] : [{ code: row.driver, color: color(row.driver), x: row.topSpeedVsMedianKmh, y: row.fastCornerMinVsMedianKmh }]));
+const qualifying = debrief.qualifying;
+const qualifyingPosition = new Map((qualifying ?? []).map((row) => [row.driver, row.position]));
+const gainCell = (gained: number | null) => (gained === null ? null : gained > 0 ? { text: `▲${gained}`, cls: 'text-good' } : gained < 0 ? { text: `▼${-gained}`, cls: 'text-bad' } : { text: '·', cls: '' });
 const deltaCell = (value: number | null) => (value === null ? '—' : f.signed(value, 2));
 const deltaClass = (value: number | null) => (value === null || value === 0 ? '' : value < 0 ? 'text-good' : 'text-bad');
 const sections = [
@@ -93,23 +97,35 @@ const sections = [
     </div>
   </Section>
 
-  <Section id="classification" title={t.debrief.classification.title} lede={t.debrief.classification.lede}>
+  <Section id="classification" locale={locale} terms={qualifying === null ? [] : ['qualifying-position']} title={t.debrief.classification.title} lede={qualifying === null ? t.debrief.classification.lede : t.debrief.classification.ledeQualifying}>
     <div class="table-scroll" tabindex="0">
       <table class="data-table">
-        <thead><tr><th class="num">{t.debrief.classification.position}</th><th>{t.debrief.classification.driver}</th><th class="num">{t.debrief.classification.gap}</th><th class="num" title={t.debrief.classification.gainedHint}><abbr title={t.debrief.classification.gainedHint}>{t.debrief.classification.gained}</abbr></th><th class="num">{t.debrief.classification.stops}</th></tr></thead>
+        <thead><tr>
+          <th class="num">{t.debrief.classification.position}</th><th>{t.debrief.classification.driver}</th><th class="num">{t.debrief.classification.gap}</th>
+          {qualifying === null
+            ? <th class="num" title={t.debrief.classification.gainedHint}><abbr title={t.debrief.classification.gainedHint}>{t.debrief.classification.gained}</abbr></th>
+            : <><th class="num"><abbr title={t.debrief.classification.qualifyingHint}>{t.debrief.classification.qualifying}</abbr></th><th class="num"><abbr title={t.debrief.classification.gainedQualifyingHint}>{t.debrief.classification.gainedQualifying}</abbr></th></>}
+          <th class="num">{t.debrief.classification.stops}</th>
+        </tr></thead>
         <tbody>
-          {debrief.classification.map((row) => (
-            <tr data-driver={row.driver}>
-              <td class="num">{row.status === 'DNF' ? '—' : row.finalPosition}</td>
-              <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
-              <td class="num">{view.gapText(row)}</td>
-              <td class="num">{row.positionsGained === null ? '' : row.positionsGained > 0 ? <span class="text-good">▲{row.positionsGained}</span> : row.positionsGained < 0 ? <span class="text-bad">▼{-row.positionsGained}</span> : '·'}</td>
-              <td class="num">{row.pitStops}</td>
-            </tr>
-          ))}
+          {debrief.classification.map((row) => {
+            const gain = gainCell(qualifying === null ? row.positionsGained : gainedFromQualifying(row, qualifying));
+            const qualified = qualifyingPosition.get(row.driver);
+            return (
+              <tr data-driver={row.driver}>
+                <td class="num">{row.status === 'DNF' ? '—' : row.finalPosition}</td>
+                <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td class="num">{view.gapText(row)}</td>
+                {qualifying !== null && <td class="num">{qualified === undefined ? '—' : `P${qualified}`}</td>}
+                <td class="num">{gain === null ? '' : gain.cls === '' ? gain.text : <span class={gain.cls}>{gain.text}</span>}</td>
+                <td class="num">{row.pitStops}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
+    {qualifying !== null && <p class="note mt-2">{t.debrief.classification.qualifyingNote}</p>}
   </Section>
 
   {view.dryPhase && paceRows.length > 1 && (

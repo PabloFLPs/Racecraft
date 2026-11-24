@@ -6,7 +6,7 @@ import type { Locale } from './locales.ts';
 export const TERM_IDS = [
   'stint', 'compound', 'undercut', 'overcut', 'pit-lane', 'pit-loss', 'safety-car', 'vsc', 'red-flag', 'neutralised',
   'lap-leader', 'field-median', 'switch-window', 'median-pace', 'rule-107', 'speed-trap', 'delta', 'gradient',
-  'crest', 'compression', 'vertical-load', 'ideal-point', 'trail-braking', 'ghost-lap', 'setup',
+  'crest', 'compression', 'vertical-load', 'ideal-point', 'trail-braking', 'ghost-lap', 'setup', 'qualifying-position',
 ] as const;
 export type TermId = (typeof TERM_IDS)[number];
 
@@ -31,6 +31,7 @@ const PT_BR: Readonly<Record<TermId, Entry>> = {
   'switch-window': { term: 'Troca de pneus', definition: 'As voltas em que o pelotão passou de um tipo de pneu para outro (de intermediários para slicks, por exemplo). Quem acerta a volta da troca ganha muito tempo.' },
   'median-pace': { term: 'Ritmo pela mediana', definition: 'O tempo de volta do meio da lista de voltas limpas de cada piloto. A mediana ignora uma volta muito lenta ou muito rápida, ao contrário da média.' },
   'rule-107': { term: 'Regra dos 107%', definition: 'Uma volta mais de 7% mais lenta que a melhor é tratada como feita em outras condições (tráfego, chuva, problema) e fica fora da comparação.' },
+  'qualifying-position': { term: 'Posição no quali', definition: 'A ordem do treino classificatório: quem chegou ao Q3, pelo melhor tempo no Q3; depois quem caiu no Q2 e no Q1, pelo tempo de cada fase. Não é o grid de largada, porque punições no grid não aparecem nos dados públicos.' },
   'speed-trap': { term: 'Speed trap', definition: 'Ponto fixo da pista onde a velocidade de cada carro é medida. Não é necessariamente a velocidade máxima da volta.' },
   delta: { term: 'Delta', definition: 'A diferença de tempo acumulada entre duas voltas, ponto a ponto. Quando a linha sobe, o piloto B está perdendo tempo para o A naquele trecho.' },
   gradient: { term: 'Inclinação', definition: 'Quanto a pista sobe ou desce, em porcentagem: −5% quer dizer descer 5 m a cada 100 m. Na descida, a gravidade empurra o carro e a frenagem fica mais longa.' },
@@ -59,6 +60,7 @@ const EN: Readonly<Record<TermId, Entry>> = {
   'switch-window': { term: 'Tyre switch', definition: 'The laps in which the field moved from one kind of tyre to another (intermediates to slicks, for example). Picking the right lap to switch gains a lot of time.' },
   'median-pace': { term: 'Median pace', definition: 'The lap time in the middle of each driver’s clean laps. Unlike the average, the median ignores one very slow or very fast lap.' },
   'rule-107': { term: '107% rule', definition: 'A lap more than 7% slower than the best is treated as set in other conditions (traffic, rain, a problem) and left out of the comparison.' },
+  'qualifying-position': { term: 'Qualifying position', definition: 'The qualifying order: drivers who reached Q3 by their best Q3 time, then those out in Q2 and Q1 by their time in that part. It is not the starting grid, because grid penalties are not in the public data.' },
   'speed-trap': { term: 'Speed trap', definition: 'A fixed point on the track where each car’s speed is measured. It is not necessarily the top speed of the lap.' },
   delta: { term: 'Delta', definition: 'The time difference between two laps, accumulated point by point. When the line rises, driver B is losing time to A on that stretch.' },
   gradient: { term: 'Gradient', definition: 'How much the track climbs or falls, in percent: −5% means dropping 5 m every 100 m. Downhill, gravity pushes the car and braking takes longer.' },

@@ -4,6 +4,7 @@
 import { column, DataSourceError, rawUrl, type SessionRef, type TracingInsightsClient } from '../source/client.ts';
 import { isRecord, toBoolean, toNumber, toText, type Columnar } from '../source/coerce.ts';
 import type { Compound, Corner, Driver, Lap, RaceControlMessage, RaceSession, TelemetrySample } from '../../core/race/types.ts';
+import type { QualifyingLap, QualifyingSegment } from '../../core/race/qualifying.ts';
 
 export { DataSourceError, type SessionRef };
 
@@ -88,13 +89,50 @@ function parseRaceControl(value: unknown, url: string): RaceControlMessage[] {
   return messages.map((message, index) => ({ lap: toNumber(laps[index]), message: toText(message) }));
 }
 
+const SEGMENTS: readonly QualifyingSegment[] = ['Q1', 'Q2', 'Q3'];
+
+function parseQualifying(value: unknown, url: string): QualifyingLap[] {
+  const data = asColumnar(value, url);
+  const driver = column(data, 'drv', url);
+  const time = column(data, 'time', url);
+  const segment = column(data, 'qs', url);
+  const deleted = column(data, 'del', url);
+  return driver.map((code, index) => {
+    const part = toText(segment[index]);
+    return {
+      driver: toText(code),
+      segment: (SEGMENTS as readonly string[]).includes(part) ? (part as QualifyingSegment) : null,
+      timeSec: toNumber(time[index]),
+      deleted: toBoolean(deleted[index]) ?? false,
+    };
+  });
+}
+
+/**
+ * The same Grand Prix's qualifying laps, or null when that session is not published (or not cached
+ * offline). The page then says the qualifying position is unavailable; other errors propagate.
+ */
+async function loadQualifying(client: TracingInsightsClient, ref: SessionRef): Promise<QualifyingLap[] | null> {
+  const qualifying = { ...ref, sessionName: 'Qualifying' };
+  try {
+    return parseQualifying(await client.json(qualifying, 'session_laptimes.json'), rawUrl(qualifying, 'session_laptimes.json'));
+  } catch (error: unknown) {
+    if (error instanceof DataSourceError && (error.status === 404 || client.options.offline)) {
+      console.warn(`No qualifying for ${ref.eventName}: ${error.message}`);
+      return null;
+    }
+    throw error;
+  }
+}
+
 export async function loadRaceSession(client: TracingInsightsClient, ref: SessionRef): Promise<RaceSession> {
-  const [driversRaw, lapsRaw, cornersRaw, rcmRaw, infoRaw] = await Promise.all([
+  const [driversRaw, lapsRaw, cornersRaw, rcmRaw, infoRaw, qualifying] = await Promise.all([
     client.json(ref, 'drivers.json'),
     client.json(ref, 'session_laptimes.json'),
     client.json(ref, 'corners.json'),
     client.json(ref, 'rcm.json'),
     client.json(ref, 'session_info.json'),
+    loadQualifying(client, ref),
   ]);
   const cornerData = parseCorners(cornersRaw, rawUrl(ref, 'corners.json'));
   const info = isRecord(infoRaw) ? infoRaw : {};
@@ -112,6 +150,7 @@ export async function loadRaceSession(client: TracingInsightsClient, ref: Sessio
     laps: parseLaps(lapsRaw, rawUrl(ref, 'session_laptimes.json')),
     corners: cornerData.corners,
     raceControl: parseRaceControl(rcmRaw, rawUrl(ref, 'rcm.json')),
+    qualifying,
   };
 }
 

@@ -66,6 +66,7 @@ export function buildSession(cars: readonly CarScript[], totalLaps?: number): Ra
     laps: withPositions,
     corners: [],
     raceControl: [],
+    qualifying: null,
   };
 }
 

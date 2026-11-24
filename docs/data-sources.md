@@ -69,6 +69,8 @@ table above. This is a risk summary, not legal advice.
   (~20 m at 300 km/h), so time differences between drivers inside one corner are meaningful at
   roughly the 0.05 s level, not in milliseconds. The `acc_x/acc_y` channels are derived by
   TracingInsights from speed and the path, not measured.
+- Qualifying comes from the same Grand Prix's `Qualifying/session_laptimes.json`; its `qs` column
+  says which part (Q1/Q2/Q3) each lap belongs to. There is no results or grid file upstream.
 - Everything else on the pages (insights, switch windows, what-if, physics) is **our analysis** of
   that data, with the methods and limits in docs/methods.md. It is not official.
 

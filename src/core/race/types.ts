@@ -1,4 +1,5 @@
 // Domain types for a post-race debrief. Pure data — no I/O here.
+import type { QualifyingLap, QualifyingRow } from './qualifying.ts';
 
 export type Compound = 'SOFT' | 'MEDIUM' | 'HARD' | 'INTERMEDIATE' | 'WET' | 'UNKNOWN';
 export type TyreFamily = 'slick' | 'inter' | 'wet' | 'unknown';
@@ -64,6 +65,8 @@ export interface RaceSession {
   readonly laps: readonly Lap[];
   readonly corners: readonly Corner[];
   readonly raceControl: readonly RaceControlMessage[];
+  /** The Grand Prix's qualifying laps; null when the session is not available. */
+  readonly qualifying: readonly QualifyingLap[] | null;
 }
 
 // ---------- Analysis output (what the web page consumes) ----------
@@ -277,7 +280,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 5; // 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 6; // 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
@@ -314,4 +317,6 @@ export interface Debrief {
   readonly corners: readonly Corner[];
   /** null when the telemetry can't support it (see setup-fingerprint.ts gates). */
   readonly setupFingerprint: SetupFingerprint | null;
+  /** Qualifying order (not the grid: penalties are not in the data); null without a qualifying session. */
+  readonly qualifying: readonly QualifyingRow[] | null;
 }
