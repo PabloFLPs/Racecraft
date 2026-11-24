@@ -3,7 +3,8 @@
 // (MIT, pinned), allowed only in this file (tests/unit/architecture.test.ts), like pdf.js for Chronon.
 // The crop is small; it is saved next to the tile so later runs don't need the 41 MB tile.
 
-import { access, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import type { ElevationGrid } from '../../core/track/terrain.ts';
 
 export class DemError extends Error {
@@ -30,10 +31,13 @@ export interface DemCrop {
 
 const RASTER_PIXEL_IS_POINT = 2;
 
-/** Read the cells covering `bounds` (plus one cell of margin) from a north-up WGS 84 GeoTIFF. */
-export async function cropGeoTiff(tifPath: string, bounds: Bounds): Promise<DemCrop['grid']> {
-  const { fromFile } = await import('geotiff');
-  const tiff = await fromFile(tifPath);
+/**
+ * Read the cells covering `bounds` (plus one cell of margin) from a north-up WGS 84 GeoTIFF: a local
+ * path, or an http(s) URL of a Cloud-Optimised GeoTIFF (only the tiles needed are requested, by range).
+ */
+export async function cropGeoTiff(tifPath: string, bounds: Bounds, headers: Readonly<Record<string, string>> = {}): Promise<DemCrop['grid']> {
+  const { fromFile, fromUrl } = await import('geotiff');
+  const tiff = /^https?:\/\//.test(tifPath) ? await fromUrl(tifPath, { headers: { ...headers }, allowFullFile: false }) : await fromFile(tifPath);
   try {
     const image = await tiff.getImage();
     const [originLon, originLat] = image.getOrigin() as [number, number];
@@ -72,19 +76,33 @@ function isCrop(value: unknown): value is DemCrop {
   return typeof value === 'object' && value !== null && (value as { kind?: unknown }).kind === 'racecraft-dem-crop';
 }
 
+/** Where to read the tile when neither the crop nor a local copy is there (null: don't download). */
+export interface RemoteTile {
+  readonly url: string;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
 /**
- * The saved crop when it covers `bounds`; otherwise cut it from the tile and save it. Throws DemError
- * when neither the crop nor the tile is there.
+ * The saved crop when it covers `bounds`; otherwise cut it from the local tile, or from `remote` (range
+ * reads), and save it. Throws DemError when none of them is available.
  */
-export async function loadDemCrop(cropPath: string, tifPath: string, tileName: string, bounds: Bounds): Promise<DemCrop> {
+export async function loadDemCrop(cropPath: string, tifPath: string, tileName: string, bounds: Bounds, remote: RemoteTile | null = null): Promise<DemCrop> {
   const saved = await readFile(cropPath, 'utf8').then((text) => JSON.parse(text) as unknown, (error: unknown) => {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; // not cut yet
     throw error;
   });
   if (isCrop(saved) && saved.sourceTile === tileName && saved.bounds.minLat <= bounds.minLat && saved.bounds.maxLat >= bounds.maxLat && saved.bounds.minLon <= bounds.minLon && saved.bounds.maxLon >= bounds.maxLon) return saved;
   const tileExists = await access(tifPath).then(() => true, () => false);
-  if (!tileExists) throw new DemError(`Neither the crop (${cropPath}) nor the tile (${tifPath}) is in the cache`);
-  const crop: DemCrop = { kind: 'racecraft-dem-crop', sourceTile: tileName, bounds, grid: await cropGeoTiff(tifPath, bounds) };
+  if (!tileExists && remote === null) throw new DemError(`Neither the crop (${cropPath}) nor the tile (${tifPath}) is in the cache`);
+  let grid: DemCrop['grid'];
+  try {
+    grid = tileExists ? await cropGeoTiff(tifPath, bounds) : await cropGeoTiff((remote as RemoteTile).url, bounds, (remote as RemoteTile).headers);
+  } catch (error: unknown) {
+    if (error instanceof DemError) throw error;
+    throw new DemError(`Could not read ${tileExists ? tifPath : (remote as RemoteTile).url}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  await mkdir(dirname(cropPath), { recursive: true });
+  const crop: DemCrop = { kind: 'racecraft-dem-crop', sourceTile: tileName, bounds, grid };
   await writeFile(cropPath, `${JSON.stringify(crop)}\n`, 'utf8');
   return crop;
 }
