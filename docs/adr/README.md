@@ -11,6 +11,12 @@
 | [0007](0007-i18n-routing.md) | PT-BR at the root, English under /en/, typed message parity | accepted (Pablo, 2026-11-23) |
 | [0008](0008-proprietary-license.md) | Proprietary license for now | accepted (Pablo, 2026-11-23) |
 | [0009](0009-corner-classes.md) | Corner classes (slow/medium/fast bands, flat-out rule) for the setup fingerprint | proposed (reference: Pablo) |
+| [0010](0010-per-driver-stint-laps.md) | Stint laps served per driver; lap menu in the main telemetry file | proposed (best lap per stint: Pablo) |
+| [0011](0011-search-index-endpoint.md) | Quick-search index as a static JSON per locale | proposed |
+| [0012](0012-share-images-build-time.md) | Share images at build time: layout, inlined fonts, URLs | proposed (Satori + resvg: Pablo) |
+| [0013](0013-seasons-and-track-seasons.md) | Several seasons for debriefs, one for the lab | proposed (2025 only: Pablo) |
+| [0014](0014-race-analysis-rules.md) | Race analysis rules of the 2026-11-24 round | proposed (quali, field median: Pablo) |
+| [0015](0015-lab-course-and-realistic-model.md) | Guided course, realistic braking model, payload encoding | proposed |
 
 "proposed" = implemented this way at v0.7, waiting for the owner's review. Changing one means a new
 ADR that supersedes it, not an edit. Template: Context · Options · Decision · Consequences.
