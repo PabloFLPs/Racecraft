@@ -33,7 +33,11 @@ function layerOf(path: string): Layer {
   return 'web';
 }
 
-const PIPELINE_PDF_READER = { specifier: 'pdfjs-dist/legacy/build/pdf.mjs', file: 'pipeline/adapters/chronon-pdf.ts' } as const;
+/** The only npm packages the pipeline may use, each in one adapter (ADR 0017: PDF text; ADR 0018: GeoTIFF). */
+const PIPELINE_PACKAGES = [
+  { specifier: 'pdfjs-dist/legacy/build/pdf.mjs', file: 'pipeline/adapters/chronon-pdf.ts' },
+  { specifier: 'geotiff', file: 'pipeline/adapters/dem-geotiff.ts' },
+] as const;
 
 function violation(file: string, specifier: string): string | null {
   const from = layerOf(file);
@@ -51,9 +55,10 @@ function violation(file: string, specifier: string): string | null {
   };
   // Test files may use node: built-ins and vitest in any layer.
   const isTest = file.endsWith('.test.ts');
-  // The one npm package the pipeline may use, and only in the Chronon adapter: a PDF text reader
-  // (ADR 0017). Everything else in the pipeline stays dependency-free.
-  if (from === 'pipeline' && specifier === PIPELINE_PDF_READER.specifier && relative(srcRoot, file).split(/[\\/]/).join('/') === PIPELINE_PDF_READER.file) return null;
+  // Two npm packages, each allowed in one pipeline adapter only. Everything else in the pipeline stays
+  // dependency-free.
+  const here = relative(srcRoot, file).split(/[\\/]/).join('/');
+  if (from === 'pipeline' && PIPELINE_PACKAGES.some((entry) => entry.specifier === specifier && entry.file === here)) return null;
   if (isTest && (target === 'node' || specifier === 'vitest')) return null;
   return allowed[from].includes(target) ? null : `${relative(srcRoot, file)} (${from}) imports ${specifier} (${target})`;
 }

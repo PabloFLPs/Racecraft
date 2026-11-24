@@ -4,7 +4,7 @@
 //   npm run data -- --refresh            download everything again (upstream fixes data after races)
 //   npm run data -- --only races|tracks --year 2025 --event "São Paulo Grand Prix" --generated-at 2026-01-01T00:00:00Z
 // Every season in calendar.ts by default (races); track pages only for TRACK_SEASONS.
-//   RACECRAFT_EXPERIMENTS=1 npm run data   also fetches the Stock Car timing files (ADR 0017)
+//   RACECRAFT_EXPERIMENTS=1 npm run data   also builds the Stock Car debriefs (ADR 0017) and the Curvelo relief (ADR 0018)
 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,7 @@ import { EVENTS_BY_YEAR, publishedRaces, SEASONS, TRACK_SEASONS } from './source
 import { DataSourceError, TracingInsightsClient, type SessionRef } from './source/client.ts';
 import { CHRONON_RACES, ensureChrononFiles, experimentsEnabled } from './source/chronon.ts';
 import { generateStockCarDebrief, stockCarDatasetPath } from './generate-stock-car.ts';
+import { CURVELO, generateRelief, reliefDatasetPath } from './generate-relief.ts';
 
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
@@ -114,6 +115,15 @@ async function main(): Promise<void> {
       builtExperiments.push(...result.ok);
       failures.push(...result.failed.map(({ item, error }) => `experiments: stock-car ${item.year} ${item.roundSlug}/${item.raceSlug}: ${describeError(error)}`));
       console.info(`experiments: ${result.ok.length} Stock Car debrief(s), ${result.failed.length} failed`);
+    }
+    // Curvelo relief (ADR 0018): a failed gate is reported, and nothing is published.
+    try {
+      const page = await generateRelief(CURVELO, cacheDir, generatedAt);
+      await writeDataset(reliefDatasetPath(dataDir, CURVELO), page);
+      builtExperiments.push(`relief/${CURVELO.slug}`);
+      console.info(`experiments: ${CURVELO.slug} relief ok (${page.relief.lengthM} m, ${page.relief.stats.minM}–${page.relief.stats.maxM} m)`);
+    } catch (error: unknown) {
+      failures.push(`experiments: relief ${CURVELO.slug}: ${describeError(error)}`);
     }
   }
 

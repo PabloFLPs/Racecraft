@@ -53,6 +53,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "geotiff": "3.0.5",
     "oxlint": "^1.94.0",
     "pdfjs-dist": "6.5.438",
     "satori": "^0.63.2",

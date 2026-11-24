@@ -54,6 +54,7 @@ export const RELIEF_RULES = {
 
 const EARTH_RADIUS_M = 6_371_008.8;
 const round1 = (value: number): number => Math.round(value * 10) / 10;
+const round6 = (value: number): number => Math.round(value * 1e6) / 1e6;
 const toRad = (deg: number): number => (deg * Math.PI) / 180;
 
 /** Local east/north metres around `origin` (equirectangular: error ≪ 1 m over a few km). */
@@ -207,6 +208,9 @@ export interface Relief {
   readonly direction: Direction;
   readonly stepM: number;
   readonly distanceM: readonly number[];
+  /** Where each sample is (WGS 84, 6 decimals ≈ 0.1 m): the resampled centreline. */
+  readonly latitude: readonly number[];
+  readonly longitude: readonly number[];
   /** Smoothed heights (m, the grid's vertical datum), 0.1 m. */
   readonly elevationM: readonly number[];
   readonly stats: ReliefStats;
@@ -228,8 +232,9 @@ export function buildRelief(centreline: readonly LatLon[], grid: ElevationGrid, 
   if (direction !== expected.direction) throw new TerrainError({ code: 'wrong-direction', found: direction, expected: expected.direction });
   const samples = resampleLoop(xy, rules.stepM);
   const cosLat = Math.cos(toRad(origin.lat));
-  const raw = samples.map((sample) => {
-    const point = { lat: origin.lat + (sample.y / EARTH_RADIUS_M) * (180 / Math.PI), lon: origin.lon + (sample.x / (EARTH_RADIUS_M * cosLat)) * (180 / Math.PI) };
+  const points = samples.map((sample) => ({ lat: origin.lat + (sample.y / EARTH_RADIUS_M) * (180 / Math.PI), lon: origin.lon + (sample.x / (EARTH_RADIUS_M * cosLat)) * (180 / Math.PI) }));
+  const raw = samples.map((sample, index) => {
+    const point = points[index] as LatLon;
     const height = sampleBilinear(grid, point);
     if (height === null) {
       const inside = point.lat <= grid.topLat && point.lon >= grid.leftLon && point.lat >= grid.topLat - grid.stepLatDeg * (grid.height - 1) && point.lon <= grid.leftLon + grid.stepLonDeg * (grid.width - 1);
@@ -245,6 +250,8 @@ export function buildRelief(centreline: readonly LatLon[], grid: ElevationGrid, 
     direction,
     stepM: rules.stepM,
     distanceM: samples.map((sample) => round1(sample.distanceM)),
+    latitude: points.map((point) => round6(point.lat)),
+    longitude: points.map((point) => round6(point.lon)),
     elevationM: elevation,
     stats: (({ minM, maxM, totalClimbM }) => ({ minM: round1(minM), maxM: round1(maxM), totalClimbM: round1(totalClimbM) }))(reliefStats(elevation)),
     corners: estimatedCorners(samples, rules.stepM, rules),

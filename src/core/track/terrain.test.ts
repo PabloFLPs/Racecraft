@@ -38,6 +38,17 @@ describe('buildRelief', () => {
     expect(relief.stats.totalClimbM).toBeCloseTo(2 * 0.02 * R, 0);
   });
 
+  it('returns where every sample is: the resampled points lie on the loop', () => {
+    const relief = buildRelief(circle(R, 720), tiltedGrid(0.02), { lengthM: 3330, direction: 'anticlockwise' });
+    expect(relief.latitude).toHaveLength(relief.distanceM.length);
+    expect(relief.longitude).toHaveLength(relief.distanceM.length);
+    relief.latitude.forEach((lat, index) => {
+      const x = ((relief.longitude[index] as number) - ORIGIN.lon) * M_PER_DEG_LON;
+      const y = (lat - ORIGIN.lat) * M_PER_DEG_LAT;
+      expect(Math.abs(Math.hypot(x, y) - R)).toBeLessThan(0.5);
+    });
+  });
+
   it('refuses a line more than 3% off the published length, with the numbers', () => {
     expect(() => buildRelief(circle(R * 1.05, 720), tiltedGrid(0), { lengthM: 3330, direction: 'anticlockwise' })).toThrow(TerrainError);
     try {
