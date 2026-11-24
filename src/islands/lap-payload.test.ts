@@ -9,4 +9,8 @@ describe('lap payload', () => {
   it('omits what was not given', () => {
     expect(decodeLapData(encodeLapData({ values: { VER: [1, 2] } }, 0))).toEqual({ values: { VER: [1, 2] } });
   });
+  it('sends integer deltas, keeping nulls without resetting the running value', () => {
+    const wire = JSON.parse(encodeLapData({ values: { NOR: [92.123, null, 92.1, 91.95] } })) as { v: Record<string, unknown[]> };
+    expect(wire.v['NOR']).toEqual([92123, null, -23, -150]);
+  });
 });
