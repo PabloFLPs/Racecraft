@@ -3,6 +3,24 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.35.3 — 2026-11-24
+
+### Fixes
+
+- **debrief:** Stock Car page wording and accuracy from the QA pass (e6c926e)
+
+## 0.35.2 — 2026-11-24
+
+### Fixes
+
+- **pipeline:** one team colour per round on the Stock Car pages (b15c0dd)
+
+## 0.35.1 — 2026-11-24
+
+### Fixes
+
+- **web:** keep chart labels readable and inside the plot (446f4d0)
+
 ## 0.35.0 — 2026-11-24
 
 ### Features
