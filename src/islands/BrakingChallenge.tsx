@@ -1,13 +1,13 @@
 // "Where would you brake?": drive a real braking zone of this track, metre by metre, then compare
 // with the ideal point and with what a flat track would ask for. Personal bests stay in this browser.
 import { useId, useState, useSyncExternalStore } from 'react';
-import { APPROACH_M, elevationAt, judgeAttempt, mergeBest, zoneScenario, type AttemptJudgement, type BestAttempt, type CarKey } from '../core/track/braking.ts';
+import { APPROACH_M, elevationAt, judgeAttempt, mergeBest, zoneScenario, type AttemptJudgement, type CarKey } from '../core/track/braking.ts';
 import { CARS } from '../core/track/physics.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { useStoredJson } from './browser-state.ts';
 import { CarPicker } from './CarPicker.tsx';
-import { CHALLENGE_EVENT, requestChallengeZone, requestedChallengeZone } from './lab-types.ts';
+import { CHALLENGE_EVENT, isChallengeScores, requestChallengeZone, requestedChallengeZone, type ChallengeScores } from './lab-types.ts';
 import { decodeChallengeProfile } from './profile-payload.ts';
 
 interface ZoneOption {
@@ -25,11 +25,8 @@ interface Props {
   readonly storageKey: string;
 }
 
-type Scores = Record<string, BestAttempt>;
-
-const isScores = (value: unknown): value is Scores =>
-  typeof value === 'object' && value !== null && Object.values(value).every((entry: unknown) =>
-    typeof entry === 'object' && entry !== null && 'ok' in entry && 'lossSec' in entry && 'attempts' in entry);
+type Scores = ChallengeScores;
+const isScores = isChallengeScores;
 const NO_SCORES: Scores = {};
 
 const subscribeToZoneRequests = (notify: () => void): (() => void) => {

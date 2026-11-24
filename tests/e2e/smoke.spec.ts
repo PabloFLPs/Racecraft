@@ -339,3 +339,22 @@ test('race index: one list per season, newest first, and 2025 races open', async
   await expect(page).toHaveURL(/\/en\/debrief\/2025\/saudi-arabian\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Saudi Arabian Grand Prix');
 });
+
+test('lab: the guided course lists stops in lap order and ticks a stop once its exercise is done', async ({ page }) => {
+  await page.goto(`/en${TRACK}`);
+  const course = page.locator('#course');
+  await course.scrollIntoViewIfNeeded();
+  const stops = course.locator('li');
+  expect(await stops.count()).toBeGreaterThanOrEqual(5);
+  expect(await stops.count()).toBeLessThanOrEqual(7);
+  await expect(course.locator('[data-course-progress]')).toHaveText(/^0 of \d exercises done$/);
+  // Mark the first exercise as done in the challenge scoreboard, as the challenge itself would.
+  const zoneKey = await course.locator('button[data-challenge]').first().getAttribute('data-challenge');
+  await page.evaluate((key) => {
+    localStorage.setItem('racecraft:challenge:2026/belgian', JSON.stringify({ [`${key}|gt3`]: { ok: true, lossSec: 0.01, attempts: 1 } }));
+    window.dispatchEvent(new CustomEvent('racecraft:stored', { detail: 'racecraft:challenge:2026/belgian' }));
+  }, zoneKey);
+  await expect(course.locator('[data-course-progress]')).toHaveText(/^1 of \d exercises done$/);
+  await course.locator('button[data-challenge]').first().click();
+  await expect(page.locator('#challenge')).toHaveAttribute('data-zone', zoneKey ?? '');
+});

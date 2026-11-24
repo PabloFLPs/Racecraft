@@ -8,9 +8,10 @@ import TrackExplorer from '../../../../islands/TrackExplorer.tsx';
 import DownforceLesson from '../../../../islands/DownforceLesson.tsx';
 import SlopeLesson from '../../../../islands/SlopeLesson.tsx';
 import VerticalLesson from '../../../../islands/VerticalLesson.tsx';
+import GuidedCourse from '../../../../islands/GuidedCourse.tsx';
 import BrakingChallenge from '../../../../islands/BrakingChallenge.tsx';
 import { encodeChallengeProfile, encodeExplorerProfile } from '../../../../islands/profile-payload.ts';
-import { challengeZones, readZone, trackAirDensity, verticalExtremes, ZONE_THRESHOLDS } from '../../../../core/track/braking.ts';
+import { challengeZones, courseStops, readZone, trackAirDensity, verticalExtremes, ZONE_THRESHOLDS } from '../../../../core/track/braking.ts';
 import { tracks } from '../../../../lib/data.ts';
 import { cornerLabel } from '../../../../lib/corner-names.ts';
 import { circuitName, eventName } from '../../../../i18n/events.ts';
@@ -35,6 +36,13 @@ const challenge = challengeZones(profile, profile.brakingZones).map((zone) => {
   return { key: `Z${index}`, label: label(zone.cornerNumber), zoneIndex: index };
 });
 const challengeKeys = new Set(challenge.map((c) => c.key));
+const course = courseStops(profile, profile.brakingZones).map((stop) => ({
+  zoneKey: stop.exercise && challengeKeys.has(`Z${stop.zoneIndex}`) ? `Z${stop.zoneIndex}` : null,
+  label: label(stop.zone.cornerNumber),
+  reading: '',
+  startM: stop.zone.startM,
+  zoneIndex: stop.zoneIndex,
+}));
 const extremes = verticalExtremes(profile);
 const meaning = (reading: (typeof zones)[number]['reading']) => {
   const parts = [reading.slope && t.lab.zones.slope[reading.slope], reading.vertical && t.lab.zones.vertical[reading.vertical]].filter(Boolean).join(' + ');
@@ -43,6 +51,7 @@ const meaning = (reading: (typeof zones)[number]['reading']) => {
     : reading.gt3.effectM > 0 ? t.lab.zones.earlier(f.num(reading.gt3.effectM, 0)) : t.lab.zones.later(f.num(-reading.gt3.effectM, 0));
   return [parts && `${parts[0]?.toUpperCase()}${parts.slice(1)}.`, verdict, reading.twist && t.lab.zones.twist[reading.twist]].filter(Boolean).join(' ');
 };
+const courseSteps = course.map(({ zoneIndex, ...step }) => ({ ...step, reading: meaning(zones[zoneIndex]!.reading) }));
 const lessons = (await getCollection('lessons', (lesson) => lesson.id.startsWith(`${locale}/`))).sort((a, b) => a.data.order - b.data.order);
 const rendered = await Promise.all(lessons.map(async (lesson) => ({ lesson, Content: (await render(lesson)).Content })));
 const explorerProfile = { lengthM: profile.lengthM, stepM: profile.stepM, baseAltitudeM: profile.baseAltitudeM, distanceM: profile.distanceM, elevationM: profile.elevationM, gradientPct: profile.gradientPct, referenceSpeedKmh: profile.referenceSpeedKmh, referenceBrake: profile.referenceBrake, mapX: profile.mapX, mapY: profile.mapY };
@@ -71,6 +80,7 @@ const stats = [
 
   <SectionNav label={t.debrief.nav.label} items={[
     { id: 'relief', label: t.lab.relief.title },
+    ...(courseSteps.length > 0 ? [{ id: 'course', label: t.lab.course.nav }] : []),
     ...rendered.map(({ lesson }) => ({ id: `lesson-${lesson.data.order}`, label: t.lab.lessons.tag(lesson.data.order) })),
     { id: 'zones', label: t.lab.lessons.tag(rendered.length + 1) },
     ...(challenge.length > 0 ? [{ id: 'challenge', label: t.lab.challenge.title }] : []),
@@ -80,6 +90,12 @@ const stats = [
   <Section id="relief" title={t.lab.relief.title} lede={t.lab.relief.lede}>
     <TrackExplorer client:visible locale={locale} profileJson={encodeExplorerProfile(explorerProfile)} corners={corners} initialCursor={firstZone ? Math.round(firstZone.startM / profile.stepM) : 0} />
   </Section>
+
+  {courseSteps.length > 0 && (
+    <Section id="course" locale={locale} terms={['ideal-point', 'crest', 'compression']} title={t.lab.course.title} lede={t.lab.course.lede(courseSteps.length)}>
+      <GuidedCourse client:visible locale={locale} steps={courseSteps} storageKey={`racecraft:challenge:${entry.id}`} />
+    </Section>
+  )}
 
   {rendered.map(({ lesson, Content }) => (
     <Section id={`lesson-${lesson.data.order}`} title={lesson.data.title}>

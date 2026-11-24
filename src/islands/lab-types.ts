@@ -1,3 +1,4 @@
+import type { BestAttempt } from '../core/track/braking.ts';
 import type { BrakingZone, TrackProfile } from '../core/track/profile.ts';
 
 /** The profile arrays the track explorer needs, without the rest of the dataset. */
@@ -26,4 +27,16 @@ export function requestChallengeZone(zoneKey: string): void {
 
 export function requestedChallengeZone(): string | null {
   return document.getElementById('challenge')?.getAttribute('data-zone') ?? null;
+}
+
+/** localStorage `racecraft:challenge:<year>/<slug>`: best attempt per "<zoneKey>|<car>". */
+export type ChallengeScores = Record<string, BestAttempt>;
+
+export const isChallengeScores = (value: unknown): value is ChallengeScores =>
+  typeof value === 'object' && value !== null && Object.values(value).every((entry: unknown) =>
+    typeof entry === 'object' && entry !== null && 'ok' in entry && 'lossSec' in entry && 'attempts' in entry);
+
+/** A zone counts as done once any car has a good attempt there. */
+export function zoneDone(scores: ChallengeScores, zoneKey: string): boolean {
+  return Object.entries(scores).some(([key, best]) => key.startsWith(`${zoneKey}|`) && best.ok);
 }

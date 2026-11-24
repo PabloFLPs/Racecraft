@@ -225,6 +225,13 @@ export const ptBr = {
       axis: 'Velocidade máxima (km/h) por raio da curva',
       legend: 'Linha cheia: com a pressão escolhida. Tracejada: sem pressão aerodinâmica. Linha pontilhada: raio a partir do qual não há limite de aderência no modelo.',
     },
+    course: {
+      title: 'Curso guiado', nav: 'Curso',
+      lede: (count: number) => `${count} curvas em ordem de volta, onde o relevo mais muda o ponto de frenagem de um GT3. Leia o que acontece em cada uma e faça o exercício no desafio.`,
+      stop: (n: number) => `Parada ${n}`, exercise: 'Fazer o exercício', again: 'Tentar de novo', look: 'Ver no perfil', done: 'feito',
+      lookOnly: 'Só para observar: aqui a frenagem é curta demais para o desafio.',
+      progress: (done: number, total: number) => `${done} de ${total} exercícios feitos`,
+    },
     zones: {
       title: 'As frenagens reais, curva a curva',
       lede: 'Dados da volta de referência. Inclinação e carga vertical são médias do trecho com o freio acionado. Escolha uma zona para levá-la ao desafio.',

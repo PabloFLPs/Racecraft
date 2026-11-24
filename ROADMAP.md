@@ -61,7 +61,12 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 ## 3. Lab — next features
 
 3.1 Import your own lap from a sim (AMS2 / ACC / iRacing telemetry export) → your braking points vs the ideal for the relief.
-3.2 A short course per track: 5–7 key corners in order, with the challenge as the exercise.
+    Skipped until Pablo sends a sample export (2026-11-24).
+    - Later (C): racing lines from sim exports — a sim's own x/y is a real line (unlike the F1 feed,
+      docs/data-sources.md), so two sim laps could be compared across the track. Not built.
+3.2 ✅ (2026-11-24) Guided course per track: 5–7 corners in lap order (where elevation moves a GT3's
+    braking point most), the challenge as the exercise, observation-only stops when fewer than 5
+    zones qualify; progress read from the challenge scoreboard.
 3.3 Trail-braking and energy-recovery terms in the physics, behind a "realistic" toggle; keep the
     simple model for lessons.
 3.4 Camera that follows the car in the 3D view; keyboard controls for the 3D view. (A car-silhouette

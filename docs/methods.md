@@ -79,6 +79,11 @@ apex), early (> 6 m before the ideal point), on target. A "twist" (the climb hel
 matters more, or the reverse) is only named when the zone's vertical shape is actually a crest or a
 compression.
 
+**Guided course** (`courseStops` in `braking.ts`, proposed): challenge zones ranked by |GT3 elevation
+effect| (metres between the ideal braking point on the real relief and on a flat track), at most 7;
+when fewer than 5 qualify, the other zones fill in, ranked the same way, as stops to look at; shown in
+lap order. A stop counts as done when any car has an on-target attempt in the challenge scoreboard.
+
 **Known limit**: real drivers trail-brake and, in 2026, manage energy under braking, so real F1
 braking zones are longer than the model's (≈ 180 m of brake into Interlagos T1 vs ≈ 100 m modelled).
 The lessons rest on the *difference* elevation makes, not on absolute distances.

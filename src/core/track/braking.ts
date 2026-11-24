@@ -63,6 +63,33 @@ export function challengeZones(shape: ShapeSource, zones: readonly BrakingZone[]
   return picked.length > 0 || first === undefined ? picked : [first];
 }
 
+export interface CourseStop {
+  /** Index in the profile's braking zones (the challenge's zone key is `Z<index>`). */
+  readonly zoneIndex: number;
+  readonly zone: BrakingZone;
+  /** True when the zone is in the challenge: the stop has an exercise; otherwise it is to look at. */
+  readonly exercise: boolean;
+}
+
+export const COURSE_SIZE = { min: 5, max: 7 } as const;
+
+/**
+ * A short course (ROADMAP 3.2): the zones where elevation moves the GT3's braking point most. Challenge
+ * zones come first (they carry the exercise), up to 7; when fewer than 5 qualify, the remaining zones
+ * fill in (ranked the same way) as stops to look at. Returned in lap order.
+ */
+export function courseStops(shape: ShapeSource, zones: readonly BrakingZone[]): CourseStop[] {
+  const inChallenge = new Set(challengeZones(shape, zones));
+  const ranked = zones
+    .map((zone, zoneIndex) => ({ zone, zoneIndex, exercise: inChallenge.has(zone), weight: Math.abs(readZone(shape, zone).gt3.effectM) }))
+    .sort((a, b) => b.weight - a.weight || a.zone.startM - b.zone.startM);
+  const exercises = ranked.filter((stop) => stop.exercise).slice(0, COURSE_SIZE.max);
+  const fill = ranked.filter((stop) => !stop.exercise).slice(0, Math.max(0, COURSE_SIZE.min - exercises.length));
+  return [...exercises, ...fill]
+    .sort((a, b) => a.zone.startM - b.zone.startM)
+    .map(({ zone, zoneIndex, exercise }) => ({ zone, zoneIndex, exercise }));
+}
+
 export interface ZoneReading {
   readonly slope: 'downhill' | 'uphill' | null;
   readonly vertical: 'crest' | 'compression' | null;

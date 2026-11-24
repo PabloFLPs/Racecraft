@@ -222,6 +222,13 @@ export const en: Messages = {
       axis: 'Highest speed (km/h) by corner radius',
       legend: 'Solid line: with the chosen downforce. Dashed: no downforce. Dotted line: the radius from which the model has no grip limit.',
     },
+    course: {
+      title: 'Guided course', nav: 'Course',
+      lede: (count: number) => `${count} corners in lap order, where the relief moves a GT3's braking point most. Read what happens at each and do the exercise in the challenge.`,
+      stop: (n: number) => `Stop ${n}`, exercise: 'Do the exercise', again: 'Try again', look: 'Show on the profile', done: 'done',
+      lookOnly: 'To look at only: the braking here is too short for the challenge.',
+      progress: (done: number, total: number) => `${done} of ${total} exercises done`,
+    },
     zones: {
       title: 'The real braking zones, corner by corner',
       lede: 'From the reference lap. Gradient and vertical load are averages over the stretch where the brake was on. Pick a zone to take it to the challenge.',
