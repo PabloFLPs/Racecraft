@@ -145,7 +145,7 @@ export default function LapExplorer(props: Props) {
           <>
             <span className="font-semibold">{t.debrief.hover.lap(hoverLap)}</span>
             {readout.map(({ s, value }) => (
-              <span key={s.id} className="whitespace-nowrap"><span style={{ color: s.color }} className="font-semibold">{s.label}</span> {valueText(value)}</span>
+              <span key={s.id} className="whitespace-nowrap"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} aria-hidden="true" /><span className="font-semibold">{s.label}</span> {valueText(value)}</span>
             ))}
           </>
         )}

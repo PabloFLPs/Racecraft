@@ -49,7 +49,7 @@ const seasons = [...new Set(cards.map((card) => card.year))].map((year) => ({ ye
       </fieldset>
       {seasons.length > 1 && (
         <nav class="mt-4 flex flex-wrap gap-3 text-sm" aria-label={t.debriefIndex.seasonsNav}>
-          {seasons.map((season) => <a href={`#season-${season.year}`}>{t.debriefIndex.season(season.year)}</a>)}
+          {seasons.map((season) => <a class="underline decoration-accent underline-offset-4" href={`#season-${season.year}`}>{t.debriefIndex.season(season.year)}</a>)}
         </nav>
       )}
       {seasons.map((season) => (
@@ -93,7 +93,11 @@ const seasons = [...new Set(cards.map((card) => card.year))].map((year) => ({ ye
         }
         if (empty !== null) empty.hidden = shown > 0;
         // A season with no race left after filtering hides its heading too.
-        for (const season of document.querySelectorAll<HTMLElement>('section[data-season]')) season.hidden = season.querySelector('li:not([hidden])') === null;
+        for (const season of document.querySelectorAll<HTMLElement>('section[data-season]')) {
+          season.hidden = season.querySelector('li:not([hidden])') === null;
+          const jump = document.querySelector<HTMLElement>(`a[href="#${season.id}"]`);
+          if (jump !== null) jump.hidden = season.hidden;
+        }
       };
       // Cards glide to their new places instead of jumping (View Transitions; plain update elsewhere).
       if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);

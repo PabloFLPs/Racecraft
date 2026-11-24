@@ -141,7 +141,9 @@
 @starting-style { .quick-search[open] { opacity: 0; transform: translateY(-6px) scale(0.98); } }
 .quick-search::backdrop { background: rgb(0 0 0 / 0.35); }
 .search-result { transition: background-color 120ms var(--ease-out); }
-li[aria-selected='true'] > .search-result { background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+li.search-result[aria-selected='true'] { background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+/* Secondary text on the tinted active row: chalk, so it keeps 4.5:1 in both themes. */
+li.search-result[aria-selected='true'] .text-fog { color: var(--color-chalk); }
 
 /* ---------- Motion ----------
    Quality-of-life only: feedback for an action, or a change of state the reader should notice.

@@ -120,11 +120,13 @@ export default function QuickSearch({ locale, url }: { readonly locale: Locale; 
           <ul id={`${id}-list`} role="listbox" className="mt-2 max-h-[50vh] overflow-y-auto" aria-label={copy.label}>
             {results.length === 0 && <li className="p-3 text-sm text-fog" role="status">{searchIndex.state === 'loading' || searchIndex.state === 'idle' ? t.common.loading : searchIndex.state === 'failed' ? copy.failed : copy.empty}</li>}
             {results.map((item, index) => (
-              <li key={item.href} id={`${id}-option-${index}`} role="option" aria-selected={index === active}>
-                <a href={item.href} className="search-result flex items-baseline justify-between gap-3 rounded-md px-3 py-2 no-underline" onMouseEnter={() => setActive(index)}>
-                  <span><span className="font-semibold">{item.title}</span> <span className="text-sm text-fog">{item.detail}</span></span>
-                  <span className="text-xs text-fog">{copy.kind[item.kind]}</span>
-                </a>
+              // Options hold no link (no interactive element inside an option): Enter or a click opens the page.
+              // The input's Enter handler is the keyboard path (combobox pattern).
+              <li key={item.href} id={`${id}-option-${index}`} role="option" aria-selected={index === active}
+                className="search-result flex cursor-pointer items-baseline justify-between gap-3 rounded-md px-3 py-2"
+                onMouseEnter={() => setActive(index)} onClick={() => window.location.assign(item.href)}>
+                <span><span className="font-semibold">{item.title}</span> <span className="text-sm text-fog">{item.detail}</span></span>
+                <span className="text-xs text-fog">{copy.kind[item.kind]}</span>
               </li>
             ))}
           </ul>

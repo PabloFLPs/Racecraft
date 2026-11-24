@@ -44,8 +44,8 @@ export default function GuidedCourse({ locale, steps, storageKey }: Props) {
                 <p className="mt-1 text-sm">{step.reading}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {/* data-challenge / data-cursor: the page's own handler moves the challenge or the cursor, scrolls and moves focus (same as the zones table). */}
-                  {step.zoneKey !== null && <button type="button" className="btn" data-challenge={step.zoneKey}>{finished ? copy.again : copy.exercise}</button>}
-                  <button type="button" className="btn" data-cursor={step.startM}>{copy.look}</button>
+                  {step.zoneKey !== null && <button type="button" className="btn" data-challenge={step.zoneKey} aria-label={`${finished ? copy.again : copy.exercise}: ${step.label}`}>{finished ? copy.again : copy.exercise}</button>}
+                  <button type="button" className="btn" data-cursor={step.startM} aria-label={`${copy.look}: ${step.label}`}>{copy.look}</button>
                 </div>
                 {step.zoneKey === null && <p className="mt-1 text-xs text-fog">{copy.lookOnly}</p>}
               </div>

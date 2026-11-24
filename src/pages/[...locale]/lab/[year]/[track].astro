@@ -132,7 +132,7 @@ const stats = [
     <p slot="actions" class="text-sm text-fog">{t.lab.lessons.tag(rendered.length + 1)}</p>
     <div class="table-scroll" tabindex="0">
       <table class="data-table">
-        <thead><tr><th>{t.lab.zones.columns.corner}</th><th class="num">{t.lab.zones.columns.speeds}</th><th class="num">{t.lab.zones.columns.gradient}</th><th class="num">{t.lab.zones.columns.load}</th><th>{t.lab.zones.columns.meaning}</th><th></th></tr></thead>
+        <thead><tr><th>{t.lab.zones.columns.corner}</th><th class="num">{t.lab.zones.columns.speeds}</th><th class="num">{t.lab.zones.columns.gradient}</th><th class="num">{t.lab.zones.columns.load}</th><th>{t.lab.zones.columns.meaning}</th><th><span class="sr-only">{t.lab.challenge.title}</span></th></tr></thead>
         <tbody>
           {zones.map(({ zone, index, reading }) => (
             <tr>

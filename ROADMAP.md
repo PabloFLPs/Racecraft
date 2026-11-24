@@ -144,6 +144,18 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
   - "Least wear" is only given to a positive slope now; negative slopes still lead the list (they are
     explained in the note).
 
+- From the QA pass of 2026-11-24 (UI and accessibility), not fixed:
+  - Ctrl+K before the search island hydrates (`client:idle`) goes to the browser; the key hint shows
+    "⌘K" on Linux/Windows; the first Esc only clears the field.
+  - Ghost-lap clock shows the replay length on the shared grid, not the lap time (also in the mobile list);
+    the duel lede still says "fastest race lap" when a stint lap is chosen.
+  - Label collisions: band labels "safety car"/"red flag" at Mexico L44–45; line-end labels (ANT/RUS) in #trace.
+  - "Show on the profile" moves the cursor and scrolls but keeps focus on the course button.
+  - The course lede says "where the relief moves the braking point most", but on some tracks most stops
+    have a small effect (Spa: 3 of 5) — reword or set a minimum effect.
+  - og:image uses the placeholder `site` (racecraft.local) until deploy (ROADMAP 1.3); no og:image:alt.
+  - Light theme: grey "no further action" cells in the race-control stewards lane have low non-text contrast.
+
 5.0 ✅ (2026-11-24) "Kuala Lumpur" on the 2026 Bahrain GP: the race really was moved to Sepang, Malaysia
     (F1: "Bahrain Grand Prix in Malaysia", 4 Oct 2026). Pages now show "Sepang (Malásia)" / "Sepang
     (Malaysia)" (`circuitName`, src/i18n/events.ts); upstream data left as is.

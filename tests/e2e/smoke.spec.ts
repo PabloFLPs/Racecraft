@@ -418,3 +418,37 @@ test('unserved time penalties are added to the result (Monaco 2026: Hadjar third
   await expect(page.locator('#classification tr', { hasText: 'Gasly' }).locator('[data-post-race-penalty]')).toHaveText('+10 s penalty');
   await expect(page.locator('#classification')).toContainText('disqualifications');
 });
+
+test.describe('interactive states pass axe (serious/critical), both themes', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`${scheme}: lap readout and the open search dialog`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(`/en${RACE}`);
+      await page.locator('#trace').scrollIntoViewIfNeeded();
+      await expect(page.locator('#trace astro-island').first()).not.toHaveAttribute('ssr', ''); // hydrated
+      const chart = page.locator('#trace .chart-frame');
+      await chart.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('#trace [aria-live="polite"]')).toContainText('Lap ');
+      const readout = await new AxeBuilder({ page }).include('#trace').analyze();
+      expect(readout.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+      await page.locator('button[aria-keyshortcuts]').first().click();
+      await page.keyboard.type('2025');
+      await expect(page.locator('[role="option"]').first()).toBeVisible();
+      const dialog = await new AxeBuilder({ page }).include('dialog').analyze();
+      expect(dialog.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+    });
+  }
+});
+
+test('lab: browser shortcuts pass through the focused 3D view', async ({ page }) => {
+  await page.goto(`/en${TRACK}`);
+  await page.locator('#relief').scrollIntoViewIfNeeded();
+  await expect(page.locator('#relief astro-island').first()).not.toHaveAttribute('ssr', '');
+  await page.waitForTimeout(200);
+  const view = page.locator('#relief [aria-roledescription="3D view"]');
+  test.skip((await view.getAttribute('tabindex')) === null, 'no WebGL in this browser');
+  await view.focus();
+  await page.keyboard.press('Control+f');
+  await expect(view).toHaveAttribute('data-follow', 'false');
+});

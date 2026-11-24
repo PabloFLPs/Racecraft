@@ -134,7 +134,10 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
         if (linked !== null) {
           setPair(linked.pair);
           const known = linked.laps.map((lap, side) => (lap !== null && (data.lapMenu[linked.pair[side] ?? '']?.some((choice) => choice.lap === lap && !choice.best) ?? false) ? lap : null));
-          setLaps([known[0] ?? null, known[1] ?? null]);
+          const kept: LapPick = [known[0] ?? null, known[1] ?? null];
+          setLaps(kept);
+          // A lap the menu doesn't have (?duel=NOR.30-VER when NOR has no lap 30) is dropped from the link too.
+          if (kept[0] !== linked.laps[0] || kept[1] !== linked.laps[1]) writeDuelToUrl(linked.pair, kept);
           known.forEach((lap, side) => { if (lap !== null) requestStintLaps(url, linked.pair[side] ?? '', setStintLaps); });
         }
         else if (mineRef.current !== null && available.has(mineRef.current) && !defaultPair.includes(mineRef.current)) {

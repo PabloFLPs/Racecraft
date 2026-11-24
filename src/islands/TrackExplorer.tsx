@@ -65,6 +65,8 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
   };
   // 3D view from the keyboard (ROADMAP 3.4): arrows rotate and tilt, +/− zoom, F follows the car, 0 recentres.
   const onReliefKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+    // Browser shortcuts (find, zoom, back) pass through untouched.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const turn: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-TURN, 0], ArrowRight: [TURN, 0], ArrowUp: [0, -TILT], ArrowDown: [0, TILT] };
     const rotation = turn[event.key];
     if (rotation !== undefined) setNudge({ id: nudge.id + 1, azimuth: rotation[0], polar: rotation[1] });

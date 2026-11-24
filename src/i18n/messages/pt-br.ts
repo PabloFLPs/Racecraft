@@ -60,6 +60,7 @@ export const ptBr = {
       winner: 'Vencedor', retired: 'Abandono', lapped: (laps: number) => `+${plural(laps, 'volta', 'voltas')}`,
       postRacePenalty: (seconds: number) => `+${seconds} s de punição`,
       postRaceNote: 'Punições de tempo não cumpridas em pit stop já estão somadas, como no resultado oficial. Decisões tomadas depois da corrida, como desclassificações, não aparecem nos dados públicos.',
+      placesChange: (gained: number) => (gained > 0 ? `ganhou ${gained} ${gained === 1 ? 'posição' : 'posições'}` : gained < 0 ? `perdeu ${-gained} ${gained === -1 ? 'posição' : 'posições'}` : 'mesma posição'),
       ledeQualifying: 'Gap para o vencedor, posição no quali e posições ganhas desde o quali.',
       qualifying: 'Quali', qualifyingHint: 'Posição no quali (não é o grid de largada)',
       gainedQualifying: '±Q', gainedQualifyingHint: 'Posições ganhas ou perdidas desde a posição no quali',

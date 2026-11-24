@@ -57,6 +57,7 @@ export const en: Messages = {
       winner: 'Winner', retired: 'Retired', lapped: (laps: number) => `+${plural(laps, 'lap', 'laps')}`,
       postRacePenalty: (seconds: number) => `+${seconds} s penalty`,
       postRaceNote: 'Time penalties not served in a pit stop are already added, as in the official result. Decisions taken after the race, such as disqualifications, are not in the public data.',
+      placesChange: (gained: number) => (gained > 0 ? `gained ${gained} ${gained === 1 ? 'place' : 'places'}` : gained < 0 ? `lost ${-gained} ${gained === -1 ? 'place' : 'places'}` : 'same place'),
       ledeQualifying: 'Gap to the winner, qualifying position and places gained since qualifying.',
       qualifying: 'Quali', qualifyingHint: 'Qualifying position (not the starting grid)',
       gainedQualifying: '±Q', gainedQualifyingHint: 'Places gained or lost from the qualifying position',
