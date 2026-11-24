@@ -17,10 +17,13 @@ interface Props {
   /** Phase names at the top of each band, only when the race had more than one phase. */
   readonly familyLabel?: (family: TyreFamily) => string;
   readonly neutralLabel: (kind: NeutralPeriod['kind']) => string;
+  /** 'bands': backgrounds and phase names (drawn under the series); 'labels': the SC/VSC/red-flag
+   * names, drawn over the series with a halo in the surface colour so lines never cross the text. */
+  readonly layer?: 'bands' | 'labels';
 }
 
 /** Tyre-phase backgrounds and SC/VSC/red-flag hatching behind any lap-based chart. */
-export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutralLabel }: Props) {
+export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutralLabel, layer = 'bands' }: Props) {
   const showPhaseLabels = familyLabel !== undefined && phases.length > 1;
   // Neutral labels stack upwards while they would overlap the previous one (SC → red flag → SC).
   const labelRows: number[] = [];
@@ -29,6 +32,16 @@ export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutral
     const crowded = before !== undefined && x(period.fromLap - 0.5) - x(before.fromLap - 0.5) < neutralLabel(before.kind).length * 6 + 6;
     labelRows.push(crowded ? ((labelRows[index - 1] ?? 0) + 1) % 3 : 0);
   });
+  if (layer === 'labels') {
+    return (
+      <g aria-hidden="true">
+        {neutral.map((period, index) => (
+          <text key={`neutral-label-${period.kind}-${period.fromLap}`} x={x(period.fromLap - 0.5) + 2} y={bottom - 4 - (labelRows[index] ?? 0) * 12} fontSize={10}
+            style={{ paintOrder: 'stroke', stroke: 'var(--color-surface)', strokeWidth: 3, strokeLinejoin: 'round' }}>{neutralLabel(period.kind)}</text>
+        ))}
+      </g>
+    );
+  }
   return (
     <g aria-hidden="true">
       <defs>
@@ -49,12 +62,11 @@ export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutral
           )}
         </g>
       ))}
-      {neutral.map((period, index) => {
+      {neutral.map((period) => {
         const left = x(period.fromLap - 0.5);
         return (
           <g key={`neutral-${period.kind}-${period.fromLap}`}>
             <rect x={left} y={top} width={x(period.toLap + 0.5) - left} height={bottom - top} fill={period.kind === 'RED' ? 'url(#hatch-red)' : 'url(#hatch-flag)'} />
-            <text x={left + 2} y={bottom - 4 - (labelRows[index] ?? 0) * 12} fontSize={10}>{neutralLabel(period.kind)}</text>
           </g>
         );
       })}

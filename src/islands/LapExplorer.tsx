@@ -71,7 +71,7 @@ export default function LapExplorer(props: Props) {
     const values = props.metric === 'lapTimes' ? raw.map((value, index) => (excluded.has(index + 1) ? null : value)) : raw;
     const compounds = data.compounds?.[driver.code];
     return {
-      id: driver.code, label: driver.code, color: driver.color, dashed: driver.dashed, values, emphasis: driver.code === mine,
+      id: driver.code, label: driver.label, color: driver.color, dashed: driver.dashed, values, emphasis: driver.code === mine,
       ...(compounds === undefined ? {} : { pointColors: compounds.map((compound) => COMPOUND_COLOR[compound]) }),
     };
   });

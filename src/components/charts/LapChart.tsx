@@ -53,12 +53,16 @@ export function LapChart(props: LapChartProps) {
     const last = [...s.values].reverse().find((value) => value !== null);
     return last === undefined || last === null ? [] : [{ id: s.id, y: clampY(last) }];
   }).sort((a, b) => a.y - b.y);
-  let previous = Number.NEGATIVE_INFINITY;
-  for (const end of ends) {
-    const placed = Math.max(end.y, previous + 13);
-    labelY.set(end.id, placed);
-    previous = placed;
-  }
+  // Kept inside the plot: with many drivers the spacing shrinks, and a stack that would run past the
+  // bottom (a leader at 0 s, "all drivers" on positions) is pushed back up instead of off the chart.
+  const plotTop = box.top + 4;
+  const plotBottom = box.height - box.bottom;
+  const spacing = Math.min(13, ends.length > 1 ? (plotBottom - plotTop) / (ends.length - 1) : 13);
+  const placed = ends.map((end) => end.y);
+  for (let i = 0; i < placed.length; i++) placed[i] = Math.max(placed[i] as number, i === 0 ? Number.NEGATIVE_INFINITY : (placed[i - 1] as number) + spacing);
+  for (let i = placed.length - 1; i >= 0; i--) placed[i] = Math.min(placed[i] as number, i === placed.length - 1 ? plotBottom : (placed[i + 1] as number) - spacing);
+  for (let i = 0; i < placed.length; i++) placed[i] = Math.max(placed[i] as number, i === 0 ? plotTop : (placed[i - 1] as number) + spacing);
+  ends.forEach((end, index) => labelY.set(end.id, placed[index] as number));
   return (
     <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart" role="img" aria-label={props.ariaLabel}>
       <LapBands x={x} top={box.top} bottom={box.height - box.bottom} phases={props.phases} neutral={props.neutral} familyLabel={props.familyLabel} neutralLabel={props.neutralLabel} />
@@ -90,6 +94,7 @@ export function LapChart(props: LapChartProps) {
           </g>
         ),
       )}
+      <LapBands layer="labels" x={x} top={box.top} bottom={box.height - box.bottom} phases={props.phases} neutral={props.neutral} neutralLabel={props.neutralLabel} />
     </svg>
   );
 }
