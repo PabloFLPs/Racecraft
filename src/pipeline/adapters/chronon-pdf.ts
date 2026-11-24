@@ -31,7 +31,7 @@ export class ChrononParseError extends Error {
 
 // ---------- values ----------
 
-/** "1:22.976", "22.976", "1:02:03.848" → seconds; null for an empty cell. Throws on anything else. */
+/** "1:22.976", "22.976", "1:02:03.848" → seconds (to the ms); null for an empty cell. Throws on anything else. */
 export function parseClock(text: string): number | null {
   const value = text.trim();
   if (value === '') return null;
@@ -39,9 +39,8 @@ export function parseClock(text: string): number | null {
   if (match === null) throw new ChrononParseError(`Not a time: "${text}"`);
   const [, first, second, rest] = match;
   const seconds = Number((rest ?? '').replace(',', '.'));
-  if (second !== undefined) return Number(first) * 3600 + Number(second) * 60 + seconds;
-  if (first !== undefined) return Number(first) * 60 + seconds;
-  return seconds;
+  const total = second !== undefined ? Number(first) * 3600 + Number(second) * 60 + seconds : first !== undefined ? Number(first) * 60 + seconds : seconds;
+  return Math.round(total * 1000) / 1000; // the sheets print milliseconds: no float noise in the datasets
 }
 
 /** "242,2" (decimal comma) → 242.2; null for an empty cell. */

@@ -231,18 +231,24 @@ describe('parseAnnouncements', () => {
   });
 });
 
-/** Lapchart pages as printed at the end of the VAV: rows are running positions, columns laps. */
-function lapChartPages(): TextItem[] {
-  const page = (number: number, laps: readonly number[], rows: readonly (readonly [string, string, readonly string[]])[]): TextItem[] => [
+type ChartRow = readonly [name: string, car: string, cells: readonly string[]];
+
+/** One "Lapchart" page: a row per running position, a column per lap. */
+function lapChartPage(number: number, laps: readonly number[], rows: readonly ChartRow[]): TextItem[] {
+  return [
     at('Lapchart', 545, 754, number),
     ...words('Competitors Laps', 6, 673, number).map((word, index) => ({ ...word, x: index === 0 ? 6 : 149 })),
     ...laps.map((lap, index) => at(String(lap), 149 + index * 17.5, 661, number)),
-    ...rows.flatMap(([name, car], row) => [...words(`${name} (${car})`, 8, 650 - row * 11.4, number), at(String(row + 1), 134, 650 - row * 11.4, number),
-      ...(rows[row]?.[2] ?? []).map((cell, index) => at(cell, 149 + index * 17.5, 650 - row * 11.4, number))]),
+    ...rows.flatMap(([name, car, cells], position) => [...words(`${name} (${car})`, 8, 650 - position * 11.4, number), at(String(position + 1), 134, 650 - position * 11.4, number),
+      ...cells.map((cell, index) => at(cell, 149 + index * 17.5, 650 - position * 11.4, number))]),
   ];
+}
+
+/** Lapchart pages as printed at the end of the VAV: columns continue on the next page. */
+function lapChartPages(): TextItem[] {
   return [
-    ...page(1, [0, 1, 2], [['GAETANO DI MAURO', '11', ['11', '11', '1']], ['FELIPE FRAGA', '1', ['1', '1', '11']], ['JULIO CAMPOS', '4', ['4', '4', '4']]]),
-    ...page(2, [3], [['GAETANO DI MAURO', '11', ['1']], ['FELIPE FRAGA', '1', ['4']], ['JULIO CAMPOS', '4', []]]),
+    ...lapChartPage(1, [0, 1, 2], [['GAETANO DI MAURO', '11', ['11', '11', '1']], ['FELIPE FRAGA', '1', ['1', '1', '11']], ['JULIO CAMPOS', '4', ['4', '4', '4']]]),
+    ...lapChartPage(2, [3], [['GAETANO DI MAURO', '11', ['1']], ['FELIPE FRAGA', '1', ['4']], ['JULIO CAMPOS', '4', []]]),
   ];
 }
 
@@ -314,11 +320,12 @@ const repoRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 const realFile = (race: 'P1' | 'P2', kind: 'VAV' | 'RES'): string => join(repoRoot, '.cache', 'stockcar', '2026', `SP26_1_${race}_${kind}.pdf`);
 const present = (await Promise.all((['P1', 'P2'] as const).flatMap((race) => [realFile(race, 'VAV'), realFile(race, 'RES')]).map((path) => access(path).then(() => true, () => false)))).every(Boolean);
 
+async function read(race: 'P1' | 'P2') {
+  const lapItems = await readTextItems(realFile(race, 'VAV'));
+  return { sheet: parseLapSheet(lapItems), chart: parseLapChart(lapItems), results: parseResults(await readTextItems(realFile(race, 'RES'))) };
+}
+
 describe.skipIf(!present)('Curvelo 2026 round 1 (real Chronon PDFs in .cache/stockcar/2026/)', () => {
-  const read = async (race: 'P1' | 'P2') => {
-    const lapItems = await readTextItems(realFile(race, 'VAV'));
-    return { sheet: parseLapSheet(lapItems), chart: parseLapChart(lapItems), results: parseResults(await readTextItems(realFile(race, 'RES'))) };
-  };
 
   it('reads the race 2 winner\'s first lap as printed (checked by eye against the sheet, 2026-11-24)', async () => {
     const { sheet } = await read('P2');

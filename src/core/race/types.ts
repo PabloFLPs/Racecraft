@@ -296,7 +296,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 14; // 14: series, optional timingOnly (ADR 0016); 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 15; // 15: timingOnly.race, startOrder, lapCountMismatches; 14: series, optional timingOnly (ADR 0016); 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 /** A fact about the series' rules that changes how a race reads. A code, not prose (src/i18n words it). */
 export type SeriesNote =
@@ -311,6 +311,15 @@ export interface TimingOnlyAnalysis {
   readonly stintPace: StintPaceDrop;
   readonly stintBestLaps: Readonly<Record<string, readonly StintBestLap[]>>;
   readonly notes: readonly SeriesNote[];
+  /** Which race of the round: a sprint or the main race. */
+  readonly race: { readonly round: number; readonly kind: 'sprint' | 'main' };
+  /**
+   * Car codes in the order the timing recorded at the start (lap 0 of the source's own lap chart);
+   * null when the source has no lap chart. Not the qualifying order: grid changes are already in it.
+   */
+  readonly startOrder: readonly string[] | null;
+  /** Cars whose lap count differs between the lap-by-lap sheet and the classification (empty = none). */
+  readonly lapCountMismatches: readonly { readonly driver: string; readonly lapSheet: number; readonly results: number | null }[];
 }
 
 export interface Debrief {

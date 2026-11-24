@@ -16,6 +16,7 @@ import { describeError, runAll } from './run-all.ts';
 import { EVENTS_BY_YEAR, publishedRaces, SEASONS, TRACK_SEASONS } from './source/calendar.ts';
 import { DataSourceError, TracingInsightsClient, type SessionRef } from './source/client.ts';
 import { CHRONON_RACES, ensureChrononFiles, experimentsEnabled } from './source/chronon.ts';
+import { generateStockCarDebrief, stockCarDatasetPath } from './generate-stock-car.ts';
 
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
@@ -97,15 +98,26 @@ async function main(): Promise<void> {
     }
   }
 
-  // Experiments (ADR 0017): Stock Car timing files, only with RACECRAFT_EXPERIMENTS=1. Missing files are
-  // failures in the report, not a silent skip. The debriefs themselves need the parsed files (ROADMAP 8.3).
+  // Experiments (ADR 0017): Stock Car debriefs from Chronon's timing PDFs, only with
+  // RACECRAFT_EXPERIMENTS=1. Missing files and parse errors are failures in the report, never a silent skip.
+  const builtExperiments: string[] = [];
   if (experimentsEnabled(process.env)) {
-    const { missing } = await ensureChrononFiles(CHRONON_RACES, join(repoRoot, '.cache'), values.offline);
+    const cacheDir = join(repoRoot, '.cache');
+    const { missing } = await ensureChrononFiles(CHRONON_RACES, cacheDir, values.offline);
     failures.push(...missing.map((line) => `experiments: ${line}`));
     console.info(`experiments: Chronon files ${missing.length === 0 ? 'all cached' : `${missing.length} missing`}`);
+    if (missing.length === 0) {
+      const result = await runAll(CHRONON_RACES, 1, async (race) => {
+        await writeDataset(stockCarDatasetPath(dataDir, race), await generateStockCarDebrief(race, cacheDir, generatedAt));
+        return `stock-car/${race.year}/${race.roundSlug}/${race.raceSlug}`;
+      });
+      builtExperiments.push(...result.ok);
+      failures.push(...result.failed.map(({ item, error }) => `experiments: stock-car ${item.year} ${item.roundSlug}/${item.raceSlug}: ${describeError(error)}`));
+      console.info(`experiments: ${result.ok.length} Stock Car debrief(s), ${result.failed.length} failed`);
+    }
   }
 
-  const report: BuildReport = { generatedAtIso: generatedAt.toISOString(), years: [...years], races: builtRaces.sort(), tracks: builtTracks.sort((a, b) => a.year - b.year || a.eventName.localeCompare(b.eventName)), failures };
+  const report: BuildReport = { generatedAtIso: generatedAt.toISOString(), years: [...years], races: builtRaces.sort(), tracks: builtTracks.sort((a, b) => a.year - b.year || a.eventName.localeCompare(b.eventName)), experiments: builtExperiments.sort(), failures };
   await writeDataset(join(dataDir, 'report.json'), report);
   console.info(`Done in ${((performance.now() - startedAt) / 1000).toFixed(1)}s → ${dataDir}`);
   if (failures.length > 0) {
