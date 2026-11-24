@@ -70,15 +70,20 @@ F1 does not use them; `timingSessionFromRace` maps an F1 race onto the same port
 
 ## Terrain relief (`src/core/track/terrain.ts`, ADR 0018, proposed)
 
-For circuits with no car positions (Curvelo). **Low precision**: the page must carry the precision
-label (ADR 0018). Built and tested on synthetic lines and grids; the real Curvelo line and DEM crop
-are not in the cache yet (ROADMAP 8.4).
+For circuits with no car positions (Curvelo). **Low precision**: the page carries the precision label
+(ADR 0018). Readers: `src/pipeline/adapters/osm.ts` (`.osm` XML, no dependency) and
+`dem-geotiff.ts` (`geotiff`, D6), which saves a ~2 km crop as `.cache/dem/curvelo-crop.json`.
+
+**Curvelo result (2026-11-24):** OSM way 583743501 (tagged `name=Curvelo Short`, `oneway=yes`) is the
+only closed `highway=raceway` loop within 3% of 3,330 m: 3,304.5 m resampled (−0.8%); the other loop is
+2,991 m (−10%). Anticlockwise: passes. Heights 677.9–707.7 m (range 29.8 m), total climb 43.9 m per lap,
+14 estimated corners. The distance origin is the way's first node, not the start/finish line.
 
 | Step | How | Error sources |
 | --- | --- | --- |
 | Centreline | OSM `highway=raceway` way(s), closed, in driving order; local east/north metres (equirectangular around the first point) | OSM is traced by volunteers from imagery: offsets of a few metres; the line is the track's middle, not a racing line |
 | Gates | Length within 3% of the published 3,330 m; direction by the shoelace sign must be anticlockwise; otherwise `TerrainError` with a code and nothing is published | — |
-| Heights | Every 10 m along the line, bilinear between the four nearest grid cells (cell centres) | Copernicus GLO-30 is a **surface** model: grandstands, buildings and trees next to the track raise it. Vertical accuracy: cite the product handbook's figure when the page is built (not checked yet). Datum: the grid's (EGM2008 geoid for Copernicus) |
+| Heights | Every 10 m along the line, bilinear between the four nearest grid cells (cell centres) | Copernicus GLO-30 is a **surface** model: grandstands, buildings and trees next to the track raise it. Vertical accuracy (Copernicus DEM Product Handbook v5.0, 2022): specified < 4 m LE90 (Table 1); WorldDEM validation against ICESat, mean LE90 1.95 m outside EEA39 (Table 12; measured on the unedited WorldDEM, not on GLO-30 itself). The tile is `PixelIsPoint`: the tie point is the centre of the top-left cell (handbook §1.2.2; read from the file's GeoKeys). Datum: the grid's (EGM2008 geoid for Copernicus) |
 | Smoothing | Centred moving average over 40 m (≥ the ~30 m posting), wrapping around the lap | Flattens crests and dips shorter than ~40 m |
 | Summary | Min, max and total climb (sum of rises along the smoothed lap) | Total climb grows with noise; reported to 0.1 m but meaningful to a few metres |
 | Estimated corners | Heading change over ±30 m; a corner is a run turning ≥ 0.25°/m (radius ≤ ~230 m) with ≥ 25° in total, placed at its sharpest point; labelled "curvas estimadas" | Fast sweepers above ~230 m radius are not counted; no official numbering is claimed |

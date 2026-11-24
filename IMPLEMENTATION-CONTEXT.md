@@ -3,6 +3,18 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (late) — multi-series round 2, phase C: Curvelo relief
+
+- **Proposed (D6 default):** `geotiff` 3.0.5 pinned, DEM adapter only; it cuts a 21 KB crop into
+  `.cache/dem/` once, then the tile (41 MB) is no longer needed. OSM reader without a dependency.
+- **Gates passed:** OSM way 583743501 ("Curvelo Short", the only closed raceway loop within 3%):
+  3,304.5 m, anticlockwise. 677.9–707.7 m, 43.9 m climb per lap, 14 estimated corners.
+- **Proposed:** `Relief` gains `latitude`/`longitude` per sample (for the ODbL file); `ReliefPage`
+  dataset (schema 1) at `data/experiments/relief/curvelo.json`; page `/stock-car/relevo/curvelo/` with
+  the precision label, the handbook's accuracy figures, the Copernicus notices and "© OpenStreetMap
+  contributors"; track JSON + `LICENSE-ODbL.txt` under `/data/experiments/`.
+- **Checked:** e2e (label, notices, ODbL files, link from the race pages, axe both themes).
+
 ## 2026-11-24 (late) — multi-series round 2, phase B: Stock Car debriefs (Curvelo round 1)
 
 - **Data:** Pablo put the four PDFs, the OSM export and the DEM tile in `.cache/` (phase A passed).

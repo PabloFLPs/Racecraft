@@ -115,8 +115,11 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     whether to show the stewards' "Announcements" lines (parsed, not shown); what the RES S/Q/A letter
     and the VAV Speed column are (ask Chronon in the permission e-mail).
 8.4 Curvelo relief from OSM + Copernicus GLO-30, labelled low precision; derived track JSON under ODbL.
-    ✅ (2026-11-24) core (`src/core/track/terrain.ts`) and tests. Next: OSM and GeoTIFF readers (D6),
-    the page, attributions, `LICENSE-ODbL` note. Needs `.cache/osm/curvelo.osm` and the DEM tile.
+    ✅ (2026-11-24) core (`src/core/track/terrain.ts`) and tests.
+    ✅ (2026-11-24) OSM and GeoTIFF readers (D6: `geotiff`), crop in `.cache/dem/`, gates passed,
+    page `/stock-car/relevo/curvelo/` with label, cited accuracy, notices, ODbL track file + note.
+    Open: place the distance origin at the start/finish line (needs its position: not tagged in the
+    OSM export); compare with a second source (SRTM) if Pablo wants a cross-check.
 8.5 GT World Challenge spike (local only): one public results file, car ≠ driver model.
 8.6 Before any public deploy: written permission from Chronon and/or Vicar (and SRO for GTWC).
 8.7 Curvelo round 8 (September 2026): only if Chronon's files are found (`2026/09/SP26_8_*` did not

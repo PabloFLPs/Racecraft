@@ -34,3 +34,22 @@ braking physics have no input there.
 ## Consequences
 - A relief good for the *shape* of the lap (where it climbs and drops), not for metre-level numbers.
 - Experiment-only, like the Stock Car pages (ADR 0017).
+
+## Addendum (phase C, 2026-11-24)
+
+- **D6 (default applied, proposed):** `geotiff` 3.0.5 (MIT, `engines: node >=10.19`), pinned exactly as
+  a devDependency, allowed by the architecture test only in `src/pipeline/adapters/dem-geotiff.ts`
+  (as pdf.js in the Chronon adapter). It brings 8 small transitive packages. It is needed only to cut
+  the crop: once `.cache/dem/curvelo-crop.json` exists (21 KB), the pipeline reads the crop and does not
+  load `geotiff`, and the 41 MB tile can be deleted. Alternative not taken: a reader on `node:zlib`
+  (DEFLATE + floating-point predictor, ~120 lines) — no dependency, more code to own.
+- **Gates passed** on the real files: 3,304.5 m (−0.8%), anticlockwise. The centreline is chosen as the
+  only closed raceway loop within the length gate; if a future export has two, the build fails rather
+  than guess. OSM names this loop "Curvelo Short"; the page says so.
+- **Vertical accuracy cited** (Copernicus DEM Product Handbook v5.0, tables 1 and 12) next to the
+  precision label.
+- **Page (proposed URL):** `/stock-car/relevo/curvelo/` (+ `/en/`), linked from the Curvelo race pages;
+  experiment-only. The derived track (`/data/experiments/curvelo-track.json`: points every 10 m with
+  latitude, longitude and height) is offered under ODbL with `/data/experiments/LICENSE-ODbL.txt`
+  beside it; both are built only with `RACECRAFT_EXPERIMENTS=1`.
+- Still no braking model (D5).
