@@ -285,6 +285,63 @@ export function parseLapSheet(items: readonly TextItem[]): ChrononLapSheet {
   return { cars, pagesWithoutTable };
 }
 
+// ---------- Lapchart (the VAV's last pages) ----------
+
+export interface ChrononLapChart {
+  /**
+   * Car numbers in running order: index 0 is lap 0 (the order at the start, as the timing recorded
+   * it), index n the order at the end of lap n. A car that stopped drops out of later laps.
+   */
+  readonly byLap: readonly (readonly string[])[];
+}
+
+const WHOLE = /^\d{1,3}$/;
+const CAR_TAG = /^\((\d{1,3})\)$/;
+
+/**
+ * Pages titled "Lapchart": a row per running position (the competitor named on the row is the one
+ * that started there), a column per lap; columns continue on the next page. Every cell is a car
+ * number placed under the nearest lap header. Throws when a car appears twice on one lap.
+ */
+export function parseLapChart(items: readonly TextItem[]): ChrononLapChart | null {
+  const lines = groupLines(items);
+  const chartPages = new Set(lines.filter((line) => lineText(line.items) === 'Lapchart').map((line) => line.page));
+  if (chartPages.size === 0) return null;
+  const byLap: string[][] = [];
+  for (const page of [...chartPages].sort((a, b) => a - b)) {
+    const pageLines = lines.filter((line) => line.page === page);
+    const titleIndex = pageLines.findIndex((line) => lineText(line.items).startsWith('Competitors'));
+    const lapHeader = pageLines[titleIndex + 1];
+    if (titleIndex < 0 || lapHeader === undefined || !lapHeader.items.every((word) => WHOLE.test(word.str))) {
+      throw new ChrononParseError('Lapchart page without a lap header', { page });
+    }
+    const columns: Column[] = lapHeader.items.map((word) => ({ name: word.str, centre: centre(word), left: word.x }));
+    const firstColumnLeft = Math.min(...columns.map((column) => column.left));
+    for (const line of pageLines.slice(titleIndex + 2)) {
+      const tagIndex = line.items.findIndex((word) => CAR_TAG.test(word.str));
+      if (tagIndex < 0) continue;
+      const rest = line.items.slice(tagIndex + 1);
+      const rowWord = rest[0];
+      if (rowWord === undefined || !WHOLE.test(rowWord.str) || rowWord.x >= firstColumnLeft - 5) {
+        throw new ChrononParseError('Lapchart row without a position', { page, line: lineText(line.items) });
+      }
+      const row = Number(rowWord.str);
+      for (const [column, car] of cellsByColumn(rest.slice(1), columns)) {
+        if (!WHOLE.test(car)) throw new ChrononParseError(`Lapchart cell "${car}" under lap ${column}`, { page, line: lineText(line.items) });
+        const lap = Number(column);
+        (byLap[lap] ??= [])[row - 1] = car;
+      }
+    }
+  }
+  return {
+    byLap: Array.from(byLap, (cars, lap) => {
+      const order = (cars ?? []).filter((car): car is string => car !== undefined);
+      if (new Set(order).size !== order.length) throw new ChrononParseError(`Lapchart: a car appears twice on lap ${lap}`);
+      return order;
+    }),
+  };
+}
+
 // ---------- RES (classification) ----------
 
 export interface ChrononResult {
@@ -298,101 +355,179 @@ export interface ChrononResult {
   readonly bestLapSec: number | null;
   readonly pitStops: number | null;
   readonly classified: boolean;
+  /**
+   * Two columns the sheet prints without a header, kept as printed and never displayed (meaning not
+   * confirmed by Chronon): a letter after the team (S/Q/A; a number in the not-classified rows) and a
+   * whole number just left of "In Pits".
+   */
+  readonly unlabelled: { readonly afterTeam: string | null; readonly beforePits: number | null };
 }
 
-const RES_COLUMNS = ['Pos', '#', 'Driver', 'Team', 'Laps', 'Total Time', 'Avg (km/h)', 'Diff', 'Gap', 'Best Lap', 'BestSpd (km/h)', 'In Pits'] as const;
+interface ResultHeader {
+  readonly driverLeft: number;
+  readonly teamLeft: number;
+  readonly lapsLeft: number;
+}
 
-function resColumns(line: Line): Column[] | null {
+/** How far below the "Pos … Driver … Laps" line the header block reaches ("Team", "(km/h)", "Lap"). */
+const HEADER_BLOCK = 16;
+/** Driver and team text end this far left of the Laps header (the unlabelled letter sits closer). */
+const TEXT_MARGIN = 25;
+
+/** The header block starts on a line reading "Pos # Driver … Laps …"; Team may sit on a lower baseline. */
+function resultHeader(line: Line, lines: readonly Line[]): ResultHeader | null {
   const text = lineText(line.items);
   if (!text.startsWith('Pos') || !text.includes('Driver') || !text.includes('Laps')) return null;
-  const columns: Column[] = [];
-  for (const name of RES_COLUMNS) {
-    for (let index = 0; index < line.items.length; index++) {
-      const found = matchSequence(line.items, index, [name]);
-      if (found !== null && !columns.some((column) => column.name === name)) {
-        columns.push(...found);
-        break;
-      }
-    }
+  const block = lines.filter((other) => other.page === line.page && other.y <= line.y && line.y - other.y <= HEADER_BLOCK).flatMap((other) => other.items);
+  const left = (name: string): number | undefined => block.find((word) => word.str === name)?.x;
+  const driverLeft = left('Driver');
+  const teamLeft = left('Team');
+  const lapsLeft = left('Laps');
+  if (driverLeft === undefined || teamLeft === undefined || lapsLeft === undefined) {
+    throw new ChrononParseError('Result header without Driver, Team and Laps', { page: line.page, line: text });
   }
-  columns.sort((a, b) => a.centre - b.centre);
-  return ['Pos', '#', 'Driver', 'Team', 'Laps'].every((name) => columns.some((column) => column.name === name)) ? columns : null;
+  return { driverLeft, teamLeft, lapsLeft };
+}
+
+const HAS_LETTER = /\p{L}/u;
+const isClock = (word: string): boolean => /^\d+:\d{2}(?::\d{2})?\.\d{1,3}$/.test(word);
+const isDecimalComma = (word: string): boolean => /^\d+,\d+$/.test(word);
+/** Diff and gap cells: "1.650", "1:13.769", "1 Lap", "15 Laps". */
+const isGapWord = (word: string): boolean => /^(?:\d+(?::\d{2})?\.\d{1,3}|\d+|Laps?)$/.test(word);
+
+/** A team name long enough to wrap prints on its own lines, just above and/or below the row. */
+function isTeamOnlyLine(line: Line, header: ResultHeader): boolean {
+  return line.items.every((word) => word.x >= header.teamLeft - 2 && word.x < header.lapsLeft - TEXT_MARGIN && HAS_LETTER.test(word.str));
+}
+
+interface RawRow {
+  readonly line: Line;
+  readonly classified: boolean;
+  readonly header: ResultHeader;
+}
+
+function readResultRow(raw: RawRow, extraTeam: readonly TextItem[]): ChrononResult | null {
+  const { line, classified, header } = raw;
+  const text = lineText(line.items);
+  const fail = (message: string): never => {
+    throw new ChrononParseError(message, { page: line.page, line: text });
+  };
+  const leading = line.items.filter((word) => word.x < header.driverLeft - 2);
+  const words = line.items.filter((word) => word.x >= header.driverLeft - 2);
+  const expectedLeading = classified ? 2 : 1;
+  if (leading.length !== expectedLeading || !leading.every((word) => WHOLE.test(word.str))) return null; // not a row
+  const isText = (word: TextItem): boolean => word.x < header.lapsLeft - TEXT_MARGIN && HAS_LETTER.test(word.str);
+  const textWords = [...words.filter(isText), ...extraTeam].sort((a, b) => b.y - a.y || a.x - b.x);
+  const driver = textWords.filter((word) => word.x < header.teamLeft - 2).map((word) => word.str).join(' ');
+  const team = textWords.filter((word) => word.x >= header.teamLeft - 2).map((word) => word.str).join(' ');
+  const tail = words.filter((word) => !isText(word)).map((word) => word.str);
+  if (driver === '') fail('Result row without a driver');
+
+  // Right to left: In Pits, the unlabelled number, best speed, best lap.
+  const pitsWord = tail.pop();
+  if (pitsWord === undefined || !WHOLE.test(pitsWord)) fail('In Pits not readable');
+  const beforePits = tail.length > 0 && WHOLE.test(tail[tail.length - 1] ?? '') ? Number(tail.pop()) : null;
+  if (tail.length > 0 && isDecimalComma(tail[tail.length - 1] ?? '')) tail.pop(); // best lap speed: not used
+  const bestLapWord = tail.length > 0 && isClock(tail[tail.length - 1] ?? '') ? tail.pop() : undefined;
+
+  // Left to right: the unlabelled letter (or number), laps, total time, average speed.
+  const first = tail[0];
+  const second = tail[1];
+  const afterTeam = first !== undefined && (/^\p{Lu}$/u.test(first) || (WHOLE.test(first) && second !== undefined && WHOLE.test(second))) ? (tail.shift() ?? null) : null;
+  const lapsWord = tail.shift();
+  if (lapsWord === undefined || !WHOLE.test(lapsWord)) fail('Laps not readable');
+  const totalWord = tail.length > 0 && isClock(tail[0] ?? '') ? tail.shift() : undefined;
+  if (tail.length > 0 && isDecimalComma(tail[0] ?? '')) tail.shift(); // average speed: not used
+  const stray = tail.filter((word) => !isGapWord(word));
+  if (stray.length > 0) fail(`Unexpected cells: ${stray.join(' ')}`);
+  if (classified && totalWord === undefined) fail('Classified row without a total time');
+
+  return {
+    position: classified ? Number(leading[0]?.str) : null,
+    carNumber: (classified ? leading[1] : leading[0])?.str ?? '',
+    driver,
+    team: team === '' ? null : team,
+    laps: Number(lapsWord),
+    totalTimeSec: totalWord === undefined ? null : parseClock(totalWord),
+    bestLapSec: bestLapWord === undefined ? null : parseClock(bestLapWord),
+    pitStops: Number(pitsWord),
+    classified,
+    unlabelled: { afterTeam, beforePits },
+  };
 }
 
 /**
- * Driver and team are left-aligned free text: a word left of the Team header goes to Driver, the rest
- * up to the Laps column to Team. Every other word goes to the nearest numeric column.
- */
-function resultCells(items: readonly TextItem[], columns: readonly Column[]): Map<string, string> {
-  const teamLeft = columns.find((column) => column.name === 'Team')?.left ?? Infinity;
-  const driverLeft = columns.find((column) => column.name === 'Driver')?.left ?? Infinity;
-  const lapsLeft = columns.find((column) => column.name === 'Laps')?.left ?? Infinity;
-  const numeric = columns.filter((column) => column.name !== 'Driver' && column.name !== 'Team');
-  const text: TextItem[] = [];
-  const rest: TextItem[] = [];
-  for (const word of items) (word.x >= driverLeft - 2 && word.x < lapsLeft - 12 ? text : rest).push(word);
-  const cells = cellsByColumn(rest, numeric);
-  const driver = text.filter((word) => word.x < teamLeft - 2).map((word) => word.str).join(' ');
-  const team = text.filter((word) => word.x >= teamLeft - 2).map((word) => word.str).join(' ');
-  if (driver !== '') cells.set('Driver', driver);
-  if (team !== '') cells.set('Team', team);
-  return cells;
-}
-
-/**
- * Classified rows start with a position; rows after a "Not classified" line have none. A row whose car
- * number or lap count can't be read throws. Driver and team text is kept as printed.
+ * Classified rows start with a position and a car number; rows after a "Not classified" line start
+ * with the car number only. The header block is read once and holds for the following pages. Driver
+ * and team are kept as printed; a wrapped team name is joined back from the lines next to its row.
  */
 export function parseResults(items: readonly TextItem[]): ChrononResult[] {
   const lines = groupLines(items);
-  const results: ChrononResult[] = [];
-  let columns: Column[] | null = null;
+  const rows: RawRow[] = [];
+  const orphans: { readonly line: Line; readonly header: ResultHeader }[] = [];
+  let header: ResultHeader | null = null;
   let classified = true;
+  let headerLines = new Set<Line>();
   for (const line of lines) {
-    const header = resColumns(line);
-    if (header !== null) {
-      columns = header;
+    const found = resultHeader(line, lines);
+    if (found !== null) {
+      header = found;
+      headerLines = new Set(lines.filter((other) => other.page === line.page && other.y <= line.y && line.y - other.y <= HEADER_BLOCK));
       continue;
     }
+    if (headerLines.has(line)) continue;
     const text = lineText(line.items);
     if (/^not classified/i.test(text)) {
       classified = false;
       continue;
     }
-    if (columns === null) continue;
-    const cells = resultCells(line.items, columns);
-    const carNumber = cells.get('#') ?? '';
-    const pos = cells.get('Pos') ?? '';
-    const looksLikeRow = /^\d{1,3}$/.test(carNumber) && (classified ? /^\d{1,3}$/.test(pos) : pos === '' || /^\d{1,3}$/.test(pos));
-    if (!looksLikeRow) continue;
-    const number = (column: string): number | null => {
-      const value = (cells.get(column) ?? '').trim();
-      if (value === '') return null;
-      if (!/^\d+$/.test(value)) throw new ChrononParseError(`${column}: not a whole number "${value}"`, { page: line.page, line: text });
-      return Number(value);
-    };
-    const clock = (column: string): number | null => {
-      try {
-        return parseClock(cells.get(column) ?? '');
-      } catch (error: unknown) {
-        if (error instanceof ChrononParseError) throw new ChrononParseError(`${column}: ${error.message}`, { page: line.page, line: text });
-        throw error;
-      }
-    };
-    results.push({
-      position: classified ? Number(pos) : null,
-      carNumber,
-      driver: (cells.get('Driver') ?? '').trim(),
-      team: (cells.get('Team') ?? '').trim() || null,
-      laps: number('Laps'),
-      totalTimeSec: classified ? clock('Total Time') : null,
-      bestLapSec: clock('Best Lap'),
-      pitStops: number('In Pits'),
-      classified,
-    });
+    if (header === null) continue;
+    if (isTeamOnlyLine(line, header)) orphans.push({ line, header });
+    else rows.push({ line, classified, header });
   }
+  const parsed = rows.map((row) => ({ row, result: readResultRow(row, []) }));
+  const accepted = parsed.filter((entry) => entry.result !== null).map((entry) => entry.row);
+  const extra = new Map<RawRow, TextItem[]>();
+  for (const orphan of orphans) {
+    let nearest: RawRow | undefined;
+    for (const row of accepted) {
+      if (row.line.page !== orphan.line.page) continue;
+      if (nearest === undefined || Math.abs(row.line.y - orphan.line.y) < Math.abs(nearest.line.y - orphan.line.y)) nearest = row;
+    }
+    if (nearest === undefined || Math.abs(nearest.line.y - orphan.line.y) > 12) continue; // a lone text line elsewhere on the page
+    extra.set(nearest, [...(extra.get(nearest) ?? []), ...orphan.line.items]);
+  }
+  const results = accepted.map((row) => readResultRow(row, extra.get(row) ?? []) as ChrononResult);
   if (results.length === 0) throw new ChrononParseError('No result rows found');
+  const seen = new Set<string>();
+  for (const result of results) {
+    if (seen.has(result.carNumber)) throw new ChrononParseError(`Car ${result.carNumber} appears twice in the results`);
+    seen.add(result.carNumber);
+  }
   return results;
+}
+
+/**
+ * The stewards' notes printed under "Announcements" (fines, drive-throughs), one entry per printed
+ * line, as printed. Kept for the record; pages don't show them (no full decision feed, ADR 0017).
+ */
+export function parseAnnouncements(items: readonly TextItem[]): string[] {
+  const out: string[] = [];
+  let open = false;
+  for (const line of groupLines(items)) {
+    const text = lineText(line.items);
+    if (/^announcements$/i.test(text)) {
+      open = true;
+      continue;
+    }
+    if (!open) continue;
+    if (/^best lap:/i.test(text) || /^page \d/i.test(text)) {
+      open = false;
+      continue;
+    }
+    out.push(text);
+  }
+  return out;
 }
 
 // ---------- to the core port ----------

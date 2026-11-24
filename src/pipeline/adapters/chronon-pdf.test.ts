@@ -5,10 +5,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { timingStints } from '../../core/race/timing.ts';
+import { lapChartFromCrossings, timingStints } from '../../core/race/timing.ts';
 import {
   ChrononParseError,
   lapCountMismatches,
+  parseAnnouncements,
+  parseLapChart,
   parseClock,
   parseDecimal,
   parseLapCell,
@@ -123,31 +125,87 @@ describe('parseLapSheet', () => {
   });
 });
 
-const RES_X = { Pos: 20, '#': 45, Driver: 70, Team: 190, Laps: 300, Total: 330, Avg: 385, Diff: 430, Gap: 465, Best: 495, BestSpd: 545, In: 595 } as const;
+// Laid out as on the real RES sheets (Curvelo 2026 round 1): the header spreads over three baselines
+// ("Team" 6 pt lower, "(km/h)" and "Lap" lower still), an unlabelled letter after the team, an
+// unlabelled whole number left of "In Pits", and long team names wrapped above and below the row.
+const at = (str: string, x: number, y: number, page = 1): TextItem => item(page, str, x, y);
+const words = (text: string, x: number, y: number, page = 1): TextItem[] => {
+  const out: TextItem[] = [];
+  let cursor = x;
+  for (const word of text.split(' ')) {
+    out.push(at(word, cursor, y, page));
+    cursor += (word.length + 1) * CHAR;
+  }
+  return out;
+};
 
-const at = (str: string, x: number, y: number): TextItem => item(1, str, x, y);
+function resultsHeader(y: number): TextItem[] {
+  return [
+    ...words('Pos # Driver', 11, y).map((word, index) => ({ ...word, x: [11, 32, 47][index] ?? word.x })),
+    at('Laps', 307, y), at('Total', 331, y), at('Time', 356, y), at('Avg', 385, y), at('Diff', 419, y), at('Gap', 454, y),
+    at('Best', 489, y), at('BestSpd', 519, y), at('In', 555, y), at('Pits', 574, y),
+    at('Team', 157, y - 6),
+    at('(km/h)', 379, y - 12), at('Lap', 491, y - 12), at('(km/h)', 519, y - 12),
+  ];
+}
+
+/** A row as printed: right-aligned numbers end where the real ones do. */
+function resultRow(y: number, cells: { pos?: string; car: string; driver: string; team?: string; code?: string; laps: string; total: string; avg: string; diff?: string; gap?: string; best: string; bestSpd: string; bestLapNumber: string; pits: string }, page = 1): TextItem[] {
+  const right = (text: string, end: number): TextItem[] => words(text, end - text.length * CHAR, y, page);
+  return [
+    ...(cells.pos === undefined ? [] : right(cells.pos, 24)),
+    ...right(cells.car, 42),
+    ...words(cells.driver, 47, y, page),
+    ...(cells.team === undefined ? [] : words(cells.team, 157, y, page)),
+    ...(cells.code === undefined ? [] : right(cells.code, 290)),
+    ...right(cells.laps, 322), ...right(cells.total, 370), ...right(cells.avg, 402),
+    ...(cells.diff === undefined ? [] : right(cells.diff, 440)), ...(cells.gap === undefined ? [] : right(cells.gap, 474)),
+    ...right(cells.best, 512), ...right(cells.bestSpd, 548), ...right(cells.bestLapNumber, 566), ...right(cells.pits, 588),
+  ];
+}
 
 function resultsItems(): TextItem[] {
-  const header = [at('Pos', RES_X.Pos, 700), at('#', RES_X['#'], 700), at('Driver', RES_X.Driver, 700), at('Team', RES_X.Team, 700), at('Laps', RES_X.Laps, 700),
-    at('Total Time', RES_X.Total, 700), at('Avg (km/h)', RES_X.Avg, 700), at('Diff', RES_X.Diff, 700), at('Gap', RES_X.Gap, 700), at('Best Lap', RES_X.Best, 700),
-    at('BestSpd (km/h)', RES_X.BestSpd, 700), at('In Pits', RES_X.In, 700)];
-  const line = (y: number, cells: Partial<Record<keyof typeof RES_X, string>>) => Object.entries(cells).map(([key, value]) => at(value, RES_X[key as keyof typeof RES_X], y));
   return [
-    at('1ª Etapa Stock Car Pro Series', 200, 780),
-    ...header,
-    ...line(680, { Pos: '1', '#': '73', Driver: 'ENZO ELIAS', Team: 'AMATTHEIS/TMG', Laps: '23', Total: '32:13.217', Avg: '142,62', Best: '1:21.988', BestSpd: '146,22', In: '1' }),
-    ...line(668, { Pos: '2', '#': '38', Driver: 'ZEZINHO MUGGIATI', Team: 'TEAM RC', Laps: '23', Total: '32:15.273', Avg: '142,47', Diff: '2.056', Gap: '2.056', Best: '1:22.094', BestSpd: '146,03', In: '1' }),
-    at('Not classified - 17 laps minimum', 20, 640),
-    ...line(628, { '#': '21', Driver: 'THIAGO CAMILO', Team: 'MERCADO LIVRE', Laps: '9', Best: '1:22.900', In: '0' }),
+    at('1ª Etapa Stock Car Pro Series', 213, 724),
+    ...resultsHeader(659),
+    ...resultRow(632, { pos: '1', car: '73', driver: 'ENZO ELIAS', team: 'AMATTHEIS/TMG', code: 'S', laps: '23', total: '32:13.217', avg: '142,62', best: '1:21.988', bestSpd: '146,22', bestLapNumber: '9', pits: '1' }),
+    ...resultRow(617, { pos: '2', car: '38', driver: 'ZEZINHO MUGGIATI', team: 'TEAM RC', code: 'Q', laps: '23', total: '32:15.273', avg: '142,47', diff: '2.056', gap: '2.056', best: '1:22.094', bestSpd: '146,03', bestLapNumber: '10', pits: '1' }),
+    ...words('MERCADO LIVRE RACING', 157, 603),
+    ...resultRow(597, { pos: '3', car: '21', driver: 'THIAGO CAMILO', code: 'S', laps: '23', total: '32:19.781', avg: '142,14', diff: '6.564', gap: '4.508', best: '1:22.155', bestSpd: '145,92', bestLapNumber: '8', pits: '1' }),
+    ...words('TEAM', 157, 591),
+    ...resultRow(576, { pos: '4', car: '121', driver: 'FELIPE BAPTISTA', team: 'STERLING RACING', code: 'Q', laps: '22', total: '31:40.181', avg: '138,80', diff: '1 Lap', gap: '1 Lap', best: '1:21.914', bestSpd: '146,35', bestLapNumber: '11', pits: '1' }),
+    ...words('Not classified - 17 laps minimum', 11, 230),
+    ...resultRow(211, { car: '90', driver: 'RICARDO MAURICIO', team: 'VALDA-CAVALEIRO', code: '1', laps: '8', total: '22:34.272', avg: '70,82', diff: '15 Laps', gap: '14 Laps', best: '1:23.523', bestSpd: '143,53', bestLapNumber: '8', pits: '1' }),
+    ...resultRow(190, { car: '26', driver: 'RAFAEL MARTINS', team: 'SG28 BY RTR', laps: '4', total: '5:58.262', avg: '133,85', diff: '31 Laps', gap: '16 Laps', best: '1:26.140', bestSpd: '139,17', bestLapNumber: '2', pits: '0' }),
+    ...words('Announcements', 11, 160),
+    ...words('#24 - DRIVE THROUGH POR EXCESSO DE VELOCIDADE EM BOX - (65,1)', 11, 150),
+    ...words('Best Lap:1 - FELIPE FRAGA 1:21.766 146.61km/h', 12, 142),
+    ...words('Page 1/1', 531, 142),
   ];
 }
 
 describe('parseResults', () => {
   it('reads classified rows and the not-classified section', () => {
     const results = parseResults(resultsItems());
-    expect(results.map((entry) => [entry.position, entry.carNumber, entry.laps, entry.classified])).toEqual([[1, '73', 23, true], [2, '38', 23, true], [null, '21', 9, false]]);
+    expect(results.map((entry) => [entry.position, entry.carNumber, entry.laps, entry.classified])).toEqual([[1, '73', 23, true], [2, '38', 23, true], [3, '21', 23, true], [4, '121', 22, true], [null, '90', 8, false], [null, '26', 4, false]]);
     expect(results[0]?.totalTimeSec).toBeCloseTo(32 * 60 + 13.217, 6);
     expect(results[0]).toMatchObject({ driver: 'ENZO ELIAS', team: 'AMATTHEIS/TMG', pitStops: 1 });
+    expect(results[3]?.bestLapSec).toBeCloseTo(81.914, 6);
+  });
+
+  it('finds the Team column on its own baseline and joins a team name wrapped above and below its row', () => {
+    const camilo = parseResults(resultsItems()).find((entry) => entry.carNumber === '21');
+    expect(camilo).toMatchObject({ driver: 'THIAGO CAMILO', team: 'MERCADO LIVRE RACING TEAM', laps: 23, pitStops: 1 });
+  });
+
+  it('keeps the two unlabelled columns raw, apart from the named ones', () => {
+    const results = parseResults(resultsItems());
+    expect(results.map((entry) => [entry.unlabelled.afterTeam, entry.unlabelled.beforePits, entry.pitStops])).toEqual([['S', 9, 1], ['Q', 10, 1], ['S', 8, 1], ['Q', 11, 1], ['1', 8, 1], [null, 2, 0]]);
+  });
+
+  it('throws a typed error for a row whose cells do not fit the sheet', () => {
+    const broken = resultsItems().map((entry) => (entry.str === '146,22' ? { ...entry, str: 'abc' } : entry));
+    expect(() => parseResults(broken)).toThrow(ChrononParseError);
   });
 
   it('flags cars whose lap count differs between the two sheets', () => {
@@ -155,12 +213,51 @@ describe('parseResults', () => {
     expect(lapCountMismatches(sheet, parseResults(resultsItems()))).toEqual([
       { carNumber: '73', lapSheet: 3, results: 23 },
       { carNumber: '38', lapSheet: 2, results: 23 },
-      { carNumber: '21', lapSheet: 0, results: 9 },
+      { carNumber: '21', lapSheet: 0, results: 23 },
+      { carNumber: '121', lapSheet: 0, results: 22 },
+      { carNumber: '90', lapSheet: 0, results: 8 },
+      { carNumber: '26', lapSheet: 0, results: 4 },
     ]);
   });
 
   it('throws when there is no result table', () => {
     expect(() => parseResults([item(1, 'Page 1/1', 500, 40)])).toThrow(/No result rows/);
+  });
+});
+
+describe('parseAnnouncements', () => {
+  it('returns the stewards\' lines as printed, without the footer', () => {
+    expect(parseAnnouncements(resultsItems())).toEqual(['#24 - DRIVE THROUGH POR EXCESSO DE VELOCIDADE EM BOX - (65,1)']);
+  });
+});
+
+/** Lapchart pages as printed at the end of the VAV: rows are running positions, columns laps. */
+function lapChartPages(): TextItem[] {
+  const page = (number: number, laps: readonly number[], rows: readonly (readonly [string, string, readonly string[]])[]): TextItem[] => [
+    at('Lapchart', 545, 754, number),
+    ...words('Competitors Laps', 6, 673, number).map((word, index) => ({ ...word, x: index === 0 ? 6 : 149 })),
+    ...laps.map((lap, index) => at(String(lap), 149 + index * 17.5, 661, number)),
+    ...rows.flatMap(([name, car], row) => [...words(`${name} (${car})`, 8, 650 - row * 11.4, number), at(String(row + 1), 134, 650 - row * 11.4, number),
+      ...(rows[row]?.[2] ?? []).map((cell, index) => at(cell, 149 + index * 17.5, 650 - row * 11.4, number))]),
+  ];
+  return [
+    ...page(1, [0, 1, 2], [['GAETANO DI MAURO', '11', ['11', '11', '1']], ['FELIPE FRAGA', '1', ['1', '1', '11']], ['JULIO CAMPOS', '4', ['4', '4', '4']]]),
+    ...page(2, [3], [['GAETANO DI MAURO', '11', ['1']], ['FELIPE FRAGA', '1', ['4']], ['JULIO CAMPOS', '4', []]]),
+  ];
+}
+
+describe('parseLapChart', () => {
+  it('reads lap 0 (the start order) and every lap, across pages; stopped cars drop out', () => {
+    expect(parseLapChart(lapChartPages())?.byLap).toEqual([['11', '1', '4'], ['11', '1', '4'], ['1', '11', '4'], ['1', '4']]);
+  });
+
+  it('returns null when the sheet has no Lapchart page', () => {
+    expect(parseLapChart(twoCarPage())).toBeNull();
+  });
+
+  it('throws when a car appears twice on one lap', () => {
+    const doubled = lapChartPages().map((entry) => (entry.page === 1 && entry.str === '4' && entry.x > 149 + 17 && entry.x < 149 + 18 ? { ...entry, str: '11' } : entry));
+    expect(() => parseLapChart(doubled)).toThrow(/appears twice on lap 1/);
   });
 });
 
@@ -214,13 +311,17 @@ describe('readTextItems → parseLapSheet on a real PDF file (pdf.js widths, not
 // ---------- the real files, when present ----------
 
 const repoRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
-const vav = join(repoRoot, '.cache', 'stockcar', '2026', 'SP26_1_P2_VAV.pdf');
-const res = join(repoRoot, '.cache', 'stockcar', '2026', 'SP26_1_P2_RES.pdf');
-const present = await access(vav).then(() => true, () => false);
+const realFile = (race: 'P1' | 'P2', kind: 'VAV' | 'RES'): string => join(repoRoot, '.cache', 'stockcar', '2026', `SP26_1_${race}_${kind}.pdf`);
+const present = (await Promise.all((['P1', 'P2'] as const).flatMap((race) => [realFile(race, 'VAV'), realFile(race, 'RES')]).map((path) => access(path).then(() => true, () => false)))).every(Boolean);
 
-describe.skipIf(!present)('Curvelo 2026 round 1, race 2 (real Chronon PDFs in .cache/stockcar/2026/)', () => {
-  it('reads the winner\'s first lap as printed (checked by eye against the sheet, 2026-11-24)', async () => {
-    const sheet = parseLapSheet(await readTextItems(vav));
+describe.skipIf(!present)('Curvelo 2026 round 1 (real Chronon PDFs in .cache/stockcar/2026/)', () => {
+  const read = async (race: 'P1' | 'P2') => {
+    const lapItems = await readTextItems(realFile(race, 'VAV'));
+    return { sheet: parseLapSheet(lapItems), chart: parseLapChart(lapItems), results: parseResults(await readTextItems(realFile(race, 'RES'))) };
+  };
+
+  it('reads the race 2 winner\'s first lap as printed (checked by eye against the sheet, 2026-11-24)', async () => {
+    const { sheet } = await read('P2');
     const fraga = sheet.cars.find((car) => car.carNumber === '1');
     expect(fraga?.name).toBe('FELIPE FRAGA');
     const first = fraga?.laps[0];
@@ -230,15 +331,51 @@ describe.skipIf(!present)('Curvelo 2026 round 1, race 2 (real Chronon PDFs in .c
     expect(fraga?.laps.length).toBe(35);
   });
 
-  it('matches the classification\'s lap counts, or reports every car that differs', async () => {
-    const sheet = parseLapSheet(await readTextItems(vav));
-    const results = parseResults(await readTextItems(res));
-    expect(results[0]).toMatchObject({ position: 1, carNumber: '1', laps: 35 });
+  it.each(['P1', 'P2'] as const)('%s: every car, lap count and pit count agrees between the two sheets', async (race) => {
+    const { sheet, results } = await read(race);
+    expect(results.length).toBe(race === 'P1' ? 30 : 33);
+    expect(results[0]).toMatchObject(race === 'P1' ? { position: 1, carNumber: '73', laps: 23 } : { position: 1, carNumber: '1', laps: 35 });
     expect(lapCountMismatches(sheet, results)).toEqual([]);
+    // `p` laps per car = RES "In Pits" (both races, 63 cars): the p count is the stop count.
+    for (const result of results) expect(sheet.cars.find((car) => car.carNumber === result.carNumber)?.laps.filter((lap) => lap.pit).length).toBe(result.pitStops);
+  });
+
+  it.each(['P1', 'P2'] as const)('%s: a p lap has no S3 and the next lap no S1 — p is the in-lap, and the stop is inside it', async (race) => {
+    const { sheet } = await read(race);
+    for (const car of sheet.cars) {
+      car.laps.forEach((lap, index) => {
+        if (!lap.pit) return;
+        expect(lap.sectorsSec[2]).toBeNull();
+        const next = car.laps[index + 1];
+        if (next !== undefined) expect(next.sectorsSec[0]).toBeNull();
+      });
+    }
+  });
+
+  it.each(['P1', 'P2'] as const)('%s: the unlabelled number left of In Pits is the lap of the car\'s best lap (all cars)', async (race) => {
+    const { sheet, results } = await read(race);
+    for (const result of results) {
+      const laps = sheet.cars.find((car) => car.carNumber === result.carNumber)?.laps ?? [];
+      const best = laps.find((lap) => lap.lapTimeSec === result.bestLapSec);
+      expect(best?.lap).toBe(result.unlabelled.beforePits);
+    }
+  });
+
+  it.each(['P1', 'P2'] as const)('%s: positions from line crossings equal Chronon\'s own lap chart, cell by cell', async (race) => {
+    const { sheet, chart } = await read(race);
+    const totalLaps = Math.max(...sheet.cars.map((car) => car.laps.length));
+    const ours = lapChartFromCrossings(toTimingSession(sheet), totalLaps);
+    expect(chart?.byLap.length).toBe(totalLaps + 1);
+    chart?.byLap.slice(1).forEach((order, index) => order.forEach((car, position) => expect(ours?.positions[car]?.[index]).toBe(position + 1)));
+  });
+
+  it('lap 0 of the lap chart is the start order: Di Mauro first in race 2 (pole after Baptista\'s exclusion), Elias first in race 1', async () => {
+    expect((await read('P2')).chart?.byLap[0]?.slice(0, 2)).toEqual(['11', '1']);
+    expect((await read('P1')).chart?.byLap[0]?.[0]).toBe('73');
   });
 });
 
 if (!present) {
   // Vitest prints the describe as skipped; this says why.
-  console.info(`Chronon integration test skipped: ${vav} not found (see ROADMAP 8.3 for the files to download).`);
+  console.info(`Chronon integration tests skipped: the four PDFs are not in ${join(repoRoot, '.cache', 'stockcar', '2026')} (see ROADMAP 8.3).`);
 }
