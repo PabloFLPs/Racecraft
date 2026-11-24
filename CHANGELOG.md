@@ -3,6 +3,18 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.35.0 — 2026-11-24
+
+### Features
+
+- **lab:** experimental Curvelo relief page with ODbL track file (74612cd)
+
+## 0.34.0 — 2026-11-24
+
+### Features
+
+- **pipeline:** Curvelo relief from OpenStreetMap and Copernicus GLO-30 (f099b78)
+
 ## 0.33.0 — 2026-11-24
 
 ### Features
