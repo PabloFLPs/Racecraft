@@ -3,6 +3,26 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 — phase 7: known issues (ROADMAP 5.A)
+
+- **Penalties:** reason taken from the incident message with the same clock time; Albon (Silverstone
+  2026) has no reason anywhere in the feed → "incident (no reason given)". **Found:** drive-through
+  and length-less stop-and-go penalties were never read (Monaco 2025 RUS, Miami 2026 BOT…), and
+  known-but-uncoded reasons read "reason not given"; fixed (new codes; others quoted). Schema v9.
+- **Switch windows (Pablo: field median):** checked first — the leader *could* show a gain (a shared
+  reference cancels); the real distortion was the leader's trend being 0 by construction. Now gaps
+  are relative to the per-lap field median: net gains moved by a median 0.9 s (p90 3.2 s).
+- **SC → red → SC** is one insight with how many had already stopped (Mexico City 2026: 7).
+- **Top-speed ties** named (8 of 45 races). Schema v10.
+- **Decimal separator (Pablo):** lap times keep the dot in PT-BR, now an explicit AGENTS.md exception
+  with a test. **Found:** 119.9996 s formatted as "1:60.000"; fixed.
+- **Interlagos:** checked against Mercedes-AMG F1 (2025): T7 Ferradura, T8 Laranjinha, T9
+  Pinheirinho, T13 Café (three were wrong). **Proposed:** that source over Wikipedia, whose numbering
+  differs; it matches the official 15-corner numbering upstream uses.
+- **"Kuala Lumpur":** the 2026 Bahrain GP was held at Sepang; shown as "Sepang (Malásia/Malaysia)"
+  (**proposed** wording), upstream untouched.
+- **THREE.Clock:** still in r3f 9.8.2 (latest stable); left as is.
+
 ## 2026-11-24 — phase 6: lab backlog (payload trim, 3.2, 3.3, 3.4)
 
 - **Payload first:** explorer and challenge profiles now travel as integer deltas at the same

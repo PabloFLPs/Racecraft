@@ -105,7 +105,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 - Lab page HTML is at 49.8 KB gz of the 50 KB budget (after lesson 3): trim the island payloads
   (explorer + challenge profiles share arrays) before adding more to the lab page.
 - ✅ 3D zoom buttons, camera fits portrait canvases, `preserveDrawingBuffer` dropped (2026-11-23).
-- `THREE.Clock` deprecation warning comes from react-three-fiber itself; wait for an r3f release.
+- `THREE.Clock` deprecation warning: checked 2026-11-24 — react-three-fiber 9.8.2 (latest stable, 14 Oct
+  2026) still creates a `THREE.Clock` in its store; three deprecated it in r183 (we run r187). v10 is
+  alpha/canary only. A console warning, no behaviour change; revisit when r3f 10 is stable.
 - ✅ (2026-11-24) Penalty reason from the incident with the same clock time; Albon's Silverstone
   incident has no reason anywhere in the feed, so it reads "incident (no reason given)". Also fixed:
   drive-through and length-less stop-and-go penalties were not read; unknown reasons said "reason not given".
