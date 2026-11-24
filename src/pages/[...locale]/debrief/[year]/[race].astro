@@ -123,7 +123,7 @@ const sections = [
 
   <Section id="positions" title={t.debrief.positions.title} lede={t.debrief.positions.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="positions" fileName={`${fileBase}-positions`} storyTitle={view.title} storySubtitle={t.debrief.positions.title} lines={storyText(view.insights, 2)} />
-    <LapExplorer client:visible locale={locale} metric="positions" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: debrief.positionsByLap }, 0)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.positions.title} />
+    <LapExplorer client:visible locale={locale} metric="positions" linkKey="positions" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: debrief.positionsByLap }, 0)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.positions.title} />
   </Section>
 
   <Section id="strategy" locale={locale} terms={['stint', 'compound', 'undercut', 'overcut', 'pit-lane']} title={t.debrief.strategy.title} lede={t.debrief.strategy.lede}>
@@ -182,7 +182,7 @@ const sections = [
 
   <Section id="trace" locale={locale} terms={['lap-leader', 'safety-car', 'vsc', 'red-flag']} title={t.debrief.trace.title} lede={t.debrief.trace.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="trace" fileName={`${fileBase}-trace`} storyTitle={view.title} storySubtitle={t.debrief.trace.title} lines={storyText(view.insights, 2)} />
-    <LapExplorer client:visible locale={locale} metric="gaps" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: gapSeries }, 1)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.trace.title} />
+    <LapExplorer client:visible locale={locale} metric="gaps" linkKey="gaps" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: gapSeries }, 1)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.trace.title} />
   </Section>
 
   <Section id="duel" locale={locale} terms={['delta', 'rule-107', 'ghost-lap']} title={defaultPair && telemetry !== null && !telemetry.unreliable ? t.debrief.duel.title(name(defaultPair[0]), name(defaultPair[1])) : t.debrief.duel.heading} lede={t.debrief.duel.lede}>
@@ -220,7 +220,7 @@ const sections = [
   )}
 
   <Section id="lap-times" locale={locale} terms={['compound', 'neutralised']} title={t.debrief.lapTimes.title} lede={t.debrief.lapTimes.lede}>
-    <LapExplorer client:visible locale={locale} metric="lapTimes" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: view.lapTimes, compounds: view.lapCompounds, excluded: view.excludedLaps }, 3)} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
+    <LapExplorer client:visible locale={locale} metric="lapTimes" linkKey="laps" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: view.lapTimes, compounds: view.lapCompounds, excluded: view.excludedLaps }, 3)} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
   </Section>
 
 </Base>

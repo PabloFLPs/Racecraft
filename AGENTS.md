@@ -94,6 +94,9 @@ Rules that follow:
 
 ## Routes and storage
 
+- Query parameters (shareable state, read with `useSearch`, written with `writeSearchParam` in
+  `src/islands/url-state.ts`): `duel=NOR-VER`, `positions=`, `gaps=`, `laps=` (driver codes joined by
+  `-`; empty = cleared chart). Unknown codes are dropped.
 - Routes: `/`, `/debrief/`, `/debrief/<year>/<slug>/`, `/lab/`, `/lab/<year>/<slug>/`, each also under
   `/en/`. Telemetry JSON: `/data/telemetry/<year>/<slug>.json` (fetched by the duel island; carries one shared
   `path` of x/y on the 10 m grid for the ghost lap — never per-driver positions, see docs/data-sources.md).
@@ -105,7 +108,7 @@ Rules that follow:
   JSON string (`src/islands/lap-payload.ts`, `profile-payload.ts`); `npm run size` guards the budget.
 - Glossary: new jargon in the UI gets an entry in `src/i18n/glossary.ts` (both locales) and goes in
   the section's `terms` prop.
-- Cross-island events: `racecraft:stored` (a localStorage key changed, same tab), `racecraft:cursor` (distance in m; lab explorer, and the duel chart ↔ ghost lap on race pages), `racecraft:challenge-zone` (zone key)
+- Cross-island events: `racecraft:stored` (a localStorage key changed, same tab), `racecraft:cursor` (distance in m; lab explorer, and the duel chart ↔ ghost lap on race pages), `racecraft:challenge-zone` (zone key), `racecraft:url` (an island rewrote the query string; detail = key)
   — see `src/islands/lab-types.ts`. Islands hydrate on `client:visible`, so a request that must
   survive until hydration is also stored in the DOM (`#challenge[data-zone]`), not only sent as an event.
 

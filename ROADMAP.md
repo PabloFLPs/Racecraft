@@ -34,12 +34,14 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 2.1 Real starting grid (Qualifying + grid penalties) instead of "places gained since lap 1".
 2.2 Duel on any lap, not only the best (e.g. the same lap for both, or the lap after a stop).
-2.3 Shareable deep links: ✅ `?duel=NOR-VER`; still to do: selected drivers per chart, active section.
+2.3 Shareable deep links: ✅ `?duel=NOR-VER`; ✅ drivers per lap chart (2.6b); still to do: active section.
 2.4 Tyre degradation per stint (fuel-corrected slope) and "who managed tyres best".
 2.5 Race-control timeline (flags, investigations, penalties) aligned with the race strip.
 2.6 Open Graph image per race (race strip + headline) generated at build time. Next up.
-2.6b Chart driver selection in the link (like ?duel=), and charts that render at the container width on phones instead of scrolling.
-2.7 ✅ Keyboard lap stepping. Still to do: a table alternative for the lap charts.
+2.6b ✅ (2026-11-24, v0.18) Lap charts keep their drivers in the link (`?positions=`, `?gaps=`, `?laps=`);
+     lap charts and the duel draw at the container width below 640 px. Still scrolling on phones: the
+     server-rendered charts (stints, pace bars, switch windows, setup scatter) — they can't measure.
+2.7 ✅ Keyboard lap stepping; ✅ (2026-11-24) "Show as a table" under each lap chart (built only when opened).
 2.10 ✅ Ghost lap (2026-11-23, v0.15): the duel's two best laps as two cars on the track map, one
     clock (time since each lap started), play/pause, scrub, 1×/2×/4×, gap in metres and seconds,
     shared cursor with the duel chart. x/y used only for position *along* the lap.

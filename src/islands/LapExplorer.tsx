@@ -5,13 +5,14 @@ import { useRef, useState, type PointerEvent } from 'react';
 import type { NeutralPeriod } from '../core/race/insights.ts';
 import type { Phase } from '../core/race/types.ts';
 import { COMPOUND_COLOR, dashedTeammates } from '../components/charts/colors.ts';
-import { frame, lapScale } from '../components/charts/geometry.ts';
+import { CHART_WIDTH, frame, lapScale } from '../components/charts/geometry.ts';
 import { LapChart, type LapSeries } from '../components/charts/LapChart.tsx';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { DriverPicker, type PickerDriver } from './DriverPicker.tsx';
 import { decodeLapData } from './lap-payload.ts';
 import { useMyDriver } from './my-driver.ts';
+import { chartWidthFor, driversFromSearch, driversToParam, useElementWidth, useSearch, writeSearchParam } from './url-state.ts';
 
 export type LapMetric = 'positions' | 'gaps' | 'lapTimes';
 
@@ -26,7 +27,12 @@ interface Props {
   readonly payload: string;
   readonly initial: readonly string[];
   readonly ariaLabel: string;
+  /** Query parameter that carries this chart's drivers in a shared link (`?positions=VER-NOR`). */
+  readonly linkKey: string;
 }
+
+/** Horizontal padding of .chart-frame (12 px each side), removed from the measured width. */
+const FRAME_PADDING = 24;
 
 function quantile(sorted: readonly number[], q: number): number {
   if (sorted.length === 0) return 0;
@@ -36,9 +42,22 @@ function quantile(sorted: readonly number[], q: number): number {
 export default function LapExplorer(props: Props) {
   const [data] = useState(() => decodeLapData(props.payload));
   const { t, f } = i18n(props.locale);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(props.initial));
+  // Selection: the reader's own choice, else the link's (?<linkKey>=…), else the page default.
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null);
+  const search = useSearch();
+  const linked = driversFromSearch(search, props.linkKey, new Set(props.drivers.map((d) => d.code)));
+  const selected: ReadonlySet<string> = chosen ?? new Set(linked ?? props.initial);
+  const choose = (next: ReadonlySet<string>): void => {
+    setChosen(next);
+    writeSearchParam(props.linkKey, driversToParam(props.drivers.map((d) => d.code).filter((code) => next.has(code))));
+  };
   const [hoverLap, setHoverLap] = useState<number | null>(null);
+  // The table is built only once opened: closed, it costs nothing in the page HTML.
+  const [tableOpen, setTableOpen] = useState(false);
   const svgHost = useRef<HTMLDivElement>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const narrowWidth = chartWidthFor(useElementWidth(host) - FRAME_PADDING);
+  const chartWidth = narrowWidth ?? CHART_WIDTH;
 
   // Cheap to recompute (≤ 22 drivers × ~70 laps): no manual memoisation.
   const [mine] = useMyDriver();
@@ -77,7 +96,7 @@ export default function LapExplorer(props: Props) {
     const svg = svgHost.current?.querySelector('svg');
     if (svg === null || svg === undefined) return;
     const rect = svg.getBoundingClientRect();
-    const box = frame(360, { right: props.metric === 'lapTimes' ? 16 : 56 });
+    const box = frame(360, { right: props.metric === 'lapTimes' ? 16 : 56 }, chartWidth);
     const x = lapScale(props.totalLaps, box);
     const lap = Math.round(x.invert(((event.clientX - rect.left) / rect.width) * box.width));
     setHoverLap(lap >= 1 && lap <= props.totalLaps ? lap : null);
@@ -91,8 +110,8 @@ export default function LapExplorer(props: Props) {
   const valueText = (value: number): string => (props.metric === 'positions' ? `P${value}` : props.metric === 'gaps' ? `${f.signed(value)} s` : f.lapTime(value));
 
   return (
-    <div>
-      <DriverPicker drivers={props.drivers} selected={selected} onChange={setSelected} labels={{ group: t.debrief.picker.label, top: t.debrief.picker.top(5), all: t.debrief.picker.all, none: t.debrief.picker.none }} />
+    <div ref={setHost}>
+      <DriverPicker drivers={props.drivers} selected={selected} onChange={choose} labels={{ group: t.debrief.picker.label, top: t.debrief.picker.top(5), all: t.debrief.picker.all, none: t.debrief.picker.none }} />
       <div
         className="chart-frame relative overflow-x-auto"
         tabIndex={0}
@@ -109,12 +128,12 @@ export default function LapExplorer(props: Props) {
           } else if (event.key === 'Escape') setHoverLap(null);
         }}
       >
-        <div ref={svgHost} className="min-w-[640px] touch-pan-y" onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={() => setHoverLap(null)}>
+        <div ref={svgHost} className={narrowWidth === null ? 'min-w-[640px] touch-pan-y' : 'touch-pan-y'} data-chart-width={chartWidth} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={() => setHoverLap(null)}>
           <LapChart
             totalLaps={props.totalLaps} phases={props.phases} neutral={props.neutral} series={series}
             yDomain={scale.domain} invert={scale.invert} yTicks={scale.ticks} yTickLabel={scale.label}
             mode={props.metric === 'lapTimes' ? 'dots' : 'line'} familyLabel={(family) => t.tyres.family[family]} neutralLabel={(kind) => t.neutral[kind]}
-            highlightLap={hoverLap} ariaLabel={props.ariaLabel}
+            highlightLap={hoverLap} ariaLabel={props.ariaLabel} width={chartWidth}
           />
         </div>
       </div>
@@ -131,6 +150,25 @@ export default function LapExplorer(props: Props) {
           </>
         )}
       </div>
+      <details className="lap-table mt-2" onToggle={(event) => setTableOpen(event.currentTarget.open)}>
+        <summary className="btn inline-flex w-fit">{t.debrief.lapTable.show}</summary>
+        {tableOpen && (series.length === 0 ? <p className="note mt-2">{t.debrief.lapTable.empty}</p> : (
+          <div className="table-scroll mt-2 max-h-[28rem] overflow-y-auto" tabIndex={0}>
+            <table className="data-table">
+              <caption className="sr-only">{t.debrief.lapTable.caption(props.ariaLabel)}</caption>
+              <thead><tr><th scope="col" className="num">{t.debrief.lapTable.lap}</th>{series.map((s) => <th key={s.id} scope="col" className="num"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: s.color }} aria-hidden="true" />{s.label}</th>)}</tr></thead>
+              <tbody>
+                {Array.from({ length: props.totalLaps }, (_, index) => (
+                  <tr key={index}><th scope="row" className="num">{index + 1}</th>{series.map((s) => {
+                    const value = s.values[index] ?? null;
+                    return <td key={s.id} className="num">{value === null ? '—' : valueText(value)}</td>;
+                  })}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </details>
     </div>
   );
 }

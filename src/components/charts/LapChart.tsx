@@ -1,6 +1,6 @@
 import type { NeutralPeriod } from '../../core/race/insights.ts';
 import type { Phase, TyreFamily } from '../../core/race/types.ts';
-import { frame as makeFrame, lapScale, lapTicks, round, segments } from './geometry.ts';
+import { CHART_WIDTH, frame as makeFrame, lapScale, lapTicks, round, segments } from './geometry.ts';
 import { scaleLinear } from 'd3-scale';
 import { LapBands } from './LapBands.tsx';
 
@@ -34,13 +34,15 @@ export interface LapChartProps {
   readonly neutralLabel: (kind: NeutralPeriod['kind']) => string;
   readonly highlightLap?: number | null;
   readonly ariaLabel: string;
+  /** viewBox width; defaults to CHART_WIDTH. Islands pass the measured container width on phones. */
+  readonly width?: number;
 }
 
 /** One chart for every "value per lap" view: positions, gap to leader, lap times. Renders on the server or in an island. */
 export function LapChart(props: LapChartProps) {
-  const { totalLaps, series, yDomain, invert = false, mode, height = 360, endLabels = mode === 'line', highlightLap = null } = props;
+  const { totalLaps, series, yDomain, invert = false, mode, height = 360, endLabels = mode === 'line', highlightLap = null, width = CHART_WIDTH } = props;
   // Top margin holds the phase labels, so lines and dots never run over them.
-  const box = makeFrame(height, { top: 24, right: endLabels ? 56 : 16 });
+  const box = makeFrame(height, { top: 24, right: endLabels ? 56 : 16 }, width);
   const x = lapScale(totalLaps, box);
   const y = scaleLinear().domain(invert ? [yDomain[1], yDomain[0]] : [yDomain[0], yDomain[1]]).range([box.height - box.bottom, box.top]);
   const anyEmphasis = series.some((s) => s.emphasis === true);
@@ -54,7 +56,7 @@ export function LapChart(props: LapChartProps) {
           <text x={box.left - 6} y={round(y(tick)) + 4} textAnchor="end">{props.yTickLabel(tick)}</text>
         </g>
       ))}
-      {lapTicks(totalLaps).map((lap) => (
+      {lapTicks(totalLaps, width).map((lap) => (
         <text key={`x-${lap}`} x={round(x(lap))} y={box.height - 8} textAnchor="middle">{lap}</text>
       ))}
       {highlightLap !== null && <line className="cursor-line" x1={x(highlightLap)} x2={x(highlightLap)} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-chalk)" strokeOpacity={0.35} />}

@@ -6,7 +6,8 @@ import { brakeRuns, compareLaps } from '../core/race/duel.ts';
 import type { Corner, DriverLapTrace, TrackPath } from '../core/race/types.ts';
 import { GhostDuel } from './GhostDuel.tsx';
 import { CURSOR_EVENT, emitCursor } from './lab-types.ts';
-import { frame, round } from '../components/charts/geometry.ts';
+import { CHART_WIDTH, frame, round } from '../components/charts/geometry.ts';
+import { chartWidthFor, useElementWidth } from './url-state.ts';
 import { i18n } from '../i18n/index.ts';
 import { useMyDriver } from './my-driver.ts';
 import type { Locale } from '../i18n/locales.ts';
@@ -161,10 +162,13 @@ function DuelChart({ data, a, b, corners, t, f }: {
     window.addEventListener(CURSOR_EVENT, onCursor);
     return () => window.removeEventListener(CURSOR_EVENT, onCursor);
   }, []);
+  // Phones: draw at the container's width (minus .chart-frame padding) instead of scrolling sideways.
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const narrowWidth = chartWidthFor(useElementWidth(host) - 24);
   if (traceA === undefined || traceB === undefined) return <p className="callout">{copy.none}</p>;
   const duel = compareLaps(data.distanceM, data.stepM, traceA, traceB, corners);
   const colorB = b.color.toLowerCase() === a.color.toLowerCase() ? 'var(--color-chalk)' : b.color;
-  const box = frame(470, { left: 46, top: 26, bottom: 30 });
+  const box = frame(470, { left: 46, top: 26, bottom: 30 }, narrowWidth ?? CHART_WIDTH);
   const speedBottom = 290;
   const deltaTop = 330;
   const maxDistance = data.distanceM[data.distanceM.length - 1] ?? 1;
@@ -186,8 +190,17 @@ function DuelChart({ data, a, b, corners, t, f }: {
   return (
     <>
       <p className="measure mb-3 text-sm" aria-live="polite" data-export-lede>{summary}</p>
-      <div className="chart-frame overflow-x-auto" tabIndex={0}>
-        <svg viewBox={`0 0 ${box.width} ${box.height}`} className="chart min-w-[640px]" role="img" aria-label={summary}
+      {/* Legend in HTML, so it wraps on a phone instead of running off a narrow chart. */}
+      <p className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold" data-testid="duel-legend">
+        {[{ option: a, trace: traceA, stroke: a.color, dash: undefined }, { option: b, trace: traceB, stroke: colorB, dash: '5 3' }].map(({ option, trace, stroke, dash }) => (
+          <span key={option.code} className="inline-flex items-center gap-1.5">
+            <svg width="22" height="8" aria-hidden="true"><line x1="0" x2="22" y1="4" y2="4" stroke={stroke} strokeWidth="2.5" strokeDasharray={dash} /></svg>
+            {option.code} {t.units.lap(trace.lap)} {f.lapTime(trace.lapTimeSec)}
+          </span>
+        ))}
+      </p>
+      <div ref={setHost} className="chart-frame overflow-x-auto" tabIndex={0}>
+        <svg viewBox={`0 0 ${box.width} ${box.height}`} className={narrowWidth === null ? 'chart min-w-[640px]' : 'chart'} data-chart-width={box.width} role="img" aria-label={summary}
           onPointerMove={(event) => {
             // Hovering the chart moves the shared cursor (the ghost lap follows).
             const bounds = event.currentTarget.getBoundingClientRect();
@@ -221,8 +234,6 @@ function DuelChart({ data, a, b, corners, t, f }: {
             <line x1={round(x(cursorM))} x2={round(x(cursorM))} y1={box.top} y2={box.height - box.bottom} stroke="var(--color-accent)" strokeWidth={1.5} data-testid="duel-cursor" />
           )}
           <text x={box.width - box.right} y={round(yDelta(duel.finalDeltaSec)) - 6} textAnchor="end" fontWeight={700} style={{ fill: 'var(--color-accent)' }}>{f.signed(duel.finalDeltaSec, 3)} s</text>
-          <text x={box.left + 140} y={14} fontWeight={700} style={{ fill: a.color }}>— {a.code} {t.units.lap(traceA.lap)} {f.lapTime(traceA.lapTimeSec)}</text>
-          <text x={box.left + 360} y={14} fontWeight={700} style={{ fill: colorB }}>- - {b.code} {t.units.lap(traceB.lap)} {f.lapTime(traceB.lapTimeSec)}</text>
         </svg>
       </div>
       {data.path === null

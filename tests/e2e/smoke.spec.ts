@@ -233,3 +233,44 @@ test('lab: the downforce lesson raises the corner speed and handles the no-grip-
   await expect(result).toContainText('Highest speed through the corner');
   await expect(page.locator('#zones [slot="actions"], #zones').first()).toContainText('Lesson 4');
 });
+
+test('chart drivers travel in the link, and picking drivers updates it', async ({ page }) => {
+  await page.goto(`/en${RACE}?positions=HAM-ALO`);
+  const positions = page.locator('#positions');
+  await positions.scrollIntoViewIfNeeded();
+  await expect(positions.getByRole('button', { name: 'HAM', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(positions.getByRole('button', { name: 'VER', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await positions.getByRole('button', { name: 'VER', exact: true }).click();
+  await expect(page).toHaveURL(/positions=VER-HAM-ALO|positions=[A-Z-]*VER[A-Z-]*/);
+  await expect(positions.getByRole('button', { name: 'VER', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('lap charts and the duel fit the screen width on phones (no sideways scroll)', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone layout only');
+  await page.goto(`/en${RACE}`);
+  for (const id of ['#positions', '#trace', '#lap-times', '#duel']) {
+    await page.locator(id).scrollIntoViewIfNeeded(); // islands hydrate when visible
+    const frame = page.locator(`${id} .chart-frame`).first();
+    await frame.scrollIntoViewIfNeeded();
+    await expect(frame.locator('[data-chart-width]').first()).not.toHaveAttribute('data-chart-width', '760');
+    const overflow = await frame.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+});
+
+test('a lap chart opens as a table that follows the chosen drivers', async ({ page }) => {
+  await page.goto(`/en${RACE}?laps=VER-NOR`);
+  const section = page.locator('#lap-times');
+  await section.scrollIntoViewIfNeeded();
+  await section.getByText('Show as a table').click();
+  const table = section.locator('table');
+  await expect(table.locator('thead th')).toHaveCount(3);
+  await expect(table.locator('thead')).toContainText('VER');
+  await expect(table.locator('thead')).toContainText('NOR');
+  await expect(table.locator('tbody tr')).toHaveCount(71);
+  await expect(table.locator('tbody tr').nth(9).locator('td').first()).toHaveText(/^\d:\d\d\.\d{3}$|^—$/);
+  await section.getByRole('button', { name: 'LEC', exact: true }).click();
+  await expect(table.locator('thead th')).toHaveCount(4);
+  const results = await new AxeBuilder({ page }).include('#lap-times').analyze();
+  expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+});

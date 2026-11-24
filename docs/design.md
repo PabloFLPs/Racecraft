@@ -36,7 +36,11 @@ Sentence case, no all-caps labels.
 
 ## Rules
 
-- Charts render at a 760-unit viewBox and scroll sideways below 640 px, so chart text never shrinks below legibility.
+- Charts render at a 760-unit viewBox. Below 640 px, island charts (lap charts, duel) measure their
+  container and draw at its width, so 12 px text stays 12 px with no sideways scroll; server-rendered
+  charts can't measure and still scroll sideways there.
+- Lap charts have a "Show as a table" alternative (a native `<details>`; the table is built only when opened).
+- Legends next to an HTML chart use a colour swatch and chalk text, never team-coloured text (contrast).
 - Teammates share a colour: the second is dashed.
 - Motion is quality of life, never decoration (modelled on Marksage). Tokens `--ease-out`
   `cubic-bezier(0.22, 1, 0.36, 1)` and `--ease-spring` `cubic-bezier(0.34, 1.56, 0.64, 1)`; enter

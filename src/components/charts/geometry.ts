@@ -1,5 +1,6 @@
-// Shared chart geometry. Charts render at a fixed viewBox width and scroll horizontally on narrow
-// screens (min-width in CSS), so 12 px chart text stays 12 px on a phone instead of shrinking.
+// Shared chart geometry. Charts render at a 760-unit viewBox; islands that measure their container
+// draw at the container's width below 640 px instead (src/islands/url-state.ts, chartWidthFor), so
+// 12 px chart text stays 12 px on a phone. Server-only charts still scroll sideways there.
 
 import { scaleLinear, type ScaleLinear } from 'd3-scale';
 
@@ -26,9 +27,10 @@ export function lapScale(totalLaps: number, box: Frame): ScaleLinear<number, num
   return scaleLinear().domain([0.5, totalLaps + 0.5]).range([box.left, box.width - box.right]);
 }
 
-/** Lap ticks every 5 or 10 laps, always including lap 1. */
-export function lapTicks(totalLaps: number): number[] {
-  const step = totalLaps > 40 ? 10 : 5;
+/** Lap ticks every 5, 10 or 20 laps (fewer on a narrow chart), always including lap 1. */
+export function lapTicks(totalLaps: number, width = CHART_WIDTH): number[] {
+  const narrow = width < 480;
+  const step = narrow && totalLaps > 60 ? 20 : totalLaps > 40 || narrow ? 10 : 5;
   const ticks = [1];
   for (let lap = step; lap <= totalLaps; lap += step) ticks.push(lap);
   return ticks;
