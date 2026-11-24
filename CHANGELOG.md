@@ -3,6 +3,24 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.28.0 — 2026-11-24
+
+### Features
+
+- **debrief:** pace by compound and sectors (37cfc04)
+
+## 0.27.12 — 2026-11-24
+
+### Performance
+
+- **debrief:** lap-chart payloads as integer deltas (d9c81ae)
+
+## 0.27.11 — 2026-11-24
+
+### Fixes
+
+- **web:** the QA leftovers — tap targets, hydration flash, labels, search, race-control list (a6ad879)
+
 ## 0.27.10 — 2026-11-24
 
 ### Fixes
