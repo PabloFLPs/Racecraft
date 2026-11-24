@@ -114,8 +114,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
   the red flag gave everyone else a free tyre change", Mexico City 2026).
 - ✅ Ties named for the biggest climber and dry pace; ✅ (2026-11-24) and for the speed trap (8 of the
   45 races have one, e.g. four drivers at 333 km/h in Baku 2025).
-- Lap times use a dot (1:33.850) next to comma decimals elsewhere in PT-BR; it is the motorsport
-  convention, but decide it explicitly.
+- ✅ (2026-11-24) Decided by Pablo: PT-BR lap times keep the dot; documented in AGENTS.md (i18n) and
+  tested. Also fixed: 119.9996 s read "1:60.000".
 
 5.0 Upstream data: the 2026 Bahrain folder's `corners.json` names the circuit "Kuala Lumpur", and the pages show it. Confirm with TracingInsights before overriding.
 

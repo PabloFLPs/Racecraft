@@ -90,6 +90,8 @@ Rules that follow:
 - Plain words for fans; motorsport terms stay in English where Brazilian fans use them (undercut, pit
   lane, safety car). Lap is "V" in PT-BR, "L" in EN.
 - Numbers, dates and lap times only through `createFormat(locale)` (`src/i18n/format.ts`).
+- **Exception (Pablo, 2026-11-23):** lap times keep the dot in PT-BR too — `1:23.456`, as on timing
+  screens and in Brazilian F1 coverage — while every other decimal uses the comma (`14,6 s`).
 - New `Insight` kind → add it to both writers in `src/i18n/insights/` (exhaustive switch) and to the
   samples in `src/i18n/insights/insights.test.ts`.
 

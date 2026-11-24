@@ -35,9 +35,13 @@ export function createFormat(locale: Locale): Format {
       const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '±';
       return `${sign}${num(Math.abs(rounded), digits)}`;
     },
+    // Lap times keep the dot in every locale ("1:23.456"): the motorsport convention on timing
+    // screens, broadcasts and Brazilian coverage (Pablo, 2026-11-23; AGENTS.md i18n). Rounded to the
+    // millisecond first, so 119.9996 s is 2:00.000, not 1:60.000.
     lapTime(seconds) {
-      const minutes = Math.floor(seconds / 60);
-      const rest = seconds - minutes * 60;
+      const millis = Math.round(seconds * 1000);
+      const minutes = Math.floor(millis / 60_000);
+      const rest = (millis - minutes * 60_000) / 1000;
       return `${minutes}:${rest.toFixed(3).padStart(6, '0')}`;
     },
     date: (iso) => toDate(iso).toLocaleDateString(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),

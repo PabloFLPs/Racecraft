@@ -12,6 +12,11 @@ describe('format', () => {
 
   it('formats lap times and UTC dates', () => {
     expect(createFormat('en').lapTime(83.4567)).toBe('1:23.457');
+    // PT-BR keeps the dot in lap times (documented exception), unlike its other decimals.
+    expect(createFormat('pt-br').lapTime(83.4567)).toBe('1:23.457');
+    expect(createFormat('pt-br').num(1.5)).toBe('1,5');
+    expect(createFormat('en').lapTime(119.9996)).toBe('2:00.000');
+    expect(createFormat('en').lapTime(65.0004)).toBe('1:05.000');
     expect(createFormat('pt-br').date('2026-11-08T17:00:00')).toBe('8 de novembro de 2026');
     expect(createFormat('en').date('2026-11-08T17:00:00')).toBe('November 8, 2026');
   });
