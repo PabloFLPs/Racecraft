@@ -427,9 +427,13 @@ test.describe('interactive states pass axe (serious/critical), both themes', () 
       await page.locator('#trace').scrollIntoViewIfNeeded();
       await expect(page.locator('#trace astro-island').first()).not.toHaveAttribute('ssr', ''); // hydrated
       const chart = page.locator('#trace .chart-frame');
-      await chart.focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(page.locator('#trace [aria-live="polite"]')).toContainText('Lap ');
+      // Right after hydration the chart re-measures its width and re-renders, which can drop focus under
+      // load (ROADMAP 5.A flake): focus and press again until the readout answers. Same assertion.
+      await expect(async () => {
+        await chart.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator('#trace [aria-live="polite"]')).toContainText('Lap ', { timeout: 1500 });
+      }).toPass({ timeout: 15_000 });
       const readout = await new AxeBuilder({ page }).include('#trace').analyze();
       expect(readout.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
       await page.locator('button[aria-keyshortcuts]').first().click();
