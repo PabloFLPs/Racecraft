@@ -81,6 +81,13 @@ export const ptBr = {
       none: 'Nenhuma mensagem de safety car, investigação ou punição nesta corrida.',
       strip: (count: number) => `Linha do tempo da direção de prova com ${count} mensagens`,
     },
+    sectors: {
+      title: 'Setores', nav: 'Setores',
+      lede: 'O melhor de cada piloto em cada setor da corrida e a volta teórica: a soma dos três melhores setores, comparada com a melhor volta real.',
+      driver: 'Piloto', theoretical: 'Volta teórica', best: 'Melhor volta', gain: 'Diferença',
+      fastest: 'mais rápido no setor', sector: (n: number) => `S${n}`,
+      note: 'Setores de qualquer volta que não foi apagada. A volta teórica mostra quanto cada um deixou na pista; na corrida, pneus e combustível mudam a cada volta, então ela é um teto, não uma meta.',
+    },
     tyreWear: {
       title: 'Desgaste de pneus', nav: 'Desgaste',
       lede: 'Quanto cada volta ficou mais lenta conforme o pneu envelheceu, já descontando o combustível queimado. Compare pilotos no mesmo composto.',
@@ -89,6 +96,13 @@ export const ptBr = {
       drying: 'pista secando', least: 'menor desgaste',
       note: (fuel: string) => `Correção de combustível: ${fuel} por volta, igual para todos (não muda a ordem). Positivo: ficou mais lento com o pneu (desgaste). Negativo: ficou mais rápido mesmo assim (pista emborrachando ou secando, economia de combustível no começo do stint, tráfego que ficou para trás).`,
       none: 'Nenhum stint de pneus de pista seca teve voltas limpas suficientes (6) para medir.',
+      pace: {
+        title: 'Ritmo por composto', lede: (reference: string) => `Quanto cada composto rende com pneu novo em relação ao ${reference}, já descontando quem é mais rápido, o combustível e a evolução da pista ao longo da corrida (um ajuste sobre todas as voltas limpas).`,
+        compound: 'Composto', vsReference: 'Pneu novo', wear: 'Desgaste por volta', sample: 'Voltas (pilotos)',
+        reference: 'referência', faster: (sec: string, error: string) => `${sec} mais rápido (± ${error})`, slower: (sec: string, error: string) => `${sec} mais lento (± ${error})`,
+        unclear: (error: string) => `sem diferença clara (± ${error})`, uncertain: 'incerto demais para estimar',
+        note: 'Estimativa estatística: os compostos costumam ser usados em fases diferentes da corrida, e o que muda junto (pista, tráfego, gestão de energia) pode se misturar à diferença. O ± é o erro padrão; diferenças menores que o dobro dele não são mostradas como diferença.',
+      },
     },
     setup: {
       title: 'Assinatura de acerto',

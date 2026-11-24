@@ -18,6 +18,7 @@ import { races, driverLookup } from '../../../../lib/data.ts';
 import { INSIGHT_THRESHOLDS } from '../../../../core/race/insights.ts';
 import { gainedFromQualifying } from '../../../../core/race/qualifying.ts';
 import { COMPOUND_COLOR } from '../../../../components/charts/colors.ts';
+import { COMPOUND_PACE_RULES } from '../../../../core/race/compound-pace.ts';
 import { debriefView, storyText } from '../../../../lib/debrief-view.ts';
 import { i18n } from '../../../../i18n/index.ts';
 import { LANGUAGE_TAG, localeFromParam, localeParam, LOCALES } from '../../../../i18n/locales.ts';
@@ -61,6 +62,17 @@ const wear = debrief.tyreWear;
 const wearGroups = wear === null ? [] : (['SOFT', 'MEDIUM', 'HARD'] as const).map((compound) => ({ compound, stints: wear.stints.filter((stint) => stint.compound === compound) })).map((group) => ({ ...group, least: group.stints.length > 1 ? group.stints.find((stint) => !stint.dryingTrack && stint.wearSecPerLap >= 0) : undefined })).filter((group) => group.stints.length > 0);
 const qualifyingPosition = new Map((qualifying ?? []).map((row) => [row.driver, row.position]));
 const gainCell = (gained: number | null) => (gained === null ? null : gained > 0 ? { text: `▲${gained}`, cls: 'text-good' } : gained < 0 ? { text: `▼${-gained}`, cls: 'text-bad' } : { text: '·', cls: '' });
+const pace = debrief.compoundPace;
+const paceText = (row: NonNullable<typeof pace>['rows'][number]): string => {
+  if (pace === null || row.compound === pace.reference) return t.debrief.tyreWear.pace.reference;
+  if (row.offsetErrorSec > COMPOUND_PACE_RULES.maxOffsetError) return t.debrief.tyreWear.pace.uncertain;
+  const error = `${f.num(row.offsetErrorSec, 2)} s`;
+  if (Math.abs(row.offsetSec) < 2 * row.offsetErrorSec) return t.debrief.tyreWear.pace.unclear(error);
+  const sec = `${f.num(Math.abs(row.offsetSec), 2)} s`;
+  return row.offsetSec < 0 ? t.debrief.tyreWear.pace.faster(sec, error) : t.debrief.tyreWear.pace.slower(sec, error);
+};
+const sectors = debrief.sectors;
+const sectorFastest = (index: number, driver: string): boolean => sectors?.fastest[index]?.drivers.includes(driver) ?? false;
 const deltaCell = (value: number | null) => (value === null ? '—' : f.signed(value, 2));
 const deltaClass = (value: number | null) => (value === null || value === 0 ? '' : value < 0 ? 'text-good' : 'text-bad');
 const sections = [
@@ -70,12 +82,13 @@ const sections = [
   { id: 'positions', label: t.debrief.positions.title },
   { id: 'race-control', label: t.debrief.raceControl.nav },
   { id: 'strategy', label: t.debrief.strategy.title },
-  ...(debrief.tyreWear !== null ? [{ id: 'tyre-wear', label: t.debrief.tyreWear.nav }] : []),
+  ...(debrief.tyreWear !== null || debrief.compoundPace !== null ? [{ id: 'tyre-wear', label: t.debrief.tyreWear.nav }] : []),
   ...view.switches.map((s) => ({ id: `switch-${s.index}`, label: t.debrief.nav.switchWindow(t.tyres.family[s.window.toFamily]) })),
   { id: 'trace', label: t.debrief.trace.title },
   { id: 'duel', label: t.debrief.duel.heading },
   ...(debrief.setupFingerprint !== null ? [{ id: 'setup', label: t.debrief.setup.title }] : []),
   { id: 'lap-times', label: t.debrief.lapTimes.title },
+  ...(debrief.sectors !== null ? [{ id: 'sectors', label: t.debrief.sectors.nav }] : []),
 ];
 ---
 <Base locale={locale} title={view.title} description={view.subtitle} dataAsOfIso={meta.generatedAtIso} image={shareImage}>
@@ -184,9 +197,31 @@ const sections = [
     )}
   </Section>
 
-  {wear !== null && (
+  {(wear !== null || pace !== null) && (
     <Section id="tyre-wear" locale={locale} terms={['fuel-correction', 'stint', 'compound']} title={t.debrief.tyreWear.title} lede={t.debrief.tyreWear.lede}>
-      {wearGroups.length === 0 ? <p class="note">{t.debrief.tyreWear.none}</p> : (
+      {pace !== null && (
+        <div class="mb-8" data-compound-pace>
+          <h3 class="heading text-lg">{t.debrief.tyreWear.pace.title}</h3>
+          <p class="lede text-sm">{t.debrief.tyreWear.pace.lede(t.tyres.compound[pace.reference])}</p>
+          <div class="table-scroll mt-2" tabindex="0">
+            <table class="data-table">
+              <thead><tr><th>{t.debrief.tyreWear.pace.compound}</th><th>{t.debrief.tyreWear.pace.vsReference}</th><th class="num">{t.debrief.tyreWear.pace.wear}</th><th class="num">{t.debrief.tyreWear.pace.sample}</th></tr></thead>
+              <tbody>
+                {pace.rows.map((row) => (
+                  <tr>
+                    <td><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={`background:${COMPOUND_COLOR[row.compound]}`}></span>{t.tyres.compound[row.compound]}</td>
+                    <td>{paceText(row)}</td>
+                    <td class="num">{f.signed(row.wearSecPerLap, 3)} s</td>
+                    <td class="num">{row.laps} ({row.drivers})</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="note mt-2">{t.debrief.tyreWear.pace.note}</p>
+        </div>
+      )}
+      {wear === null ? null : wearGroups.length === 0 ? <p class="note">{t.debrief.tyreWear.none}</p> : (
         <div class="table-scroll" tabindex="0">
           <table class="data-table">
             <thead><tr><th>{t.debrief.tyreWear.driver}</th><th class="num">{t.debrief.tyreWear.laps}</th><th class="num">{t.debrief.tyreWear.clean}</th><th class="num"><abbr title={t.debrief.tyreWear.trendHint}>{t.debrief.tyreWear.trend}</abbr></th></tr></thead>
@@ -206,7 +241,7 @@ const sections = [
           </table>
         </div>
       )}
-      <p class="note mt-2">{t.debrief.tyreWear.note(`${f.num(wear.fuelCorrectionSecPerLap, 3)} s`)}</p>
+      {wear !== null && <p class="note mt-2">{t.debrief.tyreWear.note(`${f.num(wear.fuelCorrectionSecPerLap, 3)} s`)}</p>}
     </Section>
   )}
 
@@ -281,6 +316,32 @@ const sections = [
   <Section id="lap-times" locale={locale} terms={['compound', 'neutralised']} title={t.debrief.lapTimes.title} lede={t.debrief.lapTimes.lede}>
     <LapExplorer client:visible locale={locale} metric="lapTimes" linkKey="laps" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: view.lapTimes, compounds: view.lapCompounds, excluded: view.excludedLaps }, 3)} initial={view.chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
   </Section>
+
+  {sectors !== null && (
+    <Section id="sectors" title={t.debrief.sectors.title} lede={t.debrief.sectors.lede}>
+      <div class="table-scroll" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th>{t.debrief.sectors.driver}</th>{[1, 2, 3].map((n) => <th class="num">{t.debrief.sectors.sector(n)}</th>)}<th class="num">{t.debrief.sectors.theoretical}</th><th class="num">{t.debrief.sectors.best}</th><th class="num">{t.debrief.sectors.gain}</th></tr></thead>
+          <tbody>
+            {sectors.drivers.map((row) => (
+              <tr data-driver={row.driver}>
+                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                {row.bestSec.map((sec, index) => (
+                  <td class:list={['num', sectorFastest(index, row.driver) && 'font-bold text-accent']} data-sector-best={sectorFastest(index, row.driver) ? 'true' : undefined}>
+                    {sec === null ? '—' : f.num(sec, 3)}{sectorFastest(index, row.driver) && <span class="sr-only"> ({t.debrief.sectors.fastest})</span>}
+                  </td>
+                ))}
+                <td class="num">{row.theoreticalSec === null ? '—' : f.lapTime(row.theoreticalSec)}</td>
+                <td class="num">{f.lapTime(row.bestLapSec)}</td>
+                <td class="num">{row.theoreticalSec === null ? '—' : `${f.num(row.bestLapSec - row.theoreticalSec, 3)} s`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note mt-2">{t.debrief.sectors.note}</p>
+    </Section>
+  )}
 
 </Base>
 <script>

@@ -452,3 +452,21 @@ test('lab: browser shortcuts pass through the focused 3D view', async ({ page })
   await page.keyboard.press('Control+f');
   await expect(view).toHaveAttribute('data-follow', 'false');
 });
+
+test('sectors: best sectors, theoretical lap and the fastest per sector marked', async ({ page }) => {
+  await page.goto('/en/debrief/2026/italian/');
+  const section = page.locator('#sectors');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.locator('thead')).toContainText('Theoretical lap');
+  await expect(section.locator('[data-sector-best="true"]')).toHaveCount(3);
+  await expect(section.locator('tbody tr').first().locator('td').nth(4)).toHaveText(/^\d:\d\d\.\d{3}$/);
+});
+
+test('pace by compound: an estimate with its error, the reference compound named', async ({ page }) => {
+  await page.goto('/en/debrief/2026/italian/');
+  const block = page.locator('#tyre-wear [data-compound-pace]');
+  await block.scrollIntoViewIfNeeded();
+  await expect(block).toContainText('compared with the hard');
+  await expect(block.locator('tbody tr').first()).toContainText('reference');
+  await expect(block.locator('tbody')).toContainText(/faster \(± 0\.\d\d s\)|no clear difference|too uncertain/);
+});

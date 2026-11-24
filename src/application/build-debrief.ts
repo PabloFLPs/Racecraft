@@ -24,6 +24,8 @@ import { unservedTimePenalties } from '../core/race/penalties.ts';
 import { qualifyingOrder } from '../core/race/qualifying.ts';
 import { fuelCorrectionPerLap, tyreWear } from '../core/race/tyre-wear.ts';
 import { raceControlTimeline } from '../core/race/race-control.ts';
+import { compoundPace } from '../core/race/compound-pace.ts';
+import { sectorAnalysis } from '../core/race/sectors.ts';
 import { DEBRIEF_SCHEMA_VERSION, type Compound, type Debrief, type Lap, type RaceSession, type StintLapTrace, type TelemetryGap, type TelemetryGapReason, type TelemetrySample, type TelemetrySet } from '../core/race/types.ts';
 
 /** A lap's telemetry, or the reason it is unavailable (missing file, GPS dropout...). Never throws for data problems. */
@@ -166,6 +168,8 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
     setupFingerprint: setupFingerprint(telemetrySet, session.corners),
     qualifying: session.qualifying === null ? null : nonEmpty(qualifyingOrder(session.qualifying, session.drivers.map((driver) => driver.code))),
     raceControl: raceControlTimeline(session.raceControl, totalLaps),
+    compoundPace: RACE_FUEL_KG[session.year] === undefined ? null : compoundPace(session, fuelCorrectionPerLap(SECONDS_PER_KG, RACE_FUEL_KG[session.year] ?? 0, totalLaps)),
+    sectors: sectorAnalysis(session),
     tyreWear: RACE_FUEL_KG[session.year] === undefined ? null : tyreWear(session, phases, fuelCorrectionPerLap(SECONDS_PER_KG, RACE_FUEL_KG[session.year] ?? 0, totalLaps)),
   };
 }

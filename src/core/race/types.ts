@@ -2,6 +2,8 @@
 import type { QualifyingLap, QualifyingRow } from './qualifying.ts';
 import type { TyreWear } from './tyre-wear.ts';
 import type { RaceControlEvent } from './race-control.ts';
+import type { CompoundPace } from './compound-pace.ts';
+import type { SectorAnalysis } from './sectors.ts';
 
 export type Compound = 'SOFT' | 'MEDIUM' | 'HARD' | 'INTERMEDIATE' | 'WET' | 'UNKNOWN';
 export type TyreFamily = 'slick' | 'inter' | 'wet' | 'unknown';
@@ -30,6 +32,8 @@ export interface Lap {
   readonly topSpeedKmh: number | null;
   readonly rainfall: boolean | null;
   readonly deleted: boolean;
+  /** Sector 1–3 times (s); null when the feed has none for that sector. */
+  readonly sectorsSec: readonly [number | null, number | null, number | null];
 }
 
 export interface TelemetrySample {
@@ -291,7 +295,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 12; // 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 13; // 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
@@ -335,4 +339,8 @@ export interface Debrief {
   readonly tyreWear: TyreWear | null;
   /** Race-control messages that shaped the race (SC/VSC, investigations, penalties), per lap. */
   readonly raceControl: readonly RaceControlEvent[];
+  /** New-tyre pace and wear per slick compound, net of drivers and fuel; null with < 2 fit compounds. */
+  readonly compoundPace: CompoundPace | null;
+  /** Best sectors and theoretical best laps; null when the feed has no sector times. */
+  readonly sectors: SectorAnalysis | null;
 }

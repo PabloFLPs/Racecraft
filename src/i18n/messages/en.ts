@@ -78,6 +78,13 @@ export const en: Messages = {
       none: 'No safety car, investigation or penalty message in this race.',
       strip: (count: number) => `Race-control timeline with ${count} messages`,
     },
+    sectors: {
+      title: 'Sectors', nav: 'Sectors',
+      lede: 'Each driver’s best in each sector of the race, and the theoretical lap: the three best sectors added up, against the real best lap.',
+      driver: 'Driver', theoretical: 'Theoretical lap', best: 'Best lap', gain: 'Difference',
+      fastest: 'fastest in the sector', sector: (n: number) => `S${n}`,
+      note: 'Sectors from any lap that was not deleted. The theoretical lap shows what each driver left on the table; in a race tyres and fuel change every lap, so it is a ceiling, not a target.',
+    },
     tyreWear: {
       title: 'Tyre wear', nav: 'Tyre wear',
       lede: 'How much slower each lap got as the tyre aged, with the fuel burned taken out. Compare drivers on the same compound.',
@@ -86,6 +93,13 @@ export const en: Messages = {
       drying: 'drying track', least: 'least wear',
       note: (fuel: string) => `Fuel correction: ${fuel} per lap, the same for everyone (it never changes the order). Positive: slower as the tyre aged (wear). Negative: faster anyway (track rubbering in or drying, fuel saving early in the stint, clearing traffic).`,
       none: 'No dry-tyre stint had enough clean laps (6) to measure.',
+      pace: {
+        title: 'Pace by compound', lede: (reference: string) => `How fast each compound is on a new tyre compared with the ${reference}, net of who is faster, fuel and track evolution over the race (one fit over every clean lap).`,
+        compound: 'Compound', vsReference: 'New tyre', wear: 'Wear per lap', sample: 'Laps (drivers)',
+        reference: 'reference', faster: (sec: string, error: string) => `${sec} faster (± ${error})`, slower: (sec: string, error: string) => `${sec} slower (± ${error})`,
+        unclear: (error: string) => `no clear difference (± ${error})`, uncertain: 'too uncertain to estimate',
+        note: 'A statistical estimate: compounds tend to be used in different phases of the race, and what changes with them (track, traffic, energy management) can mix into the difference. The ± is the standard error; differences under twice it are not shown as a difference.',
+      },
     },
     setup: {
       title: 'Setup fingerprint',

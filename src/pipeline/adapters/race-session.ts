@@ -49,6 +49,9 @@ function parseLaps(value: unknown, url: string): Lap[] {
   const speedTrap = column(data, 'vst', url);
   const deleted = column(data, 'del', url);
   const rainfall = data['wR'] ?? [];
+  // Sectors are optional: an older or partial file still loads (sectors null).
+  const sectorColumn = (name: string): readonly unknown[] => (Array.isArray(data[name]) ? data[name] : []);
+  const [s1, s2, s3] = [sectorColumn('s1'), sectorColumn('s2'), sectorColumn('s3')];
 
   return driver.map((code, index) => ({
     driver: toText(code),
@@ -65,6 +68,7 @@ function parseLaps(value: unknown, url: string): Lap[] {
     topSpeedKmh: toNumber(speedTrap[index]),
     rainfall: toBoolean(rainfall[index]),
     deleted: toBoolean(deleted[index]) ?? false,
+    sectorsSec: [toNumber(s1[index]), toNumber(s2[index]), toNumber(s3[index])],
   }));
 }
 

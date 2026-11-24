@@ -53,6 +53,17 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.10 ✅ Ghost lap (2026-11-23, v0.15): the duel's two best laps as two cars on the track map, one
     clock (time since each lap started), play/pause, scrub, 1×/2×/4×, gap in metres and seconds,
     shared cursor with the duel chart. x/y used only for position *along* the lap.
+2.12 ✅ (2026-11-24) Pace by compound: new-tyre offset vs the hardest compound and wear per lap, one fit
+    per race with driver and race-trend terms; shown only when the data pins it (± standard error).
+2.13 ✅ (2026-11-24) Sectors: best per sector, theoretical lap vs best lap, fastest per sector marked.
+2.14 Traffic cost: gap to the car ahead (session times) against lap time → time lost in dirty air per
+     driver and stint. Blue flags and DRS-style trains mix in. Proposed confidence ~70%.
+2.15 Undercut value per track: the first 1–2 laps on new tyres against a rival on old ones, measured
+     from the race, as "the undercut was worth X s here". ~75%.
+2.16 2026 energy "clipping": full throttle with falling speed on a straight = out of deployable energy;
+     map where each car clips. Needs validation against known cases first. ~55%.
+2.17 Season view: tyre-wear slope against track temperature (laps carry weather). Many factors move
+     with temperature; descriptive only. ~50%.
 2.11 ✅ Setup fingerprint (2026-11-23, v0.16): top speed vs minimum speed in fast corners, and time
     vs the field median in slow / medium / fast corners. Effects of setup and driving; corner bands
     in ADR 0009 (proposed).

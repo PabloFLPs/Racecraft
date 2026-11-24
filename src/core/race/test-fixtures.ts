@@ -10,6 +10,7 @@ export interface CarScript {
   readonly pits?: readonly { readonly inLap: number; readonly pitLaneSec: number }[];
   readonly trackStatus?: readonly string[]; // per lap; default "1"
   readonly startOffsetSec?: number; // grid offset at the start
+  readonly sectors?: readonly (readonly [number, number, number])[]; // per lap; default 30/40/30% of the lap
 }
 
 /** Builds laps with cumulative session times and positions computed from them (lower time = ahead). */
@@ -45,6 +46,7 @@ export function buildSession(cars: readonly CarScript[], totalLaps?: number): Ra
         topSpeedKmh: 300,
         rainfall: false,
         deleted: false,
+        sectorsSec: car.sectors?.[index] ?? [time * 0.3, time * 0.4, time * 0.3],
       });
     });
   }

@@ -15,7 +15,7 @@ const debrief = (overrides: Partial<Debrief> = {}): Debrief => ({
   drivers: [], classification: [row('AAA', 1), row('BBB', 2), row('CCC', 3, { positionAfterLap1: 9, positionsGained: 6 })],
   positionsByLap: {}, lapTimes: {}, gapsToLeader: {}, phases: [{ fromLap: 1, toLap: 50, family: 'slick' }], rainByLap: [], switchWindows: [],
   stints: { AAA: [{ stint: 1, compound: 'MEDIUM', fromLap: 1, toLap: 25, startTyreLife: 0 }, { stint: 2, compound: 'HARD', fromLap: 26, toLap: 50, startTyreLife: 0 }] },
-  pitStops: [], pitBattles: [], neutralisedLaps: [], dryPace: [], fastestLap: null, topSpeed: null, penalties: [], telemetry: null, corners: [], setupFingerprint: null, qualifying: null, tyreWear: null, raceControl: [],
+  pitStops: [], pitBattles: [], neutralisedLaps: [], dryPace: [], fastestLap: null, topSpeed: null, penalties: [], telemetry: null, corners: [], setupFingerprint: null, qualifying: null, tyreWear: null, raceControl: [], compoundPace: null, sectors: null,
   ...overrides,
 });
 
