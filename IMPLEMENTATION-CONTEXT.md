@@ -3,6 +3,24 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 — phase 8: QA (3 agents) and fixes
+
+- Three agents that had not seen the work: mobile, content accuracy (recomputed from the raw cache and
+  published results), UI/accessibility (desktop, both themes). Two paused on a usage limit and resumed.
+- **Fixed (content):** unserved time penalties now added after the finish (Monaco 2026: Hadjar P3);
+  "under SC" stops use the in-lap only (Mexico: 6, not 7; ANT pitted on a green lap); the Mexico
+  insight's wording (those drivers paid for a stop the rest did not need; standing start, not an SC
+  restart); qualifying ranks entrants with no lap last; race control keeps aborted/standing starts and
+  reprimands; penalty "incident" wording; "least wear" only on positive slopes. Schema v11.
+- **Fixed (mobile):** elevation profile and challenge chart at the phone's width (half the lap was
+  unreachable by touch); tap keeps the lap readout; race-control axis labels; share link; name wrap.
+- **Fixed (UI/a11y):** readout contrast, search options (nested-interactive), browser shortcuts in the
+  3D view, stale duel lap in the URL, button names, ±Q screen-reader text.
+- **Recorded, not fixed:** ROADMAP 5.A (post-race disqualifications and reversals have no source; tap
+  targets < 40 px; hydration reflow; label collisions; ghost clock; og:image `site`).
+- **Proposed:** the classification note saying post-race decisions are not in the data, rather than a
+  hand-kept list of disqualifications (an owner decision if wanted).
+
 ## 2026-11-24 — phase 7: known issues (ROADMAP 5.A)
 
 - **Penalties:** reason taken from the incident message with the same clock time; Albon (Silverstone
