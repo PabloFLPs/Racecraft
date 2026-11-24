@@ -1,5 +1,5 @@
-// Experiment pages (ADR 0017): present only in builds made with RACECRAFT_EXPERIMENTS=1 after
-// `RACECRAFT_EXPERIMENTS=1 npm run data`. Every test skips when the page is not in the build.
+// Experiment pages (ADR 0017, 0018): in every build whose data step produced their datasets. Every test
+// skips when the page is not in the build (a data step without the Chronon/OSM/DEM files).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -8,7 +8,7 @@ const MAIN = '/stock-car/2026/curvelo-1/corrida-2/';
 
 async function openOrSkip(page: Page, path: string): Promise<void> {
   const response = await page.goto(path);
-  test.skip(response?.status() === 404, `${path} is not in this build (RACECRAFT_EXPERIMENTS=1 and its dataset needed)`);
+  test.skip(response?.status() === 404, `${path} is not in this build (its dataset is missing)`);
 }
 
 test.describe('Stock Car debriefs (experimental)', () => {

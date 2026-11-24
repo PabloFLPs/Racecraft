@@ -1,7 +1,7 @@
 // Where datasets live on disk. The web build reads exactly these paths (src/content.config.ts).
 //   data/races/<year>/<event-slug>.json   one Debrief per race
 //   data/tracks/<year>/<event-slug>.json  one TrackPage per circuit
-//   data/experiments/stock-car/<year>/<round>/<race>.json  experiment debriefs (RACECRAFT_EXPERIMENTS=1 only)
+//   data/experiments/stock-car/<year>/<round>/<race>.json  experiment debriefs (Stock Car)
 //   data/report.json                      what was built and what failed (never hidden)
 
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -26,7 +26,7 @@ export interface BuildReport {
   /** "<year>/<event name>" */
   readonly races: readonly string[];
   readonly tracks: readonly { readonly year: number; readonly eventName: string; readonly session: string }[];
-  /** "stock-car/<year>/<round>/<race>"; empty unless RACECRAFT_EXPERIMENTS=1. */
+  /** "stock-car/<year>/<round>/<race>" and "relief/<slug>". */
   readonly experiments: readonly string[];
   readonly failures: readonly string[];
 }

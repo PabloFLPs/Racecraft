@@ -76,4 +76,3 @@ export async function ensureChrononFiles(races: readonly ChrononRace[], cacheDir
   return { missing };
 }
 
-export const experimentsEnabled = (env: Readonly<Record<string, string | undefined>>): boolean => env['RACECRAFT_EXPERIMENTS'] === '1';

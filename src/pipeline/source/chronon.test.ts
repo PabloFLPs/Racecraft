@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CHRONON_RACES, chrononCachePath, ensureChrononFiles, experimentsEnabled } from './chronon.ts';
+import { CHRONON_RACES, chrononCachePath, ensureChrononFiles } from './chronon.ts';
 
 describe('Chronon files', () => {
   it('lists the two round-1 races with their verified URLs and the inverted sprint grid', () => {
@@ -19,11 +19,5 @@ describe('Chronon files', () => {
     expect(missing).toHaveLength(1);
     expect(missing[0]).toContain('SP26_1_P1_RES.pdf');
     expect(missing[0]).toContain(first.resultsUrl);
-  });
-
-  it('is on only with RACECRAFT_EXPERIMENTS=1', () => {
-    expect(experimentsEnabled({ RACECRAFT_EXPERIMENTS: '1' })).toBe(true);
-    expect(experimentsEnabled({ RACECRAFT_EXPERIMENTS: 'true' })).toBe(false);
-    expect(experimentsEnabled({})).toBe(false);
   });
 });

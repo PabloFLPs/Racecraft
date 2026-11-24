@@ -4,7 +4,6 @@
 //   npm run data -- --refresh            download everything again (upstream fixes data after races)
 //   npm run data -- --only races|tracks --year 2025 --event "São Paulo Grand Prix" --generated-at 2026-01-01T00:00:00Z
 // Every season in calendar.ts by default (races); track pages only for TRACK_SEASONS.
-//   RACECRAFT_EXPERIMENTS=1 npm run data   also builds the Stock Car debriefs (ADR 0017) and the Curvelo relief (ADR 0018)
 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +14,7 @@ import { generateDebrief, generateTrack } from './generate.ts';
 import { describeError, runAll } from './run-all.ts';
 import { EVENTS_BY_YEAR, publishedRaces, SEASONS, TRACK_SEASONS } from './source/calendar.ts';
 import { DataSourceError, TracingInsightsClient, type SessionRef } from './source/client.ts';
-import { CHRONON_RACES, ensureChrononFiles, experimentsEnabled } from './source/chronon.ts';
+import { CHRONON_RACES, ensureChrononFiles } from './source/chronon.ts';
 import { generateStockCarDebrief, roundTeamOrder, stockCarDatasetPath } from './generate-stock-car.ts';
 import { CURVELO, generateRelief, reliefDatasetPath } from './generate-relief.ts';
 
@@ -99,33 +98,31 @@ async function main(): Promise<void> {
     }
   }
 
-  // Experiments (ADR 0017): Stock Car debriefs from Chronon's timing PDFs, only with
-  // RACECRAFT_EXPERIMENTS=1. Missing files and parse errors are failures in the report, never a silent skip.
+  // Experiments (ADR 0017, 0018): Stock Car debriefs from Chronon's timing PDFs and the Curvelo relief.
+  // Missing files and parse errors are failures in the report, never a silent skip.
   const builtExperiments: string[] = [];
-  if (experimentsEnabled(process.env)) {
-    const cacheDir = join(repoRoot, '.cache');
-    const { missing } = await ensureChrononFiles(CHRONON_RACES, cacheDir, values.offline);
-    failures.push(...missing.map((line) => `experiments: ${line}`));
-    console.info(`experiments: Chronon files ${missing.length === 0 ? 'all cached' : `${missing.length} missing`}`);
-    if (missing.length === 0) {
-      const result = await runAll(CHRONON_RACES, 1, async (race) => {
-        const round = CHRONON_RACES.filter((other) => other.year === race.year && other.roundSlug === race.roundSlug);
-        await writeDataset(stockCarDatasetPath(dataDir, race), await generateStockCarDebrief(race, cacheDir, generatedAt, await roundTeamOrder(round, cacheDir)));
-        return `stock-car/${race.year}/${race.roundSlug}/${race.raceSlug}`;
-      });
-      builtExperiments.push(...result.ok);
-      failures.push(...result.failed.map(({ item, error }) => `experiments: stock-car ${item.year} ${item.roundSlug}/${item.raceSlug}: ${describeError(error)}`));
-      console.info(`experiments: ${result.ok.length} Stock Car debrief(s), ${result.failed.length} failed`);
-    }
-    // Curvelo relief (ADR 0018): a failed gate is reported, and nothing is published.
-    try {
-      const page = await generateRelief(CURVELO, cacheDir, generatedAt);
-      await writeDataset(reliefDatasetPath(dataDir, CURVELO), page);
-      builtExperiments.push(`relief/${CURVELO.slug}`);
-      console.info(`experiments: ${CURVELO.slug} relief ok (${page.relief.lengthM} m, ${page.relief.stats.minM}–${page.relief.stats.maxM} m)`);
-    } catch (error: unknown) {
-      failures.push(`experiments: relief ${CURVELO.slug}: ${describeError(error)}`);
-    }
+  const cacheDir = join(repoRoot, '.cache');
+  const { missing } = await ensureChrononFiles(CHRONON_RACES, cacheDir, values.offline);
+  failures.push(...missing.map((line) => `experiments: ${line}`));
+  console.info(`experiments: Chronon files ${missing.length === 0 ? 'all cached' : `${missing.length} missing`}`);
+  if (missing.length === 0) {
+    const result = await runAll(CHRONON_RACES, 1, async (race) => {
+      const round = CHRONON_RACES.filter((other) => other.year === race.year && other.roundSlug === race.roundSlug);
+      await writeDataset(stockCarDatasetPath(dataDir, race), await generateStockCarDebrief(race, cacheDir, generatedAt, await roundTeamOrder(round, cacheDir)));
+      return `stock-car/${race.year}/${race.roundSlug}/${race.raceSlug}`;
+    });
+    builtExperiments.push(...result.ok);
+    failures.push(...result.failed.map(({ item, error }) => `experiments: stock-car ${item.year} ${item.roundSlug}/${item.raceSlug}: ${describeError(error)}`));
+    console.info(`experiments: ${result.ok.length} Stock Car debrief(s), ${result.failed.length} failed`);
+  }
+  // Curvelo relief (ADR 0018): a failed gate is reported, and nothing is published.
+  try {
+    const page = await generateRelief(CURVELO, cacheDir, generatedAt, values.offline);
+    await writeDataset(reliefDatasetPath(dataDir, CURVELO), page);
+    builtExperiments.push(`relief/${CURVELO.slug}`);
+    console.info(`experiments: ${CURVELO.slug} relief ok (${page.relief.lengthM} m, ${page.relief.stats.minM}–${page.relief.stats.maxM} m)`);
+  } catch (error: unknown) {
+    failures.push(`experiments: relief ${CURVELO.slug}: ${describeError(error)}`);
   }
 
   const report: BuildReport = { generatedAtIso: generatedAt.toISOString(), years: [...years], races: builtRaces.sort(), tracks: builtTracks.sort((a, b) => a.year - b.year || a.eventName.localeCompare(b.eventName)), experiments: builtExperiments.sort(), failures };

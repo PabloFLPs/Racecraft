@@ -7,7 +7,7 @@ export const en: Messages = {
     name: 'Racecraft',
     description: 'Debriefs of every F1 race and a braking lab built on each track’s real elevation.',
     theme: { toggle: 'Toggle theme', toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
-    nav: { home: 'Home', debrief: 'Debrief', lab: 'Elevation lab', skip: 'Skip to content', language: 'Language', switchTo: 'Português' },
+    nav: { home: 'Home', debrief: 'Debrief', lab: 'Elevation lab', stockCar: 'Stock Car', skip: 'Skip to content', language: 'Language', switchTo: 'Português' },
     disclaimer: 'A personal, unofficial project with no ties to Formula 1, the FIA or the teams. The numbers are analysis, not official results.',
     footerMeta: { explore: 'Explore', data: 'Data', sourceLead: 'Public timing and telemetry from every session, published by', via: 'processed with', version: (v: string) => `Version ${v}`, madeBy: 'Made by', contact: 'Bugs, ideas or takedown requests: reach me on GitHub.' },
     dataAsOf: (date: string) => `Data generated on ${date}.`,
@@ -294,6 +294,14 @@ export const en: Messages = {
   stockCar: {
     badge: 'Experimental',
     breadcrumb: 'Experiments · Stock Car',
+    index: {
+      title: 'Stock Car Pro Series',
+      lede: 'Debriefs built only from the official timing sheets: no telemetry, no tyres, no race-control messages. Every page says what is estimated.',
+      round: (round: number, circuit: string, year: number) => `Round ${round} · ${circuit} ${year}`,
+      winner: (name: string) => `Winner: ${name}`,
+      relief: 'Circuit relief and 3D track',
+      empty: 'No races in this build: the timing files were not available when the data was generated.',
+    },
     heading: (circuit: string, year: number) => `Stock Car Pro Series · ${circuit} ${year}`,
     kind: { sprint: 'Sprint Race', main: 'Main Race' },
     subtitle: (round: number, circuit: string, date: string, laps: number) => `Round ${round} · ${circuit} · ${date} · ${plural(laps, 'lap', 'laps')}`,

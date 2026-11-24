@@ -1,5 +1,5 @@
 // The derived track (OSM centreline resampled every 10 m + Copernicus heights) offered under ODbL
-// (docs/data-sources.md, ADR 0018). Built only with RACECRAFT_EXPERIMENTS=1.
+// (docs/data-sources.md, ADR 0018).
 import type { APIRoute, GetStaticPaths } from 'astro';
 import type { ReliefPage } from '../../../application/build-relief-page.ts';
 import { COPERNICUS_LIABILITY, COPERNICUS_NOTICE, DBCL_URL, ODBL_NOTE_URL, ODBL_URL, OSM_NOTICE } from '../../../lib/attributions.ts';

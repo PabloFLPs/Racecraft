@@ -1,5 +1,5 @@
 // Stock Car experiment wiring (ADR 0016, 0017): Chronon's two PDFs per race → TimingRaceInput →
-// Debrief. Built only with RACECRAFT_EXPERIMENTS=1. Parse problems throw ChrononParseError (reported
+// Debrief, on every `npm run data`. Parse problems throw ChrononParseError (reported
 // by the CLI); lap counts that differ between the sheets are kept in the dataset, not hidden.
 
 import { join } from 'node:path';

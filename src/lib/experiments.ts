@@ -1,12 +1,9 @@
-// Experiment pages (ADR 0017) exist only in builds made with RACECRAFT_EXPERIMENTS=1. They are not
-// public until Chronon / Vicar agree in writing (docs/outreach/chronon-vicar.md).
+// Experiment pages (ADR 0017, 0018): Stock Car debriefs and terrain relief, in every build whose
+// data step produced their datasets. Still marked "Experimental" on the page.
 
-import { RACECRAFT_EXPERIMENTS } from 'astro:env/server';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ReliefPage } from '../application/build-relief-page.ts';
 import type { Debrief } from '../core/race/types.ts';
-
-export const experimentsEnabled = (): boolean => RACECRAFT_EXPERIMENTS === '1';
 
 export interface StockCarEntry {
   /** "2026/curvelo-1/corrida-1" */
@@ -17,9 +14,8 @@ export interface StockCarEntry {
   readonly debrief: Debrief;
 }
 
-/** Every Stock Car debrief, by date; empty when experiments are off (their datasets are ignored). */
+/** Every Stock Car debrief, by date (empty when the data step built none). */
 export async function stockCarRaces(): Promise<StockCarEntry[]> {
-  if (!experimentsEnabled()) return [];
   const entries: CollectionEntry<'stockCar'>[] = await getCollection('stockCar');
   return entries
     .map((entry) => {
@@ -30,9 +26,8 @@ export async function stockCarRaces(): Promise<StockCarEntry[]> {
     .sort((a, b) => a.debrief.meta.dateIso.localeCompare(b.debrief.meta.dateIso) || a.race.localeCompare(b.race));
 }
 
-/** Relief pages from terrain data (ADR 0018); empty when experiments are off. */
+/** Relief pages from terrain data (ADR 0018). */
 export async function reliefPages(): Promise<{ readonly slug: string; readonly page: ReliefPage }[]> {
-  if (!experimentsEnabled()) return [];
   const entries: CollectionEntry<'relief'>[] = await getCollection('relief');
   return entries.map((entry) => ({ slug: entry.id, page: entry.data })).sort((a, b) => a.slug.localeCompare(b.slug));
 }

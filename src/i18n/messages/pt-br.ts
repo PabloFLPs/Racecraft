@@ -10,7 +10,7 @@ export const ptBr = {
     name: 'Racecraft',
     description: 'Debriefs de cada corrida de F1 e um lab de relevo para treinar a frenagem com a altitude real das pistas.',
     theme: { toggle: 'Alternar tema', toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro' },
-    nav: { home: 'Início', debrief: 'Debrief', lab: 'Lab de relevo', skip: 'Pular para o conteúdo', language: 'Idioma', switchTo: 'English' },
+    nav: { home: 'Início', debrief: 'Debrief', lab: 'Lab de relevo', stockCar: 'Stock Car', skip: 'Pular para o conteúdo', language: 'Idioma', switchTo: 'English' },
     disclaimer: 'Projeto pessoal e não oficial, sem vínculo com a Fórmula 1, a FIA ou as equipes. Os números são análises, não resultados oficiais.',
     footerMeta: { explore: 'Explorar', data: 'Dados', sourceLead: 'Cronometragem e telemetria públicas de cada sessão, publicadas pelo', via: 'processadas com', version: (v: string) => `Versão ${v}`, madeBy: 'Feito por', contact: 'Bugs, ideias ou pedidos de remoção: fale comigo pelo GitHub.' },
     dataAsOf: (date: string) => `Dados gerados em ${date}.`,
@@ -297,6 +297,14 @@ export const ptBr = {
   stockCar: {
     badge: 'Experimental',
     breadcrumb: 'Experimentos · Stock Car',
+    index: {
+      title: 'Stock Car Pro Series',
+      lede: 'Debriefs feitos só com as folhas oficiais de cronometragem: sem telemetria, sem pneus, sem mensagens da direção de prova. Cada página diz o que é estimado.',
+      round: (round: number, circuit: string, year: number) => `${round}ª etapa · ${circuit} ${year}`,
+      winner: (name: string) => `Vencedor: ${name}`,
+      relief: 'Relevo e pista em 3D do circuito',
+      empty: 'Nenhuma corrida nesta versão: os arquivos de cronometragem não estavam disponíveis quando os dados foram gerados.',
+    },
     heading: (circuit: string, year: number) => `Stock Car Pro Series · ${circuit} ${year}`,
     kind: { sprint: 'Corrida Sprint', main: 'Corrida Principal' },
     subtitle: (round: number, circuit: string, date: string, laps: number) => `${round}ª etapa · ${circuit} · ${date} · ${plural(laps, 'volta', 'voltas')}`,

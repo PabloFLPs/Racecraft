@@ -26,6 +26,7 @@ const AUTHOR_URL = 'https://github.com/PabloFLPs';
 const nav = [
   { href: localePath(locale, '/debrief/'), label: t.site.nav.debrief },
   { href: localePath(locale, '/lab/'), label: t.site.nav.lab },
+  { href: localePath(locale, '/stock-car/'), label: t.site.nav.stockCar },
 ];
 
 const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
@@ -105,6 +106,7 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
           <ul class="mt-2 space-y-1.5 text-fog">
             <li><a class="hover:text-chalk" href={localePath(locale, '/debrief/')}>{t.site.nav.debrief}</a></li>
             <li><a class="hover:text-chalk" href={localePath(locale, '/lab/')}>{t.site.nav.lab}</a></li>
+            <li><a class="hover:text-chalk" href={localePath(locale, '/stock-car/')}>{t.site.nav.stockCar}</a></li>
             <li><a class="hover:text-chalk" href={localePath(locale, '/glossary/')}>{t.glossary.title}</a></li>
             <li><a class="hover:text-chalk" href={switchLocalePath(pathname, other)} hreflang={LANGUAGE_TAG[other]} lang={LANGUAGE_TAG[other]}>{t.site.nav.switchTo}</a></li>
           </ul>

@@ -1,0 +1,60 @@
+---
+// Stock Car index (ADR 0016/0017): rounds with their races, and the circuit relief where there is one.
+import Base from '../../../layouts/Base.astro';
+import { reliefPages, stockCarRaces } from '../../../lib/experiments.ts';
+import { i18n } from '../../../i18n/index.ts';
+import { localeFromParam, localeParam, localePath, LOCALES } from '../../../i18n/locales.ts';
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({ params: { locale: localeParam(locale) } }));
+}
+
+const locale = localeFromParam(Astro.params.locale);
+const { t, f } = i18n(locale);
+const s = t.stockCar;
+const races = await stockCarRaces();
+const reliefs = new Set((await reliefPages()).map((relief) => relief.slug));
+const rounds = [...new Map(races.map((race) => [`${race.year}/${race.round}`, races.filter((other) => other.year === race.year && other.round === race.round)])).values()].toReversed();
+const winnerName = (race: (typeof races)[number]): string => {
+  const code = race.debrief.classification[0]?.driver;
+  const d = race.debrief.drivers.find((driver) => driver.code === code);
+  return d === undefined ? '—' : `${d.firstName} ${d.lastName} (#${d.code})`;
+};
+const newest = races.at(-1)?.debrief.meta.generatedAtIso;
+---
+<Base locale={locale} title={s.index.title} description={s.index.lede} {...(newest === undefined ? {} : { dataAsOfIso: newest })} dataCredit={s.footer}>
+  <header class="pt-6">
+    <p class="text-sm text-fog">{s.breadcrumb}</p>
+    <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{s.badge}</span></p>
+    <h1 class="display mt-2 text-4xl sm:text-5xl md:text-7xl">{s.index.title}</h1>
+    <p class="measure mt-3">{s.index.lede}</p>
+    <p class="mt-2 text-sm font-semibold" data-source-line>{s.source}</p>
+  </header>
+  {rounds.length === 0 ? <p class="note mt-8">{s.index.empty}</p> : (
+    <div class="mt-8 space-y-8" data-rounds>
+      {rounds.map((round) => {
+        const first = round[0];
+        if (first === undefined) return null;
+        const meta = first.debrief.meta;
+        const circuit = meta.circuitName.split(', ').at(-1) ?? meta.circuitName;
+        const reliefSlug = first.round.replace(/-\d+$/, '');
+        return (
+          <section class="border-t border-line pt-5" aria-labelledby={`round-${first.round}`}>
+            <h2 id={`round-${first.round}`} class="heading text-2xl">{s.index.round(first.debrief.timingOnly?.race.round ?? 0, circuit, meta.year)}</h2>
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+              {round.map((race) => (
+                <li>
+                  <a class="group block border-l-2 border-line py-1 pl-4 no-underline hover:border-accent" href={localePath(locale, `/stock-car/${race.year}/${race.round}/${race.race}/`)}>
+                    <span class="heading block text-2xl group-hover:underline decoration-accent decoration-2">{s.kind[race.debrief.timingOnly?.race.kind ?? 'main']}</span>
+                    <span class="mt-1 block text-sm text-fog">{f.date(race.debrief.meta.dateIso)} · {s.index.winner(winnerName(race))}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {reliefs.has(reliefSlug) && <p class="mt-3 text-sm"><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/relevo/${reliefSlug}/`)}>{s.index.relief}</a></p>}
+          </section>
+        );
+      })}
+    </div>
+  )}
+</Base>
