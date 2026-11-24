@@ -25,7 +25,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 1.2 ✅ workflow written (`.github/workflows/ci.yml`), not run yet: push to GitHub to try it. CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
 1.3 Deploy (static): Cloudflare Pages or Vercel, CSP + security headers, a data step per ADR 0003
     (CI job running `npm run data` and caching `.cache/`).
-1.4 Verify Interlagos corner names T6–T8 (`src/lib/corner-names.ts`) — carried over from the MVP, not checked.
+1.4 ✅ (2026-11-24) Interlagos corner names checked against Mercedes-AMG F1 ("How the Interlagos Corners
+    Got Their Names", 2025): T7 is Ferradura, T8 Laranjinha, T9 Pinheirinho (was T8), T13 Café (was
+    Subida dos Boxes); T5 and T15 added. Wikipedia numbers some of these differently (older layout).
 1.5 ✅ Size budget (scripts/size-budget.ts) — was: Performance budget: race page HTML ≤ 150 KB (today ≈ 265 KB: island props for positions, gaps
     and lap times are inline and partly duplicated) — pass compact arrays, share one data island per page.
 1.6 Split messages per locale in island bundles (ADR 0007).
