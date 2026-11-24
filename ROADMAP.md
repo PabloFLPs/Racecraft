@@ -33,7 +33,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 ## 2. Debrief — next features
 
 2.1 Real starting grid (Qualifying + grid penalties) instead of "places gained since lap 1".
-2.2 Duel on any lap, not only the best (e.g. the same lap for both, or the lap after a stop).
+2.2 ✅ (2026-11-24) Duel on any lap — Pablo: best lap per stint. A lap picker per driver; stint laps
+    fetched per driver on demand; `?duel=NOR.30-VER` links a lap.
 2.3 Shareable deep links: ✅ `?duel=NOR-VER`; ✅ drivers per lap chart (2.6b); still to do: active section.
 2.4 Tyre degradation per stint (fuel-corrected slope) and "who managed tyres best".
 2.5 Race-control timeline (flags, investigations, penalties) aligned with the race strip.

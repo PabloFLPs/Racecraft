@@ -152,6 +152,11 @@ export interface DriverLapTrace {
   readonly timeSec: readonly number[]; // elapsed lap time at each grid point, millisecond precision
 }
 
+/** A stint's best lap (ROADMAP 2.2) on the same grid as the best laps, fetched per driver on demand. */
+export interface StintLapTrace extends DriverLapTrace {
+  readonly stint: number;
+}
+
 export interface TrackPath {
   readonly x: readonly number[];
   readonly y: readonly number[];
@@ -173,6 +178,11 @@ export interface TelemetrySet {
    */
   readonly path: TrackPath | null;
   readonly missing: readonly TelemetryGap[];
+  /**
+   * Best lap of each other stint per driver (the overall best is in `drivers`), sorted by lap.
+   * Served as /data/telemetry/<year>/<slug>/<DRV>.json, not in the main telemetry file.
+   */
+  readonly stintLaps: Readonly<Record<string, readonly StintLapTrace[]>>;
   /** True when the race's public telemetry is too inconsistent to compare anyone (drivers is empty). */
   readonly unreliable: boolean;
 }
@@ -267,7 +277,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 4; // 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 5; // 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;

@@ -274,3 +274,18 @@ test('a lap chart opens as a table that follows the chosen drivers', async ({ pa
   const results = await new AxeBuilder({ page }).include('#lap-times').analyze();
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 });
+
+test('duel on any lap: a stint\'s best lap loads on demand and goes in the link', async ({ page }) => {
+  await page.goto(`/en${RACE}?duel=NOR-VER`);
+  await page.locator('#duel').scrollIntoViewIfNeeded();
+  const lapPicker = page.getByLabel('NOR’s lap');
+  await expect(lapPicker).toBeVisible();
+  const stintOption = lapPicker.locator('option', { hasText: 'Stint' }).first();
+  const value = await stintOption.getAttribute('value');
+  expect(value).toMatch(/^\d+$/);
+  const [response] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/sao-paulo/NOR.json')), lapPicker.selectOption(value ?? '')]);
+  expect(response.ok()).toBe(true);
+  await expect(page).toHaveURL(new RegExp(`duel=NOR\\.${value}-VER`));
+  await expect(page.getByTestId('duel-legend')).toContainText(`NOR L${value}`);
+  await expect(page.locator('#duel [data-export-lede]')).toContainText('chosen laps');
+});

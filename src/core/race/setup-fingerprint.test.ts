@@ -33,7 +33,7 @@ function trace(speedKmh: number[]): DriverLapTrace {
 }
 
 function set(drivers: Record<string, DriverLapTrace>): TelemetrySet {
-  return { stepM: STEP, distanceM: grid, defaultPair: null, drivers, path: null, missing: [], unreliable: false };
+  return { stepM: STEP, distanceM: grid, defaultPair: null, drivers, path: null, missing: [], stintLaps: {}, unreliable: false };
 }
 
 const field: Record<string, DriverLapTrace> = Object.fromEntries(['AAA', 'BBB', 'CCC', 'DDD', 'EEE', 'FFF'].map((code) => [code, trace(speeds(() => 0))]));

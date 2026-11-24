@@ -3,7 +3,7 @@
 import { scaleLinear } from 'd3-scale';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { brakeRuns, compareLaps } from '../core/race/duel.ts';
-import type { Corner, DriverLapTrace, TrackPath } from '../core/race/types.ts';
+import type { Compound, Corner, DriverLapTrace, StintLapTrace, TrackPath } from '../core/race/types.ts';
 import { GhostDuel } from './GhostDuel.tsx';
 import { CURSOR_EVENT, emitCursor } from './lab-types.ts';
 import { CHART_WIDTH, frame, round } from '../components/charts/geometry.ts';
@@ -25,7 +25,26 @@ export interface TelemetryPayload {
   readonly drivers: Readonly<Record<string, DriverLapTrace>>;
   /** Shared track path on the same grid (positions along the lap only), null without position data. */
   readonly path: TrackPath | null;
+  /** Laps each driver can be compared on: the best lap and each other stint's best, by lap number. */
+  readonly lapMenu: Readonly<Record<string, readonly LapChoice[]>>;
 }
+
+export interface LapChoice {
+  readonly lap: number;
+  readonly stint: number;
+  readonly lapTimeSec: number;
+  readonly compound: Compound;
+  readonly best: boolean;
+}
+
+/** /data/telemetry/<year>/<slug>/<DRV>.json */
+export interface StintLapsPayload {
+  readonly laps: readonly StintLapTrace[];
+}
+
+/** The lap compared on each side: null = the driver's best lap. */
+export type LapPick = readonly [number | null, number | null];
+const BEST_LAPS: LapPick = [null, null];
 
 interface Props {
   readonly locale: Locale;
@@ -37,18 +56,49 @@ interface Props {
   readonly titleId: string;
 }
 
-/** Deep link: ?duel=NOR-VER opens the duel with that pair (both must have telemetry). */
-export function pairFromSearch(search: string, available: ReadonlySet<string>): readonly [string, string] | null {
-  const match = /^([A-Z]{3})-([A-Z]{3})$/.exec(new URLSearchParams(search).get('duel') ?? '');
+const DUEL_LINK = /^([A-Z]{3})(?:\.(\d{1,3}))?-([A-Z]{3})(?:\.(\d{1,3}))?$/;
+
+/** Deep link: ?duel=NOR-VER (best laps) or ?duel=NOR.30-VER (NOR's lap 30). Both drivers need telemetry. */
+export function duelFromSearch(search: string, available: ReadonlySet<string>): { readonly pair: readonly [string, string]; readonly laps: LapPick } | null {
+  const match = DUEL_LINK.exec(new URLSearchParams(search).get('duel') ?? '');
   if (match === null) return null;
-  const [, a = '', b = ''] = match;
-  return a !== b && available.has(a) && available.has(b) ? [a, b] : null;
+  const [, a = '', lapA, b = '', lapB] = match;
+  if (a === b || !available.has(a) || !available.has(b)) return null;
+  return { pair: [a, b], laps: [lapA === undefined ? null : Number(lapA), lapB === undefined ? null : Number(lapB)] };
 }
 
-function writePairToUrl(pair: readonly [string, string]): void {
+export function pairFromSearch(search: string, available: ReadonlySet<string>): readonly [string, string] | null {
+  return duelFromSearch(search, available)?.pair ?? null;
+}
+
+const linkSide = (code: string, lap: number | null): string => (lap === null ? code : `${code}.${lap}`);
+
+export function duelParam(pair: readonly [string, string], laps: LapPick): string {
+  return `${linkSide(pair[0], laps[0])}-${linkSide(pair[1], laps[1])}`;
+}
+
+function writeDuelToUrl(pair: readonly [string, string], laps: LapPick): void {
   const url = new URL(window.location.href);
-  url.searchParams.set('duel', `${pair[0]}-${pair[1]}`);
+  url.searchParams.set('duel', duelParam(pair, laps));
   window.history.replaceState(window.history.state, '', url);
+}
+
+type StintLoad = 'loading' | 'failed' | readonly StintLapTrace[];
+type StintLoads = Readonly<Record<string, StintLoad>>;
+
+/** Fetch one driver's stint laps (/data/telemetry/<year>/<slug>/<DRV>.json) into the island's state. */
+function requestStintLaps(telemetryUrl: string, code: string, update: (change: (current: StintLoads) => StintLoads) => void): void {
+  update((current) => ({ ...current, [code]: 'loading' }));
+  fetch(`${telemetryUrl.replace(/\.json$/, '')}/${code}.json`)
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json() as Promise<StintLapsPayload>;
+    })
+    .then((payload) => update((current) => ({ ...current, [code]: payload.laps })))
+    .catch((error: unknown) => {
+      console.error(`Stint laps for ${code} failed to load`, error);
+      update((current) => ({ ...current, [code]: 'failed' }));
+    });
 }
 
 type Load = { readonly state: 'loading' } | { readonly state: 'failed' } | { readonly state: 'ready'; readonly data: TelemetryPayload };
@@ -59,6 +109,9 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
   const id = useId();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [pair, setPair] = useState<readonly [string, string]>(defaultPair);
+  const [laps, setLaps] = useState<LapPick>(BEST_LAPS);
+  // Stint laps per driver, fetched the first time the reader asks for one of that driver's laps.
+  const [stintLaps, setStintLaps] = useState<StintLoads>({});
   const [mine] = useMyDriver();
   // Read inside the fetch callback without refetching when the choice changes.
   const mineRef = useRef(mine);
@@ -77,8 +130,13 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
         setLoad({ state: 'ready', data });
         // Applied after the data arrives (not during hydration), so server and client markup agree.
         const available = new Set(Object.keys(data.drivers));
-        const linked = pairFromSearch(window.location.search, available);
-        if (linked !== null) setPair(linked);
+        const linked = duelFromSearch(window.location.search, available);
+        if (linked !== null) {
+          setPair(linked.pair);
+          const known = linked.laps.map((lap, side) => (lap !== null && (data.lapMenu[linked.pair[side] ?? '']?.some((choice) => choice.lap === lap && !choice.best) ?? false) ? lap : null));
+          setLaps([known[0] ?? null, known[1] ?? null]);
+          known.forEach((lap, side) => { if (lap !== null) requestStintLaps(url, linked.pair[side] ?? '', setStintLaps); });
+        }
         else if (mineRef.current !== null && available.has(mineRef.current) && !defaultPair.includes(mineRef.current)) {
           // Follow "my driver": compare them with the winner (or P2 when they won).
           const rival = defaultPair[0] === mineRef.current ? defaultPair[1] : defaultPair[0];
@@ -93,6 +151,11 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
       });
     return () => controller.abort();
   }, [url, defaultPair]);
+
+  // Called from event handlers (never from render): one request per driver.
+  const loadStintLaps = (code: string): void => {
+    if (stintLaps[code] === undefined) requestStintLaps(url, code, setStintLaps);
+  };
 
   const byCode = useMemo(() => new Map(options.map((option) => [option.code, option])), [options]);
   const [codeA, codeB] = pair;
@@ -110,8 +173,49 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
     const fallback = options.find((option) => option.code !== code)?.code ?? other;
     const otherCode = other === code ? fallback : other;
     const next: readonly [string, string] = which === 0 ? [code, otherCode] : [otherCode, code];
+    // A new driver starts on their best lap; the other side keeps its lap if its driver did not change.
+    const nextLaps: LapPick = [next[0] === pair[0] ? laps[0] : null, next[1] === pair[1] ? laps[1] : null];
     setPair(next);
-    writePairToUrl(next);
+    setLaps(nextLaps);
+    writeDuelToUrl(next, nextLaps);
+  };
+
+  const chooseLap = (which: 0 | 1, lap: number | null): void => {
+    const nextLaps: LapPick = which === 0 ? [lap, laps[1]] : [laps[0], lap];
+    setLaps(nextLaps);
+    writeDuelToUrl(pair, nextLaps);
+    if (lap !== null) loadStintLaps(pair[which]);
+  };
+
+  const lapPicker = (which: 0 | 1) => {
+    if (load.state !== 'ready') return null;
+    const menu = load.data.lapMenu[pair[which]] ?? [];
+    if (menu.length < 2) return null;
+    const code = pair[which];
+    return (
+      <label className="field" htmlFor={`${id}-lap-${which}`}>
+        {copy.lapOf(code)}
+        <select id={`${id}-lap-${which}`} className="select max-w-[19rem]" value={laps[which] ?? 'best'} onChange={(event) => chooseLap(which, event.target.value === 'best' ? null : Number(event.target.value))}>
+          {menu.map((choice) => (
+            <option key={choice.lap} value={choice.best ? 'best' : choice.lap}>
+              {choice.best ? copy.bestLapOption(choice.lap, f.lapTime(choice.lapTimeSec), t.tyres.compound[choice.compound]) : copy.stintLapOption(choice.stint, choice.lap, f.lapTime(choice.lapTimeSec), t.tyres.compound[choice.compound])}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  };
+
+  /** The trace for one side: the best lap, a loaded stint lap, 'loading', or 'failed' (falls back to the best). */
+  const traceFor = (data: TelemetryPayload, which: 0 | 1): DriverLapTrace | 'loading' | undefined => {
+    const code = pair[which];
+    const lap = laps[which];
+    const best = data.drivers[code];
+    if (lap === null) return best;
+    const loaded = stintLaps[code];
+    if (loaded === undefined || loaded === 'loading') return 'loading';
+    if (loaded === 'failed') return best;
+    return loaded.find((trace) => trace.lap === lap) ?? best;
   };
 
   const picker = (which: 0 | 1) => (
@@ -129,31 +233,41 @@ export default function TelemetryDuel({ locale, url, options, defaultPair, corne
         {picker(0)}
         <button type="button" className="btn swap-button" onClick={() => {
           setPair([codeB, codeA]);
-          writePairToUrl([codeB, codeA]);
+          setLaps([laps[1], laps[0]]);
+          writeDuelToUrl([codeB, codeA], [laps[1], laps[0]]);
         }} aria-label={copy.swap} title={copy.swap}>
           <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
         </button>
         {picker(1)}
       </div>
+      {load.state === 'ready' && (load.data.lapMenu[codeA]?.length ?? 0) + (load.data.lapMenu[codeB]?.length ?? 0) > 2 && (
+        <div className="mb-3 flex flex-wrap items-end gap-3">{lapPicker(0)}{lapPicker(1)}</div>
+      )}
+      {([0, 1] as const).some((side) => laps[side] !== null && stintLaps[pair[side]] === 'failed') && <p className="note mb-2" role="status">{copy.lapLoadFailed}</p>}
       {load.state === 'loading' && <div className="skeleton h-[470px]" role="status" aria-label={copy.loading} />}
       {load.state === 'failed' && <p className="callout" role="alert">{copy.loadFailed}</p>}
-      {load.state === 'ready' && optionA !== undefined && optionB !== undefined && (
-        // Keyed by the pair: a new comparison fades in instead of snapping.
-        <div key={`${optionA.code}-${optionB.code}`} className="anim-fade">
-          <DuelChart data={load.data} a={optionA} b={optionB} corners={corners} t={t} f={f} />
-        </div>
-      )}
+      {load.state === 'ready' && optionA !== undefined && optionB !== undefined && (() => {
+        const traceA = traceFor(load.data, 0);
+        const traceB = traceFor(load.data, 1);
+        if (traceA === 'loading' || traceB === 'loading') return <div className="skeleton h-[470px]" role="status" aria-label={copy.loading} />;
+        if (traceA === undefined || traceB === undefined) return <p className="callout">{copy.none}</p>;
+        // Keyed by the pair and laps: a new comparison fades in instead of snapping.
+        return (
+          <div key={`${optionA.code}.${traceA.lap}-${optionB.code}.${traceB.lap}`} className="anim-fade">
+            <DuelChart data={load.data} a={optionA} b={optionB} traceA={traceA} traceB={traceB} bestLaps={laps[0] === null && laps[1] === null} corners={corners} t={t} f={f} />
+          </div>
+        );
+      })()}
     </div>
   );
 }
 
-function DuelChart({ data, a, b, corners, t, f }: {
+function DuelChart({ data, a, b, traceA, traceB, bestLaps, corners, t, f }: {
   readonly data: TelemetryPayload; readonly a: DuelOption; readonly b: DuelOption; readonly corners: readonly Corner[];
+  readonly traceA: DriverLapTrace; readonly traceB: DriverLapTrace; readonly bestLaps: boolean;
   readonly t: ReturnType<typeof i18n>['t']; readonly f: ReturnType<typeof i18n>['f'];
 }) {
   const copy = t.debrief.duel;
-  const traceA = data.drivers[a.code];
-  const traceB = data.drivers[b.code];
   const [cursorM, setCursorM] = useState<number | null>(null);
   useEffect(() => {
     const onCursor = (event: Event): void => {
@@ -165,7 +279,6 @@ function DuelChart({ data, a, b, corners, t, f }: {
   // Phones: draw at the container's width (minus .chart-frame padding) instead of scrolling sideways.
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const narrowWidth = chartWidthFor(useElementWidth(host) - 24);
-  if (traceA === undefined || traceB === undefined) return <p className="callout">{copy.none}</p>;
   const duel = compareLaps(data.distanceM, data.stepM, traceA, traceB, corners);
   const colorB = b.color.toLowerCase() === a.color.toLowerCase() ? 'var(--color-chalk)' : b.color;
   const box = frame(470, { left: 46, top: 26, bottom: 30 }, narrowWidth ?? CHART_WIDTH);
@@ -180,7 +293,7 @@ function DuelChart({ data, a, b, corners, t, f }: {
   const line = (values: readonly number[], y: (v: number) => number): string => values.map((value, i) => `${round(x(data.distanceM[i] ?? 0))},${round(y(value))}`).join(' ');
   const where = (segment: { atM: number; corner: number | null }): string => (segment.corner === null ? copy.atDistance(f.num(segment.atM, 0)) : copy.nearCorner(segment.corner));
   const summary = [
-    duel.finalDeltaSec >= 0 ? copy.summaryBehind(a.code, b.code, `${f.num(duel.finalDeltaSec, 3)} s`) : copy.summaryAhead(a.code, b.code, `${f.num(-duel.finalDeltaSec, 3)} s`),
+    duel.finalDeltaSec >= 0 ? copy.summaryBehind(a.code, b.code, `${f.num(duel.finalDeltaSec, 3)} s`, bestLaps) : copy.summaryAhead(a.code, b.code, `${f.num(-duel.finalDeltaSec, 3)} s`, bestLaps),
     duel.biggestLoss === null ? '' : `${copy.lossAt(b.code, where(duel.biggestLoss), `${f.num(duel.biggestLoss.sec, 2)} s`)}${duel.biggestGain === null ? '.' : ` ${copy.gainAt(where(duel.biggestGain), `${f.num(-duel.biggestGain.sec, 2)} s`)}.`}`,
     copy.topSpeeds(a.code, duel.topSpeedA, b.code, duel.topSpeedB),
   ].filter((part) => part !== '').join(' ');

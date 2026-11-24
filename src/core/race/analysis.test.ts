@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { analyseSwitchWindow, buildTelemetrySet, classify, sharedPath, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
+import { analyseSwitchWindow, buildTelemetrySet, classify, sharedPath, stintBestLaps, stintLapTrace, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
 import { buildSession, repeat } from './test-fixtures.ts';
 
 describe('median', () => {
@@ -224,5 +224,49 @@ describe('sharedPath', () => {
   it('ignores laps without positions and is null when nobody has them', () => {
     assert.deepEqual(sharedPath([lap('AAA', 4), lap('BBB', null)], [0, 100])?.y, [4, 4]);
     assert.equal(sharedPath([lap('AAA', null)], [0, 100]), null);
+  });
+});
+
+describe('best lap per stint (ROADMAP 2.2)', () => {
+  const lap = (speedMs: number, length = 1000) =>
+    Array.from({ length: length / 20 + 1 }, (_, i) => ({ distanceM: i * 20, timeSec: (i * 20) / speedMs, speedKmh: speedMs * 3.6, throttlePct: 100, brake: false, gear: 7, x: null, y: null }));
+  const base = buildTelemetrySet(
+    [
+      { driver: 'AAA', lap: 5, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
+      { driver: 'BBB', lap: 7, lapTimeSec: 21.3, compound: 'HARD', samples: lap(47) },
+      { driver: 'CCC', lap: 9, lapTimeSec: 20.6, compound: 'HARD', samples: lap(48.5) },
+    ],
+    null,
+    [],
+  )!;
+
+  it('picks each stint\'s fastest green, non-pit lap, never lap 1 or the overall best', () => {
+    // Stint 1 laps 1–4 (lap 4 = in-lap), stint 2 laps 5–8 (lap 5 = out-lap); lap 7 under SC.
+    const session = buildSession([{
+      driver: 'AAA',
+      lapTimes: [80, 90, 91, 70, 95, 89, 85, 88],
+      compounds: ['SOFT', 'SOFT', 'SOFT', 'SOFT', 'HARD', 'HARD', 'HARD', 'HARD'],
+      pits: [{ inLap: 4, pitLaneSec: 22 }],
+      trackStatus: ['1', '1', '1', '1', '1', '1', '4', '1'],
+    }]);
+    const picked = stintBestLaps(session, 'AAA', null).map((l) => l.lap);
+    assert.deepEqual(picked, [2, 8]);
+    assert.deepEqual(stintBestLaps(session, 'AAA', 8).map((l) => l.lap), [2]);
+  });
+  it('puts a stint lap on the set\'s grid with its stint number', () => {
+    const fitted = stintLapTrace(base, { driver: 'AAA', lap: 30, lapTimeSec: 20.4, compound: 'HARD', samples: lap(49) }, 2);
+    assert.ok(fitted.ok);
+    if (fitted.ok) {
+      assert.equal(fitted.trace.stint, 2);
+      assert.equal(fitted.trace.timeSec.length, base.distanceM.length);
+    }
+  });
+  it('rejects a stint lap that is short, too long or warped', () => {
+    const short = stintLapTrace(base, { driver: 'AAA', lap: 30, lapTimeSec: 20, compound: 'HARD', samples: lap(50, 900) }, 2);
+    assert.deepEqual(short, { ok: false, reason: 'too-short' });
+    const long = stintLapTrace(base, { driver: 'AAA', lap: 30, lapTimeSec: 22, compound: 'HARD', samples: lap(50, 1100) }, 2);
+    assert.deepEqual(long, { ok: false, reason: 'length-mismatch' });
+    const warped = lap(50).map((sample) => ({ ...sample, timeSec: 20 * (sample.distanceM / 1000) ** 2 }));
+    assert.deepEqual(stintLapTrace(base, { driver: 'AAA', lap: 30, lapTimeSec: 20, compound: 'HARD', samples: warped }, 2), { ok: false, reason: 'warped-profile' });
   });
 });

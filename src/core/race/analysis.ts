@@ -13,6 +13,7 @@ import type {
   SwitchLapGroup,
   SwitchWindow,
   DriverLapTrace,
+  StintLapTrace,
   TelemetryGap,
   TelemetrySet,
   TelemetrySample,
@@ -66,7 +67,7 @@ function isPitAffected(lap: Lap, driverLaps: readonly Lap[]): boolean {
   return false;
 }
 
-function isGreenFlag(lap: Lap): boolean {
+export function isGreenFlag(lap: Lap): boolean {
   return lap.trackStatus === '1';
 }
 
@@ -477,28 +478,75 @@ export function buildTelemetrySet(
   // (≤ 1.7% apart in every healthy 2026 race). A warped distance channel shifts it by 7–14% (Hungary 2026).
   const consistent = comparable.length >= 3 ? rejectWarpedLaps(comparable, firstGrid, reported) : comparable;
   if (consistent.length < 2) {
-    return { stepM, distanceM: [], defaultPair: null, drivers: {}, path: null, missing: reported, unreliable: true };
+    return { stepM, distanceM: [], defaultPair: null, drivers: {}, path: null, missing: reported, stintLaps: {}, unreliable: true };
   }
   const maxDistance = Math.min(...consistent.map((lap) => lap.samples[lap.samples.length - 1]!.distanceM));
   const distanceM: number[] = [];
   for (let distance = 0; distance <= maxDistance; distance += stepM) distanceM.push(distance);
-  const nearestBrake = (samples: readonly TelemetrySample[], distance: number): boolean => {
-    const index = samples.findIndex((sample) => sample.distanceM >= distance);
-    return samples[Math.max(0, index)]?.brake ?? false;
-  };
   const drivers: Record<string, DriverLapTrace> = {};
-  for (const lap of consistent) {
-    drivers[lap.driver] = {
-      lap: lap.lap,
-      lapTimeSec: lap.lapTimeSec,
-      compound: lap.compound,
-      speedKmh: distanceM.map((distance) => Math.round(interpolateAt(lap.samples, distance, (sample) => sample.speedKmh))),
-      brake: distanceM.map((distance) => (nearestBrake(lap.samples, distance) ? '1' : '0')).join(''),
-      timeSec: distanceM.map((distance) => Math.round(interpolateAt(lap.samples, distance, (sample) => sample.timeSec) * 1000) / 1000),
-    };
-  }
+  for (const lap of consistent) drivers[lap.driver] = resampleLap(lap, distanceM);
   const pair = defaultPair !== null && drivers[defaultPair[0]] !== undefined && drivers[defaultPair[1]] !== undefined ? defaultPair : null;
-  return { stepM, distanceM, defaultPair: pair, drivers, path: sharedPath(consistent, distanceM), missing: reported, unreliable: false };
+  return { stepM, distanceM, defaultPair: pair, drivers, path: sharedPath(consistent, distanceM), missing: reported, stintLaps: {}, unreliable: false };
+}
+
+/** One lap on the set's grid: speed and elapsed time interpolated, brake from the next sample. */
+export function resampleLap(lap: LapTelemetryInput, distanceM: readonly number[]): DriverLapTrace {
+  const nearestBrake = (distance: number): boolean => {
+    const index = lap.samples.findIndex((sample) => sample.distanceM >= distance);
+    return lap.samples[Math.max(0, index)]?.brake ?? false;
+  };
+  return {
+    lap: lap.lap,
+    lapTimeSec: lap.lapTimeSec,
+    compound: lap.compound,
+    speedKmh: distanceM.map((distance) => Math.round(interpolateAt(lap.samples, distance, (sample) => sample.speedKmh))),
+    brake: distanceM.map((distance) => (nearestBrake(distance) ? '1' : '0')).join(''),
+    timeSec: distanceM.map((distance) => Math.round(interpolateAt(lap.samples, distance, (sample) => sample.timeSec) * 1000) / 1000),
+  };
+}
+
+/**
+ * Each stint's fastest representative lap for the "duel on any lap" picker (ROADMAP 2.2, Pablo: best
+ * lap per stint): timed, not deleted, not lap 1, green flag, not an in- or out-lap. The driver's
+ * overall best lap (already in the telemetry set) is left out. Sorted by lap.
+ */
+export function stintBestLaps(session: RaceSession, driver: string, excludeLap: number | null): Lap[] {
+  const own = groupByDriver(session.laps).get(driver) ?? [];
+  const best = new Map<number, Lap>();
+  for (const lap of own) {
+    if (lap.timeSec === null || lap.deleted || lap.lap <= 1 || !isGreenFlag(lap) || isPitAffected(lap, own)) continue;
+    const current = best.get(lap.stint);
+    if (current === undefined || (current.timeSec ?? Infinity) > lap.timeSec) best.set(lap.stint, lap);
+  }
+  return [...best.values()].filter((lap) => lap.lap !== excludeLap).sort((a, b) => a.lap - b.lap);
+}
+
+/** Why a stint lap was left out of the picker (counted in the pipeline log, never shown as a gap). */
+export type StintLapRejection = 'too-short' | 'length-mismatch' | 'warped-profile';
+
+/**
+ * Put extra laps (best per stint) on an existing set's grid, with the set's own gates: the lap must
+ * cover the grid, its length must be within 3% of the median best-lap length, and its elapsed-time
+ * profile within 3% of the set's median profile (a warped distance channel fails this).
+ */
+export function stintLapTrace(set: TelemetrySet, lap: LapTelemetryInput, stint: number): { readonly ok: true; readonly trace: StintLapTrace } | { readonly ok: false; readonly reason: StintLapRejection } {
+  const grid = set.distanceM;
+  const last = grid[grid.length - 1] ?? 0;
+  const length = lap.samples[lap.samples.length - 1]?.distanceM ?? 0;
+  if (lap.samples.length < 2 || length < last) return { ok: false, reason: 'too-short' };
+  const bestTraces = Object.values(set.drivers);
+  const medianEnd = median(bestTraces.map((trace) => trace.timeSec[trace.timeSec.length - 1] ?? 0)) ?? 0;
+  // Best laps all cover the grid; their full length is not stored, so compare with the grid end (+3%).
+  if (length > last * 1.03 + set.stepM * 2) return { ok: false, reason: 'length-mismatch' };
+  const trace = resampleLap(lap, grid);
+  const end = trace.timeSec[trace.timeSec.length - 1] ?? 0;
+  if (end <= 0 || medianEnd <= 0) return { ok: false, reason: 'warped-profile' };
+  const deviation = Math.max(...grid.map((_, i) => {
+    const reference = median(bestTraces.map((other) => (other.timeSec[i] ?? 0) / (other.timeSec[other.timeSec.length - 1] ?? 1))) ?? 0;
+    return Math.abs((trace.timeSec[i] ?? 0) / end - reference);
+  }));
+  if (deviation > MAX_PROFILE_DEVIATION) return { ok: false, reason: 'warped-profile' };
+  return { ok: true, trace: { ...trace, stint } };
 }
 
 /**

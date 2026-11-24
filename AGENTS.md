@@ -95,10 +95,11 @@ Rules that follow:
 ## Routes and storage
 
 - Query parameters (shareable state, read with `useSearch`, written with `writeSearchParam` in
-  `src/islands/url-state.ts`): `duel=NOR-VER`, `positions=`, `gaps=`, `laps=` (driver codes joined by
+  `src/islands/url-state.ts`): `duel=NOR-VER` (or `NOR.30-VER` for lap 30 of NOR), `positions=`, `gaps=`, `laps=` (driver codes joined by
   `-`; empty = cleared chart). Unknown codes are dropped.
 - Routes: `/`, `/debrief/`, `/debrief/<year>/<slug>/`, `/lab/`, `/lab/<year>/<slug>/`, each also under
-  `/en/`. Telemetry JSON: `/data/telemetry/<year>/<slug>.json` (fetched by the duel island; carries one shared
+  `/en/`. Telemetry JSON: `/data/telemetry/<year>/<slug>.json` (best laps + the lap menu) and
+`/data/telemetry/<year>/<slug>/<DRV>.json` (that driver's best lap per stint, fetched only when picked) (fetched by the duel island; carries one shared
   `path` of x/y on the 10 m grid for the ghost lap — never per-driver positions, see docs/data-sources.md).
 - localStorage: `racecraft:theme` → `'light' | 'dark'` (absent = follow the system);
   `racecraft:my-driver` → `"HAM"` (JSON string) or absent;

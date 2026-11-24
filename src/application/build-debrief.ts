@@ -10,13 +10,15 @@ import {
   penalties,
   positionsByLap,
   rainByLap,
+  stintBestLaps,
+  stintLapTrace,
   topSpeed,
 } from '../core/race/analysis.ts';
 import { neutralisedLaps, pitBattles, pitStops, stintsByDriver } from '../core/race/strategy.ts';
 import type { SwitchWindow } from '../core/race/types.ts';
 import type { LapTelemetryInput } from '../core/race/analysis.ts';
 import { setupFingerprint } from '../core/race/setup-fingerprint.ts';
-import { DEBRIEF_SCHEMA_VERSION, type Compound, type Debrief, type Lap, type RaceSession, type TelemetryGap, type TelemetryGapReason, type TelemetrySample, type TelemetrySet } from '../core/race/types.ts';
+import { DEBRIEF_SCHEMA_VERSION, type Compound, type Debrief, type Lap, type RaceSession, type StintLapTrace, type TelemetryGap, type TelemetryGapReason, type TelemetrySample, type TelemetrySet } from '../core/race/types.ts';
 
 /** A lap's telemetry, or the reason it is unavailable (missing file, GPS dropout...). Never throws for data problems. */
 export type TelemetryResult = { readonly ok: true; readonly samples: TelemetrySample[] } | { readonly ok: false; readonly reason: TelemetryGapReason };
@@ -36,6 +38,26 @@ function fastestCleanLapOf(laps: readonly Lap[], driver: string): Lap | null {
   const own = laps.filter((lap) => lap.driver === driver && lap.timeSec !== null && !lap.deleted);
   own.sort((a, b) => (a.timeSec as number) - (b.timeSec as number));
   return own[0] ?? null;
+}
+
+/**
+ * Best lap of every other stint, per driver in the set (ROADMAP 2.2). A lap whose file is missing or
+ * that fails the set's gates is simply not offered in the picker: the duel still has the best lap.
+ */
+async function loadStintLaps(session: RaceSession, set: TelemetrySet, telemetry: TelemetryPort): Promise<Record<string, StintLapTrace[]>> {
+  const out: Record<string, StintLapTrace[]> = {};
+  for (const [driver, best] of Object.entries(set.drivers)) {
+    const candidates = stintBestLaps(session, driver, best.lap);
+    const loaded = await Promise.all(candidates.map(async (lap) => ({ lap, result: await telemetry.loadLap(driver, lap.lap) })));
+    const traces: StintLapTrace[] = [];
+    for (const { lap, result } of loaded) {
+      if (!result.ok || lap.timeSec === null) continue;
+      const fitted = stintLapTrace(set, { driver, lap: lap.lap, lapTimeSec: lap.timeSec, compound: lap.compound, samples: result.samples }, lap.stint);
+      if (fitted.ok) traces.push(fitted.trace);
+    }
+    if (traces.length > 0) out[driver] = traces;
+  }
+  return out;
 }
 
 /** `generatedAt` is injected (not read from the clock) so the same inputs always produce the same dataset. */
@@ -87,7 +109,8 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
   inputs.sort((a, b) => (order.get(a.driver) ?? 0) - (order.get(b.driver) ?? 0));
   missing.sort((a, b) => (order.get(a.driver) ?? 0) - (order.get(b.driver) ?? 0));
   const second = classification[1];
-  const telemetrySet: TelemetrySet | null = buildTelemetrySet(inputs, second ? [winner.driver, second.driver] : null, missing);
+  const bestSet = buildTelemetrySet(inputs, second ? [winner.driver, second.driver] : null, missing);
+  const telemetrySet: TelemetrySet | null = bestSet === null || bestSet.unreliable ? bestSet : { ...bestSet, stintLaps: await loadStintLaps(session, bestSet, telemetry) };
 
   const stops = pitStops(session);
 
