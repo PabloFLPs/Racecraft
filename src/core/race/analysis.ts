@@ -400,13 +400,13 @@ export function fastestLap(session: RaceSession): { driver: string; lap: number;
     : { driver: best.driver, lap: best.lap, timeSec: best.timeSec, compound: best.compound };
 }
 
-export function topSpeed(session: RaceSession): { driver: string; speedKmh: number } | null {
-  let best: { driver: string; speedKmh: number } | null = null;
-  for (const lap of session.laps) {
-    if (lap.topSpeedKmh === null) continue;
-    if (best === null || lap.topSpeedKmh > best.speedKmh) best = { driver: lap.driver, speedKmh: lap.topSpeedKmh };
-  }
-  return best;
+/** Highest speed-trap reading; every driver who reached it is named (ties are common: whole km/h). */
+export function topSpeed(session: RaceSession): { drivers: string[]; speedKmh: number } | null {
+  let speedKmh: number | null = null;
+  for (const lap of session.laps) if (lap.topSpeedKmh !== null && (speedKmh === null || lap.topSpeedKmh > speedKmh)) speedKmh = lap.topSpeedKmh;
+  if (speedKmh === null) return null;
+  const drivers = [...new Set(session.laps.filter((lap) => lap.topSpeedKmh === speedKmh).map((lap) => lap.driver))].sort();
+  return { drivers, speedKmh };
 }
 
 export { penalties } from './penalties.ts';

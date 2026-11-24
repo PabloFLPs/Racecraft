@@ -47,7 +47,7 @@ const totalStops = debrief.classification.reduce((sum, row) => sum + row.pitStop
 const kpis = [
   { label: t.debrief.kpi.winner, value: view.winner.driver, detail: driver(view.winner.driver)?.team ?? '' },
   { label: t.debrief.kpi.fastestLap, value: debrief.fastestLap ? f.lapTime(debrief.fastestLap.timeSec) : '—', detail: debrief.fastestLap ? `${debrief.fastestLap.driver}, ${t.units.lap(debrief.fastestLap.lap)}` : '' },
-  { label: t.debrief.kpi.topSpeed, value: debrief.topSpeed ? `${debrief.topSpeed.speedKmh} km/h` : '—', detail: debrief.topSpeed ? `${debrief.topSpeed.driver}, ${t.debrief.kpi.speedTrap}` : '' },
+  { label: t.debrief.kpi.topSpeed, value: debrief.topSpeed ? `${debrief.topSpeed.speedKmh} km/h` : '—', detail: debrief.topSpeed ? `${debrief.topSpeed.drivers.join(', ')}, ${t.debrief.kpi.speedTrap}` : '' },
   { label: t.debrief.kpi.pitStops, value: String(totalStops), detail: meta.pitLossSec === null ? '' : t.debrief.kpi.pitLoss(`${f.num(meta.pitLossSec)} s`) },
 ];
 const paceRows = debrief.dryPace.map((row) => ({ id: row.driver, label: row.driver, value: row.deltaToBestSec, valueLabel: row.deltaToBestSec === 0 ? f.lapTime(row.medianLapSec) : `+${f.num(row.deltaToBestSec, 3)} s` }));

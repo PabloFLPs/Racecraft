@@ -287,7 +287,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 9; // 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 10; // 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;
@@ -318,7 +318,8 @@ export interface Debrief {
   readonly neutralisedLaps: readonly { readonly lap: number; readonly kind: Neutralisation }[];
   readonly dryPace: readonly PaceRankingRow[];
   readonly fastestLap: { readonly driver: string; readonly lap: number; readonly timeSec: number; readonly compound: Compound } | null;
-  readonly topSpeed: { readonly driver: string; readonly speedKmh: number } | null;
+  /** Speed-trap maximum and every driver who reached it (sorted by code). */
+  readonly topSpeed: { readonly drivers: readonly string[]; readonly speedKmh: number } | null;
   readonly penalties: readonly PenaltyGroup[];
   readonly telemetry: TelemetrySet | null;
   readonly corners: readonly Corner[];

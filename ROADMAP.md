@@ -112,7 +112,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
   trend being 0 by construction. Net gains moved by a median 0.9 s (p90 3.2 s).
 - ✅ (2026-11-24) SC → red → SC is one insight ("7 drivers had already stopped under the safety car;
   the red flag gave everyone else a free tyre change", Mexico City 2026).
-- ✅ Ties named for the biggest climber and dry pace; top-speed ties still not named.
+- ✅ Ties named for the biggest climber and dry pace; ✅ (2026-11-24) and for the speed trap (8 of the
+  45 races have one, e.g. four drivers at 333 km/h in Baku 2025).
 - Lap times use a dot (1:33.850) next to comma decimals elsewhere in PT-BR; it is the motorsport
   convention, but decide it explicitly.
 

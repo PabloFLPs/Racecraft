@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'vitest';
-import { analyseSwitchWindow, buildTelemetrySet, classify, sharedPath, stintBestLaps, stintLapTrace, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
+import { describe, expect, it } from 'vitest';
+import { analyseSwitchWindow, buildTelemetrySet, classify, sharedPath, stintBestLaps, stintLapTrace, topSpeed, detectPhases, dryPaceRanking, gapsToLeader, gapsToVirtualLeader, median, positionsByLap, tyreFamilyOf } from './analysis.ts';
 import { buildSession, repeat } from './test-fixtures.ts';
 
 describe('median', () => {
@@ -268,5 +268,14 @@ describe('best lap per stint (ROADMAP 2.2)', () => {
     assert.deepEqual(long, { ok: false, reason: 'length-mismatch' });
     const warped = lap(50).map((sample) => ({ ...sample, timeSec: 20 * (sample.distanceM / 1000) ** 2 }));
     assert.deepEqual(stintLapTrace(base, { driver: 'AAA', lap: 30, lapTimeSec: 20, compound: 'HARD', samples: warped }, 2), { ok: false, reason: 'warped-profile' });
+  });
+});
+
+describe('topSpeed', () => {
+  it('names every driver tied on the speed-trap maximum', () => {
+    const session = buildSession([{ driver: 'BBB', lapTimes: [90, 90] }, { driver: 'AAA', lapTimes: [90, 90] }, { driver: 'CCC', lapTimes: [90, 90] }]);
+    const laps = session.laps.map((lap) => ({ ...lap, topSpeedKmh: lap.driver === 'CCC' ? 330 : 333 }));
+    expect(topSpeed({ ...session, laps })).toEqual({ drivers: ['AAA', 'BBB'], speedKmh: 333 });
+    expect(topSpeed({ ...session, laps: laps.map((lap) => ({ ...lap, topSpeedKmh: null })) })).toBeNull();
   });
 });
