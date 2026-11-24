@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.29.0 — 2026-11-24
+
+### Features
+
+- **core:** series field and timing-only analyses (schema 14) (d5fd8d7)
+
 ## 0.28.0 — 2026-11-24
 
 ### Features
