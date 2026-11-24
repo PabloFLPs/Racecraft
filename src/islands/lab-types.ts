@@ -8,6 +8,9 @@ export type ExplorerProfile = Pick<TrackProfile,
 /** The profile arrays the braking challenge needs. */
 export type ChallengeProfile = Pick<TrackProfile, 'stepM' | 'baseAltitudeM' | 'gradientPct' | 'verticalCurvature' | 'elevationM'> & { readonly brakingZones: readonly BrakingZone[] };
 
+/** Playback pace of the 3D explorer when the profile has no reference speed (terrain-only circuits). */
+export const FIXED_PACE_KMH = 100;
+
 /** Cross-island event: "show this distance on the track" (zones table, extremes table → explorer). */
 export const CURSOR_EVENT = 'racecraft:cursor';
 export const CHALLENGE_EVENT = 'racecraft:challenge-zone';

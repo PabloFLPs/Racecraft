@@ -6,7 +6,7 @@ import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { useWebGl } from './browser-state.ts';
 import { ElevationProfile } from './ElevationProfile.tsx';
-import { CURSOR_EVENT } from './lab-types.ts';
+import { CURSOR_EVENT, FIXED_PACE_KMH } from './lab-types.ts';
 import { decodeExplorerProfile } from './profile-payload.ts';
 import type { CameraNudge } from './Relief3D.tsx';
 import { chartWidthFor, useElementWidth } from './url-state.ts';
@@ -19,6 +19,8 @@ interface Props {
   readonly profileJson: string;
   readonly corners: readonly { readonly number: number; readonly distanceM: number }[];
   readonly initialCursor: number;
+  /** Prefix of the corner marks on the profile ("C" for estimated corners). */
+  readonly cornerPrefix?: string;
 }
 
 class WebGlBoundary extends Component<{ readonly fallback: ReactNode; readonly children: ReactNode }, { readonly failed: boolean }> {
@@ -42,7 +44,7 @@ const ZOOM_MAX = 1.95;
 const TURN = Math.PI / 12;
 const TILT = Math.PI / 30;
 
-export default function TrackExplorer({ locale, profileJson, corners, initialCursor }: Props) {
+export default function TrackExplorer({ locale, profileJson, corners, initialCursor, cornerPrefix }: Props) {
   const [profile] = useState(() => decodeExplorerProfile(profileJson));
   const { t, f } = i18n(locale);
   const copy = t.lab.relief;
@@ -97,7 +99,8 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const index = Math.round(distance.current / profile.stepM) % profile.distanceM.length;
-      const metresPerSecond = (profile.referenceSpeedKmh[index] ?? 100) / 3.6;
+      // No reference speed (terrain-only circuits): a fixed pace, which the page says.
+      const metresPerSecond = (profile.referenceSpeedKmh[index] ?? FIXED_PACE_KMH) / 3.6;
       distance.current = (distance.current + metresPerSecond * dt * speed) % profile.lengthM;
       setCursor(Math.round(distance.current / profile.stepM) % profile.distanceM.length);
       frame = requestAnimationFrame(tick);
@@ -111,12 +114,8 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
     setCursor(index);
   };
 
-  const hud = copy.hud(
-    f.num(profile.distanceM[cursor] ?? 0, 0),
-    f.num(profile.baseAltitudeM + (profile.elevationM[cursor] ?? 0), 0),
-    f.signed(profile.gradientPct[cursor] ?? 0, 1),
-    f.num(profile.referenceSpeedKmh[cursor] ?? 0, 0),
-  );
+  const hudParts = [f.num(profile.distanceM[cursor] ?? 0, 0), f.num(profile.baseAltitudeM + (profile.elevationM[cursor] ?? 0), 0), f.signed(profile.gradientPct[cursor] ?? 0, 1)] as const;
+  const hud = profile.referenceSpeedKmh.length === 0 ? copy.hudNoSpeed(...hudParts) : copy.hud(...hudParts, f.num(profile.referenceSpeedKmh[cursor] ?? 0, 0));
   // Without WebGL (or if the 3D view fails), a flat map with a dot follows the cursor.
   const fallback = (
     <div className="flex h-full flex-col">
@@ -193,7 +192,7 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
       >
         <div className={profileWidth === null ? 'min-w-[640px]' : undefined} data-chart-width={profileWidth ?? 760}>
           <ElevationProfile profile={profile} cursor={cursor} onCursor={scrub} corners={corners} {...(profileWidth === null ? {} : { width: profileWidth })}
-            labels={{ elevation: t.lab.profile.elevation, speed: t.lab.profile.speed, braking: t.lab.profile.braking, aria: t.lab.profile.title }} />
+            labels={{ elevation: t.lab.profile.elevation, speed: t.lab.profile.speed, braking: t.lab.profile.braking, aria: t.lab.profile.title, ...(cornerPrefix === undefined ? {} : { corner: cornerPrefix }) }} />
         </div>
       </div>
     </div>

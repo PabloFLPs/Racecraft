@@ -4,6 +4,10 @@
 import Base from '../../../../layouts/Base.astro';
 import Section from '../../../../components/ui/Section.astro';
 import { ReliefProfile } from '../../../../components/charts/ReliefProfile.tsx';
+import TrackExplorer from '../../../../islands/TrackExplorer.tsx';
+import { encodeExplorerProfile } from '../../../../islands/profile-payload.ts';
+import { FIXED_PACE_KMH, type ExplorerProfile } from '../../../../islands/lab-types.ts';
+import { loopGradientPct, reliefPlan } from '../../../../core/track/terrain.ts';
 import { reliefPages, stockCarRaces } from '../../../../lib/experiments.ts';
 import { COPERNICUS_LIABILITY, COPERNICUS_NOTICE, ODBL_NOTE_URL, OSM_COPYRIGHT_URL, OSM_NOTICE, trackFileUrl } from '../../../../lib/attributions.ts';
 import { i18n } from '../../../../i18n/index.ts';
@@ -22,6 +26,16 @@ const { relief, meta } = page;
 const stats = relief.stats;
 const metres = (value: number, digits = 1) => `${f.num(value, digits)} m`;
 const title = r.title(meta.circuitName);
+// The Elevation Lab's 3D explorer, fed from terrain instead of telemetry: no reference speed or braking.
+const base = stats.minM;
+const plan = reliefPlan(relief);
+const explorer: ExplorerProfile = {
+  lengthM: relief.lengthM, stepM: relief.stepM, baseAltitudeM: base, distanceM: [...relief.distanceM],
+  elevationM: relief.elevationM.map((value) => Math.round((value - base) * 100) / 100),
+  gradientPct: loopGradientPct(relief.elevationM, relief.stepM),
+  referenceSpeedKmh: [], referenceBrake: [], mapX: plan.x, mapY: plan.y,
+};
+const corners = relief.corners.map((corner, index) => ({ number: index + 1, distanceM: corner.distanceM }));
 const races = (await stockCarRaces()).filter((race) => race.round.startsWith(slug));
 ---
 <Base locale={locale} title={title} description={r.lede} dataAsOfIso={meta.generatedAtIso} dataCredit={{ source: `${r.source}. ${OSM_NOTICE}.`, disclaimer: t.stockCar.footer.disclaimer }}>
@@ -37,6 +51,11 @@ const races = (await stockCarRaces()).filter((race) => race.round.startsWith(slu
       <p class="mt-2 text-sm">{r.races}: {races.map((race, index) => <>{index > 0 && ' · '}<a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${race.year}/${race.round}/${race.race}/`)}>{t.stockCar.kind[race.debrief.timingOnly?.race.kind ?? 'main']} {race.year}</a></>)}</p>
     )}
   </header>
+
+  <Section id="track-3d" title={r.track3d.title} lede={r.track3d.lede}>
+    <TrackExplorer client:visible locale={locale} profileJson={encodeExplorerProfile(explorer)} corners={corners} initialCursor={0} cornerPrefix={r.cornerShort} />
+    <p class="note measure mt-3" data-fixed-pace>{r.track3d.pace(FIXED_PACE_KMH)}</p>
+  </Section>
 
   <Section id="profile" title={r.profileTitle} lede={r.profileLede}>
     <dl class="mb-5 grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-4">

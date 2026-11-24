@@ -257,3 +257,26 @@ export function buildRelief(centreline: readonly LatLon[], grid: ElevationGrid, 
     corners: estimatedCorners(samples, rules.stepM, rules),
   };
 }
+
+/**
+ * Gradient (%) at each sample of a closed lap sampled every `stepM`: central difference over one step
+ * either side, wrapping at the start/finish. Positive = uphill in the racing direction.
+ */
+export function loopGradientPct(elevationM: readonly number[], stepM: number): number[] {
+  const count = elevationM.length;
+  if (count < 3 || !(stepM > 0)) return elevationM.map(() => 0);
+  return elevationM.map((_, index) => {
+    const ahead = elevationM[(index + 1) % count] as number;
+    const behind = elevationM[(index - 1 + count) % count] as number;
+    return Math.round(((ahead - behind) / (2 * stepM)) * 100 * 100) / 100;
+  });
+}
+
+/** Plan-view coordinates (m, x east, y north) of the relief's samples, centred on their mean point. */
+export function reliefPlan(relief: Pick<Relief, 'latitude' | 'longitude'>): { readonly x: number[]; readonly y: number[] } {
+  const points = relief.latitude.map((lat, index) => ({ lat, lon: relief.longitude[index] as number }));
+  if (points.length === 0) return { x: [], y: [] };
+  const centre = { lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length, lon: points.reduce((sum, p) => sum + p.lon, 0) / points.length };
+  const local = toLocalMetres(points, centre);
+  return { x: local.map((p) => Math.round(p.x * 10) / 10), y: local.map((p) => Math.round(p.y * 10) / 10) };
+}

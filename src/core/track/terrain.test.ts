@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRelief, estimatedCorners, resampleLoop, sampleBilinear, smoothLoop, TerrainError, type ElevationGrid, type LatLon } from './terrain.ts';
+import { buildRelief, loopGradientPct, reliefPlan, estimatedCorners, resampleLoop, sampleBilinear, smoothLoop, TerrainError, type ElevationGrid, type LatLon } from './terrain.ts';
 
 const ORIGIN = { lat: -18.75, lon: -44.43 };
 const M_PER_DEG_LAT = (6_371_008.8 * Math.PI) / 180;
@@ -26,6 +26,21 @@ function tiltedGrid(slope: number, halfSizeDeg = 0.008, noDataAt: number | null 
 }
 
 const R = 3330 / (2 * Math.PI);
+
+describe('loopGradientPct / reliefPlan', () => {
+  it('reads the slope of a ramp and wraps at the start/finish line', () => {
+    // 0, 1, 2, 3, 2, 1 m every 10 m: up 10% then down 10%; the first sample sees 1 ahead and 1 behind.
+    expect(loopGradientPct([0, 1, 2, 3, 2, 1], 10)).toEqual([0, 10, 10, 0, -10, -10]);
+    expect(loopGradientPct([5, 5], 10)).toEqual([0, 0]);
+  });
+
+  it('places the samples in metres around their mean, north up', () => {
+    const plan = reliefPlan({ latitude: [0, 0.001, 0], longitude: [0, 0, 0.001] });
+    expect(plan.x.reduce((a, b) => a + b, 0)).toBeCloseTo(0, 0);
+    expect((plan.y[1] as number) - (plan.y[0] as number)).toBeCloseTo(111.2, 0);
+    expect((plan.x[2] as number) - (plan.x[0] as number)).toBeCloseTo(111.2, 0);
+  });
+});
 
 describe('buildRelief', () => {
   it('samples a 3,330 m anticlockwise loop on a tilted plane: min, max and climb as geometry says', () => {
