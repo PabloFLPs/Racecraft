@@ -96,7 +96,7 @@ export interface SwitchEntry {
   readonly switchOutLap: number; // first lap on the new tyre family
   readonly positionBefore: number | null;
   readonly positionAfter: number | null;
-  readonly gapChangeSec: number | null; // change in gap to the eventual winner across the window (+ = lost time)
+  readonly gapChangeSec: number | null; // change in gap to the field's median gap across the window (+ = lost time)
   readonly expectedGapChangeSec: number | null; // what the pre-window pace trend predicted
   readonly netGainVsFieldSec: number | null; // + = gained vs the field, after removing the pace trend
   readonly pitLaneSec: number | null; // pit entry to pit exit

@@ -268,9 +268,22 @@ export function analyseSwitchWindow(
   const windowStartLap = Math.max(1, Math.min(...outLaps) - 2); // lap before the first in-lap
   const windowEndLap = Math.max(...outLaps) + 1;
 
-  const valueAt = (series: readonly (number | null)[] | undefined, lap: number): number | null => series?.[lap - 1] ?? null;
   const byDriver = groupByDriver(session.laps);
   const trendLaps = 5;
+  // Gaps relative to the field's median gap on each lap, not to the lap leader: the leader's own pace
+  // trend is then measured (with the leader as reference it is 0 by construction), and one slow lap
+  // by the leader no longer shifts everyone's trend (ROADMAP 5.A).
+  const lapCount = Math.max(0, ...Object.values(gaps).map((series) => series.length));
+  const fieldMedian = Array.from({ length: lapCount }, (_, index) => median(Object.values(gaps).flatMap((series) => {
+    const value = series[index];
+    return value === null || value === undefined ? [] : [value];
+  })));
+  const relativeGap = (series: readonly (number | null)[] | undefined, lap: number): number | null => {
+    const value = series?.[lap - 1] ?? null;
+    const reference = fieldMedian[lap - 1] ?? null;
+    return value === null || reference === null ? null : value - reference;
+  };
+  const valueAt = (series: readonly (number | null)[] | undefined, lap: number): number | null => series?.[lap - 1] ?? null;
 
   const raw = switches.map(({ driver, switchOutLap }) => {
     const laps = byDriver.get(driver) ?? [];
@@ -279,15 +292,15 @@ export function analyseSwitchWindow(
     const pitLaneSec =
       inLap?.pitInSec != null && outLap?.pitOutSec != null && outLap.pitOutSec > inLap.pitInSec ? outLap.pitOutSec - inLap.pitInSec : null;
 
-    const gapBefore = valueAt(gaps[driver], windowStartLap);
-    const gapAfter = valueAt(gaps[driver], windowEndLap);
+    const gapBefore = relativeGap(gaps[driver], windowStartLap);
+    const gapAfter = relativeGap(gaps[driver], windowEndLap);
     const gapChangeSec = gapBefore === null || gapAfter === null ? null : gapAfter - gapBefore;
     // Pace trend: median lap-to-lap gap change over the laps before the window. The median keeps an
     // earlier pit stop (one big jump) from polluting the trend.
     const perLapDeltas: number[] = [];
     for (let lapNumber = windowStartLap - trendLaps + 1; lapNumber <= windowStartLap; lapNumber++) {
-      const current = valueAt(gaps[driver], lapNumber);
-      const previousGap = valueAt(gaps[driver], lapNumber - 1);
+      const current = relativeGap(gaps[driver], lapNumber);
+      const previousGap = relativeGap(gaps[driver], lapNumber - 1);
       if (current !== null && previousGap !== null && lapNumber > 1) perLapDeltas.push(current - previousGap);
     }
     const trendPerLap = perLapDeltas.length >= 3 ? median(perLapDeltas) : null;

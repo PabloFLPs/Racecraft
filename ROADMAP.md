@@ -107,8 +107,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 - ✅ (2026-11-24) Penalty reason from the incident with the same clock time; Albon's Silverstone
   incident has no reason anywhere in the feed, so it reads "incident (no reason given)". Also fixed:
   drive-through and length-less stop-and-go penalties were not read; unknown reasons said "reason not given".
-- Switch windows measure gaps to the lap leader, so the leader can never show a gain; compare against
-  the field median gap instead.
+- ✅ (2026-11-24) Switch windows measure against the field's median gap per lap. Checked first: the
+  leader could already show a gain (a common reference cancels out); the real effect was the leader's
+  trend being 0 by construction. Net gains moved by a median 0.9 s (p90 3.2 s).
 - One incident split by a red flag (SC → red → SC, Mexico) still appears as separate insights.
 - ✅ Ties named for the biggest climber and dry pace; top-speed ties still not named.
 - Lap times use a dot (1:33.850) next to comma decimals elsewhere in PT-BR; it is the motorsport
