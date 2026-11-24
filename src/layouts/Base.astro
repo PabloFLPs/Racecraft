@@ -13,9 +13,11 @@ interface Props {
   dataAsOfIso?: string;
   /** Share image path (e.g. /og/pt-br/2026/sao-paulo.png), made absolute with the configured site. */
   image?: string;
+  /** Replaces the footer's data credit and disclaimer on pages built from another source (experiments). */
+  dataCredit?: { readonly source: string; readonly disclaimer: string };
 }
 
-const { locale, title, description, dataAsOfIso, image } = Astro.props;
+const { locale, title, description, dataAsOfIso, image, dataCredit } = Astro.props;
 const { t, f } = i18n(locale);
 const other: Locale = locale === 'pt-br' ? 'en' : 'pt-br';
 const pathname = Astro.url.pathname;
@@ -109,12 +111,14 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
         </nav>
         <div>
           <h2 class="text-xs font-semibold text-chalk">{t.site.footerMeta.data}</h2>
-          <p class="mt-2 text-fog">
-            {t.site.footerMeta.sourceLead} <a href="https://github.com/TracingInsights" rel="noopener noreferrer" class="text-chalk">TracingInsights</a> (Apache-2.0),
-            {' '}{t.site.footerMeta.via} <a href="https://docs.fastf1.dev/" rel="noopener noreferrer" class="text-chalk">FastF1</a>.
-            {dataAsOfIso && <> {t.site.dataAsOf(f.date(dataAsOfIso))}</>}
-          </p>
-          <p class="mt-2 text-xs text-fog">{t.site.disclaimer}</p>
+          {dataCredit === undefined ? (
+            <p class="mt-2 text-fog">
+              {t.site.footerMeta.sourceLead} <a href="https://github.com/TracingInsights" rel="noopener noreferrer" class="text-chalk">TracingInsights</a> (Apache-2.0),
+              {' '}{t.site.footerMeta.via} <a href="https://docs.fastf1.dev/" rel="noopener noreferrer" class="text-chalk">FastF1</a>.
+              {dataAsOfIso && <> {t.site.dataAsOf(f.date(dataAsOfIso))}</>}
+            </p>
+          ) : <p class="mt-2 text-fog">{dataCredit.source}{dataAsOfIso && <> {t.site.dataAsOf(f.date(dataAsOfIso))}</>}</p>}
+          <p class="mt-2 text-xs text-fog">{dataCredit?.disclaimer ?? t.site.disclaimer}</p>
         </div>
       </div>
     </footer>

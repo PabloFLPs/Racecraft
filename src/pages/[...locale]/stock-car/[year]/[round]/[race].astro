@@ -1,0 +1,242 @@
+---
+// Stock Car timing debrief (experimental, ADR 0016/0017): built only with RACECRAFT_EXPERIMENTS=1.
+// Timing sheets only: no telemetry, no compounds, no race control. F1 components are reused where the
+// data fit; every estimate says it is one.
+import Base from '../../../../../layouts/Base.astro';
+import Section from '../../../../../components/ui/Section.astro';
+import SectionNav from '../../../../../components/SectionNav.astro';
+import { StintChart } from '../../../../../components/charts/StintChart.tsx';
+import LapExplorer from '../../../../../islands/LapExplorer.tsx';
+import { encodeLapData } from '../../../../../islands/lap-payload.ts';
+import { dashedTeammates } from '../../../../../components/charts/colors.ts';
+import { driverLookup } from '../../../../../lib/data.ts';
+import { stockCarRaces } from '../../../../../lib/experiments.ts';
+import { STINT_PACE_RULES } from '../../../../../core/race/timing.ts';
+import type { Compound } from '../../../../../core/race/types.ts';
+import type { NeutralPeriod } from '../../../../../core/race/insights.ts';
+import { i18n } from '../../../../../i18n/index.ts';
+import { localeFromParam, localeParam, localePath, LOCALES } from '../../../../../i18n/locales.ts';
+
+export async function getStaticPaths() {
+  const entries = await stockCarRaces();
+  return LOCALES.flatMap((locale) => entries.map((entry) => ({
+    params: { locale: localeParam(locale), year: entry.year, round: entry.round, race: entry.race },
+    props: { entry, siblings: entries.filter((other) => other.year === entry.year && other.round === entry.round && other.id !== entry.id) },
+  })));
+}
+
+const { entry, siblings } = Astro.props;
+const locale = localeFromParam(Astro.params.locale);
+const { t, f } = i18n(locale);
+const s = t.stockCar;
+const debrief = entry.debrief;
+const timing = debrief.timingOnly;
+if (timing === undefined) throw new Error(`${entry.id}: Stock Car dataset without timingOnly`);
+const meta = debrief.meta;
+const totalLaps = meta.totalLaps ?? 0;
+const { driver, color } = driverLookup(debrief);
+const fullName = (code: string): string => {
+  const d = driver(code);
+  return d === undefined ? `#${code}` : `${d.firstName} ${d.lastName}`;
+};
+const kindTitle = s.kind[timing.race.kind];
+const title = `${kindTitle} · ${meta.circuitName.split(', ').at(-1) ?? meta.circuitName} ${meta.year}`;
+const subtitle = s.subtitle(timing.race.round, meta.circuitName, f.date(meta.dateIso), totalLaps);
+const chips = dashedTeammates(debrief.classification.map((row) => ({ code: row.driver, label: `#${row.driver}`, color: color(row.driver) })));
+const winner = debrief.classification[0];
+const slow = timing.slowLaps;
+const neutral: NeutralPeriod[] = (slow?.periods ?? []).map((period) => ({ kind: 'SC', fromLap: period.fromLap, toLap: period.toLap }));
+const slowLaps = new Set(neutral.flatMap((period) => Array.from({ length: period.toLap - period.fromLap + 1 }, (_, i) => period.fromLap + i)));
+const pitLaps = (code: string): number[] => debrief.pitStops.filter((stop) => stop.driver === code).map((stop) => stop.inLap);
+const lapTimes: Record<string, (number | null)[]> = {};
+const excluded: Record<string, number[]> = {};
+for (const row of debrief.classification) {
+  const own = debrief.lapTimes[row.driver] ?? [];
+  lapTimes[row.driver] = Array.from({ length: totalLaps }, (_, i) => own.find((lap) => lap.lap === i + 1)?.timeSec ?? null);
+  const pits = pitLaps(row.driver);
+  excluded[row.driver] = [...new Set([1, ...slowLaps, ...pits, ...pits.map((lap) => lap + 1)])].filter((lap) => lap <= totalLaps).sort((a, b) => a - b);
+}
+const bestLap = (code: string): number | null => {
+  const times = (debrief.lapTimes[code] ?? []).flatMap((lap) => (lap.timeSec === null ? [] : [lap.timeSec]));
+  return times.length === 0 ? null : Math.min(...times);
+};
+const startPosition = new Map((timing.startOrder ?? []).map((code, index) => [code, index + 1]));
+const gapText = (row: (typeof debrief.classification)[number]): string => {
+  if (row.status === 'NC') return s.classification.notClassified;
+  if (row === winner) return t.debrief.classification.winner;
+  if (row.status !== 'Finished') return t.debrief.classification.lapped(Number(/\d+/.exec(row.status)?.[0] ?? 1));
+  return row.gapToWinnerSec === null ? '—' : `+${f.num(row.gapToWinnerSec, 3)} s`;
+};
+const gainCell = (gained: number | null) => (gained === null ? null : gained > 0 ? { text: `▲${gained}`, cls: 'text-good' } : gained < 0 ? { text: `▼${-gained}`, cls: 'text-bad' } : { text: '·', cls: '' });
+const totalStops = debrief.pitStops.length;
+const fastest = debrief.fastestLap;
+const lapsLabel = (from: number, to: number) => s.kpi.laps(from, to);
+const kpis = [
+  { label: s.kpi.winner, value: winner === undefined ? '—' : fullName(winner.driver), detail: winner === undefined ? '' : `#${winner.driver} · ${driver(winner.driver)?.team ?? ''}` },
+  { label: s.kpi.fastestLap, value: fastest === null ? '—' : f.lapTime(fastest.timeSec), detail: fastest === null ? '' : `${fullName(fastest.driver)}, ${t.units.lap(fastest.lap)}` },
+  { label: s.kpi.pitStops, value: String(totalStops), detail: '' },
+  { label: s.kpi.slowLaps, value: neutral.length === 0 ? s.kpi.none : neutral.map((period) => lapsLabel(period.fromLap, period.toLap)).join(', '), detail: s.slowLaps.label },
+];
+const classOrder = new Map(debrief.classification.map((row, index) => [row.driver, index]));
+const paceRows = [...timing.stintPace.stints].sort((a, b) => (classOrder.get(a.driver) ?? 99) - (classOrder.get(b.driver) ?? 99) || a.stint - b.stint);
+const stintBest = (code: string, stint: number) => timing.stintBestLaps[code]?.find((best) => best.stint === stint) ?? null;
+const sectors = debrief.sectors;
+const sectorFastest = (index: number, code: string): boolean => sectors?.fastest[index]?.drivers.includes(code) ?? false;
+const emptyShort = { SOFT: '', MEDIUM: '', HARD: '', INTERMEDIATE: '', WET: '', UNKNOWN: '' } satisfies Record<Compound, string>;
+const sections = [
+  { id: 'summary', label: t.debrief.summary.title },
+  { id: 'classification', label: t.debrief.classification.title },
+  { id: 'positions', label: t.debrief.positions.title },
+  { id: 'trace', label: t.debrief.trace.title },
+  { id: 'slow-laps', label: s.slowLaps.nav },
+  { id: 'strategy', label: s.strategy.title },
+  { id: 'stint-pace', label: s.stintPace.nav },
+  { id: 'lap-times', label: t.debrief.lapTimes.title },
+  ...(sectors !== null ? [{ id: 'sectors', label: t.debrief.sectors.nav }] : []),
+  { id: 'limits', label: s.cantShow.title },
+];
+---
+<Base locale={locale} title={title} description={subtitle} dataAsOfIso={meta.generatedAtIso} dataCredit={s.footer}>
+  <header class="pt-6">
+    <p class="text-sm text-fog">{s.breadcrumb} / {entry.year}</p>
+    <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{s.badge}</span></p>
+    <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{kindTitle}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">Stock Car Pro Series {meta.year}</span></h1>
+    <p class="mt-3 text-fog">{subtitle}</p>
+    <p class="measure mt-3">{s.intro}</p>
+    <p class="mt-2 text-sm font-semibold" data-source-line>{s.source}</p>
+    {siblings.length > 0 && (
+      <p class="mt-2 text-sm">{s.otherRace}: {siblings.map((other) => <a class="underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${other.year}/${other.round}/${other.race}/`)}>{s.kind[other.debrief.timingOnly?.race.kind ?? 'main']}</a>)}</p>
+    )}
+  </header>
+  <SectionNav label={t.debrief.nav.label} items={sections} />
+
+  <Section id="summary" locale={locale} terms={['safety-car', 'stint']} title={t.debrief.summary.title}>
+    <dl class="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-4">
+      {kpis.map((kpi) => (
+        <div><dt class="text-xs text-fog">{kpi.label}</dt><dd class="heading text-2xl">{kpi.value}</dd><dd class="text-xs text-fog">{kpi.detail}</dd></div>
+      ))}
+    </dl>
+  </Section>
+
+  <Section id="classification" locale={locale} title={t.debrief.classification.title} lede={s.classification.lede}>
+    <div class="table-scroll" tabindex="0">
+      <table class="data-table">
+        <thead><tr>
+          <th class="num">{t.debrief.classification.position}</th><th class="num">{s.classification.car}</th><th>{t.debrief.classification.driver}</th>
+          <th class="num"><abbr title={s.classification.startHint}>{s.classification.start}</abbr></th>
+          <th class="num"><abbr title={s.classification.gainedHint}>{s.classification.gained}</abbr></th>
+          <th class="num">{t.debrief.classification.gap}</th><th class="num">{t.debrief.classification.stops}</th><th class="num">{s.classification.best}</th>
+        </tr></thead>
+        <tbody>
+          {debrief.classification.map((row) => {
+            const gain = gainCell(row.positionsGained);
+            const best = bestLap(row.driver);
+            const start = startPosition.get(row.driver);
+            return (
+              <tr data-driver={row.driver}>
+                <td class="num">{row.status === 'NC' ? '—' : row.finalPosition}</td>
+                <td class="num">{row.driver}</td>
+                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">{driver(row.driver)?.team}</span></td>
+                <td class="num">{start === undefined ? '—' : start}</td>
+                <td class="num">{gain === null || row.positionsGained === null ? '' : <><span class={gain.cls} aria-hidden="true">{gain.text}</span><span class="sr-only">{t.debrief.classification.placesChange(row.positionsGained)}</span></>}</td>
+                <td class="num" title={row.status === 'NC' ? s.classification.notClassifiedHint(row.lapsCompleted) : undefined}>{gapText(row)}{row.status === 'NC' && <span class="block text-xs text-fog">{s.classification.notClassifiedHint(row.lapsCompleted)}</span>}</td>
+                <td class="num">{row.pitStops}</td>
+                <td class="num">{best === null ? '—' : f.lapTime(best)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    {timing.notes.map((note) => note.code === 'inverted-grid' && <p class="callout mt-3" data-inverted-grid>{s.classification.invertedGrid(note.positions)}</p>)}
+    {timing.startOrder !== null && <p class="note mt-2">{s.classification.startNote}</p>}
+    {timing.lapCountMismatches.length > 0 && <p class="note mt-1 text-bad">{s.classification.mismatch(timing.lapCountMismatches.map((row) => `#${row.driver} (${row.lapSheet}/${row.results ?? '—'})`).join(', '))}</p>}
+  </Section>
+
+  <Section id="positions" title={t.debrief.positions.title} lede={t.debrief.positions.lede}>
+    <LapExplorer client:visible locale={locale} metric="positions" linkKey="positions" totalLaps={totalLaps} phases={[]} neutral={neutral} neutralEstimated drivers={chips} payload={encodeLapData({ values: debrief.positionsByLap }, 0)} initial={chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.positions.title} />
+  </Section>
+
+  <Section id="trace" locale={locale} terms={['lap-leader']} title={t.debrief.trace.title} lede={t.debrief.trace.lede}>
+    <LapExplorer client:visible locale={locale} metric="gaps" linkKey="gaps" totalLaps={totalLaps} phases={[]} neutral={neutral} neutralEstimated drivers={chips} payload={encodeLapData({ values: debrief.gapsToLeader }, 1)} initial={chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.trace.title} />
+  </Section>
+
+  <Section id="slow-laps" locale={locale} terms={['safety-car']} title={s.slowLaps.title}>
+    <p class="mb-2 text-sm font-semibold" data-sc-label>{s.slowLaps.label}</p>
+    {slow === null || slow.periods.length === 0 ? <p class="note">{s.slowLaps.none}</p> : (
+      <ul class="space-y-1">
+        {slow.periods.map((period) => <li class="border-l-2 border-line pl-3">{s.slowLaps.period(lapsLabel(period.fromLap, period.toLap), `${f.num(period.maxSlowdownPct, 1)}%`)}</li>)}
+      </ul>
+    )}
+    {slow !== null && <p class="note mt-3">{s.slowLaps.method(slow.thresholdPct, f.lapTime(slow.referenceSec))}</p>}
+  </Section>
+
+  <Section id="strategy" locale={locale} terms={['stint', 'pit-lane']} title={s.strategy.title} lede={s.strategy.lede}>
+    <div class="chart-frame overflow-x-auto" tabindex="0"><div class="min-w-[640px]">
+      <StintChart totalLaps={totalLaps} rows={debrief.classification.map((row) => ({ driver: row.driver, label: `#${row.driver}`, stints: debrief.stints[row.driver] ?? [] }))} stops={debrief.pitStops} compoundShort={emptyShort} usedTyreLabel="" ariaLabel={s.strategy.title} />
+    </div></div>
+    <p class="note mt-2">{s.strategy.pitLap}</p>
+  </Section>
+
+  <Section id="stint-pace" locale={locale} terms={['stint']} title={s.stintPace.title} lede={s.stintPace.lede}>
+    <p class="mb-2 text-sm font-semibold" data-stint-pace-label>{s.stintPace.label}</p>
+    <div class="table-scroll" tabindex="0">
+      <table class="data-table">
+        <thead><tr><th>{s.stintPace.car}</th><th class="num">{s.stintPace.stint}</th><th class="num">{s.stintPace.cleanLaps}</th><th class="num">{s.stintPace.best}</th><th class="num">{s.stintPace.drop}</th></tr></thead>
+        <tbody>
+          {paceRows.map((row) => {
+            const best = stintBest(row.driver, row.stint);
+            return (
+              <tr data-driver={row.driver}>
+                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">#{row.driver}</span></td>
+                <td class="num">{row.stint} <span class="text-xs text-fog">({t.units.lap(row.fromLap)}–{row.toLap})</span></td>
+                <td class="num">{row.laps}</td>
+                <td class="num">{best === null ? '—' : <>{f.lapTime(best.timeSec)} <span class="text-xs text-fog">{t.units.lap(best.lap)}</span></>}</td>
+                <td class="num">{row.slopeSecPerLap === null ? <span class="text-fog">{s.stintPace.uncertain(f.num(row.slopeErrorSec, 2))}</span> : s.stintPace.perLap(f.signed(row.slopeSecPerLap, 3))}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    {timing.stintPace.fieldMedianSecPerLap !== null && <p class="note mt-2">{s.stintPace.fieldMedian(f.signed(timing.stintPace.fieldMedianSecPerLap, 3))}</p>}
+    <p class="note mt-1">{s.stintPace.method(STINT_PACE_RULES.minLaps, f.num(STINT_PACE_RULES.maxSlopeError, 1))}</p>
+  </Section>
+
+  <Section id="lap-times" locale={locale} terms={['neutralised']} title={t.debrief.lapTimes.title} lede={s.lapTimesLede}>
+    <LapExplorer client:visible locale={locale} metric="lapTimes" linkKey="laps" totalLaps={totalLaps} phases={[]} neutral={neutral} neutralEstimated drivers={chips} payload={encodeLapData({ values: lapTimes, excluded }, 3)} initial={chips.slice(0, 3).map((c) => c.code)} ariaLabel={t.debrief.lapTimes.title} />
+  </Section>
+
+  {sectors !== null && (
+    <Section id="sectors" title={t.debrief.sectors.title} lede={t.debrief.sectors.lede}>
+      <div class="table-scroll" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th>{t.debrief.sectors.driver}</th>{[1, 2, 3].map((n) => <th class="num">{t.debrief.sectors.sector(n)}</th>)}<th class="num">{t.debrief.sectors.theoretical}</th><th class="num">{t.debrief.sectors.best}</th><th class="num">{t.debrief.sectors.gain}</th></tr></thead>
+          <tbody>
+            {sectors.drivers.map((row) => (
+              <tr data-driver={row.driver}>
+                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">#{row.driver}</span></td>
+                {row.bestSec.map((sec, index) => (
+                  <td class:list={['num', sectorFastest(index, row.driver) && 'font-bold text-accent']} data-sector-best={sectorFastest(index, row.driver) ? 'true' : undefined}>
+                    {sec === null ? '—' : f.num(sec, 3)}{sectorFastest(index, row.driver) && <span class="sr-only"> ({t.debrief.sectors.fastest})</span>}
+                  </td>
+                ))}
+                <td class="num">{row.theoreticalSec === null ? '—' : f.lapTime(row.theoreticalSec)}</td>
+                <td class="num">{f.lapTime(row.bestLapSec)}</td>
+                <td class="num">{row.theoreticalSec === null ? '—' : `${f.num(row.bestLapSec - row.theoreticalSec, 3)} s`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note mt-2">{t.debrief.sectors.note}</p>
+    </Section>
+  )}
+
+  <Section id="limits" title={s.cantShow.title}>
+    <ul class="measure list-disc space-y-1 pl-5" data-cant-show>
+      {s.cantShow.items.map((item) => <li>{item}</li>)}
+    </ul>
+    <p class="note mt-4">{s.source}</p>
+  </Section>
+</Base>

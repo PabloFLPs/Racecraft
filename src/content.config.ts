@@ -24,6 +24,13 @@ const tracks = defineCollection({
   schema: z.custom<TrackPage>((value) => hasVersion(value, TRACK_SCHEMA_VERSION), { message: stale('Track', TRACK_SCHEMA_VERSION) }),
 });
 
+// Experiments (ADR 0016, 0017): written only by `RACECRAFT_EXPERIMENTS=1 npm run data`; pages for them
+// are built only with the same variable (src/lib/experiments.ts). id: "<year>/<round>/<race>".
+const stockCar = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/experiments/stock-car' }),
+  schema: z.custom<Debrief>((value) => hasVersion(value, DEBRIEF_SCHEMA_VERSION), { message: stale('Stock Car', DEBRIEF_SCHEMA_VERSION) }),
+});
+
 const lessons = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/lessons' }),
   schema: z.object({
@@ -33,4 +40,4 @@ const lessons = defineCollection({
   }),
 });
 
-export const collections = { races, tracks, lessons };
+export const collections = { races, tracks, stockCar, lessons };

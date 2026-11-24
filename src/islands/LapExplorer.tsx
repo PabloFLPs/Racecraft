@@ -29,6 +29,8 @@ interface Props {
   readonly ariaLabel: string;
   /** Query parameter that carries this chart's drivers in a shared link (`?positions=VER-NOR`). */
   readonly linkKey: string;
+  /** The neutral bands are estimated from lap times, not read from race control (timing-only series). */
+  readonly neutralEstimated?: boolean;
 }
 
 /** Horizontal padding of .chart-frame (12 px each side), removed from the measured width. */
@@ -77,7 +79,7 @@ export default function LapExplorer(props: Props) {
   const scale = (() => {
     if (props.metric === 'positions') {
       const count = props.drivers.length;
-      return { domain: [1, count] as const, ticks: [1, 5, 10, 15, 20].filter((p) => p <= count), label: (v: number) => `P${v}`, invert: true };
+      return { domain: [1, count] as const, ticks: [1, 5, 10, 15, 20, 25, 30, 35, 40].filter((p) => p <= count), label: (v: number) => `P${v}`, invert: true };
     }
     const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null)).sort((a, b) => a - b);
     if (props.metric === 'gaps') {
@@ -132,7 +134,7 @@ export default function LapExplorer(props: Props) {
           <LapChart
             totalLaps={props.totalLaps} phases={props.phases} neutral={props.neutral} series={series}
             yDomain={scale.domain} invert={scale.invert} yTicks={scale.ticks} yTickLabel={scale.label}
-            mode={props.metric === 'lapTimes' ? 'dots' : 'line'} familyLabel={(family) => t.tyres.family[family]} neutralLabel={(kind) => t.neutral[kind]}
+            mode={props.metric === 'lapTimes' ? 'dots' : 'line'} familyLabel={(family) => t.tyres.family[family]} neutralLabel={(kind) => (props.neutralEstimated === true ? t.stockCar.slowLaps.band : t.neutral[kind])}
             highlightLap={hoverLap} ariaLabel={props.ariaLabel} width={chartWidth}
           />
         </div>
