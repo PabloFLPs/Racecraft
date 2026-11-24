@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.30.0 — 2026-11-24
+
+### Features
+
+- **pipeline:** Chronon timing PDF parser and download step (experiments) (b911489)
+
 ## 0.29.0 — 2026-11-24
 
 ### Features
