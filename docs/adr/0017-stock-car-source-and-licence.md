@@ -1,0 +1,43 @@
+# 0017 — Stock Car timing source (Chronon PDFs) and licence posture
+
+Status: proposed (2026-11-24). D3 and D4 had no answer from Pablo; defaults applied. Not legal
+advice: a cautious, documented posture for a fan project.
+
+## Context
+- The Stock Car Pro Series is promoted commercially by **Vicar Promoções Desportivas S/A** and run
+  operationally by Instituto Stock (CBA 2024 sporting regulation, Art. 1). The 2025 technical
+  regulation says the championship is owned by **Grupo Veloci** and organised and promoted by Vicar.
+- Official timing is by **Chronon** ("Cronometragem Oficial da Stock Pro Series…", chronon.com.br
+  footer; site by Audace Tech). Chronon posts each session as PDFs: `*_RES.pdf` (classification) and
+  `*_VAV.pdf` (lap by lap), named `SP<yy>_<round>_<session>_<kind>.pdf`. The 2026 round 1 race files
+  carry the race director's and three stewards' digital signatures.
+- The chronon.com.br home page shows "Copyright All Rights Reserved © 2025" and "Audace Tech - Todos
+  os direitos reservados © 2025". No terms of use and no contact address were found (2026-11-24).
+- There is no public car telemetry and no tyre-compound data for the series (ADR 0016).
+
+## Options
+1. Publish derived analyses on the public site now, with credit.
+2. **Build experiments locally only**; publish nothing until Chronon and/or Vicar agree in writing.
+3. Don't use the data at all.
+
+## Decision (default D3, D4)
+- Option 2. Pages under `/stock-car/` are built only with `RACECRAFT_EXPERIMENTS=1`; the default
+  `npm run build` leaves them out. Pablo flips this only after written permission
+  (draft in `docs/outreach/chronon-vicar.md`).
+- Files are downloaded **once each** (polite User-Agent naming the project, no crawling, no guessed
+  URLs in a loop) into `.cache/stockcar/<year>/`. The PDFs are **never committed or served**; only
+  derived numbers and charts are, with the source line "Cronometragem: Chronon".
+- Round 1 (6–8 March 2026), both races. Round 8 (Curvelo, September) only if its files are found:
+  `SP26_8_P2_VAV.pdf` under `2026/09/` did not resolve on 2026-11-24, so it is skipped.
+- No series, team, manufacturer or sponsor logos, liveries, fonts or photos. Names as text only.
+
+## Legal context (Brazil; confidence ~65–70%)
+Lei 9.610/98, Art. 7 XIII protects databases and compilations for the *selection, organisation or
+arrangement* of their content, and §2 says that protection does not cover the data themselves. Lap
+times are facts. Brazil has no EU-style sui generis database right. This supports "derived facts, not
+copies", but it does not replace permission, and the PDFs as documents are left alone.
+
+## Consequences
+- The experiments are useful to Pablo locally now; nothing is public until permission arrives.
+- The parser depends on Chronon's PDF layout (MyLaps Orbits output), which can change between
+  seasons: typed parse errors make a change visible instead of producing wrong numbers.

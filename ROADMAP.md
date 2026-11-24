@@ -88,7 +88,7 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 3.5 More corner names (community-sourced, per circuit).
 3.7 ✅ Downforce lesson (2026-11-23, v0.17): slider model of how downforce raises cornering speed,
     with the no-grip-limit case. A model, not data.
-3.6 Tracks outside the F1 calendar (Nordschleife, Curvelo) — needs another elevation source.
+3.6 Tracks outside the F1 calendar (Nordschleife, Curvelo) — needs another elevation source. Curvelo: ROADMAP 8.4.
 
 ## 4. Validation (from the MVP plan, still open)
 
@@ -96,6 +96,24 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
     something or ≥ 1 asks for the next race.
 4.2 Post a 30–60 s lab clip (Eau Rouge in 3D + Interlagos T1 challenge) in 2–3 sim-racing communities.
     Passes if ≥ 10 specific requests or ≥ 3 changed a braking point.
+
+## 8. Multi-series (experimental)
+
+Experiments build only with `RACECRAFT_EXPERIMENTS=1` and are not public (ADR 0017). (The handoff
+called this "4.x"; section 4 already holds the validation plan, so it is section 8.)
+
+8.1 Phase 0 ✅ (2026-11-24): facts re-checked, ADRs 0016–0019 (proposed), licence table in
+    docs/data-sources.md, permission e-mail draft (docs/outreach/chronon-vicar.md).
+8.2 Series-agnostic timing debrief in core: `series` field, `TimingSession` port, slow-lap / safety-car
+    estimate, stint-age pace drop (tyre + fuel), schema 14, F1 regression test.
+8.3 Chronon PDF adapter and Curvelo 2026 round 1 debriefs (Corrida 1, Corrida 2): needs the four PDFs
+    in `.cache/stockcar/2026/` (the hosts are not on the sandbox allowlist).
+8.4 Curvelo relief from OSM + Copernicus GLO-30, labelled low precision; derived track JSON under ODbL.
+    Needs `.cache/osm/curvelo.osm` and the DEM tile.
+8.5 GT World Challenge spike (local only): one public results file, car ≠ driver model.
+8.6 Before any public deploy: written permission from Chronon and/or Vicar (and SRO for GTWC).
+8.7 Curvelo round 8 (September 2026): only if Chronon's files are found (`2026/09/SP26_8_*` did not
+    resolve on 2026-11-24).
 
 ## 7. Before publishing (owner decisions)
 

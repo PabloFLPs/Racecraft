@@ -17,6 +17,10 @@
 | [0013](0013-seasons-and-track-seasons.md) | Several seasons for debriefs, one for the lab | proposed (2025 only: Pablo) |
 | [0014](0014-race-analysis-rules.md) | Race analysis rules of the 2026-11-24 round | proposed (quali, field median: Pablo) |
 | [0015](0015-lab-course-and-realistic-model.md) | Guided course, realistic braking model, payload encoding | proposed |
+| [0016](0016-multi-series-model.md) | Multi-series: one `Debrief` with `series`, experiment-only routes | proposed (D1, D2 defaults) |
+| [0017](0017-stock-car-source-and-licence.md) | Stock Car timing from Chronon PDFs; local-only until permission | proposed (D3, D4 defaults) |
+| [0018](0018-terrain-relief-low-precision.md) | Curvelo relief from OSM + Copernicus DEM, low precision, no braking model | proposed (D5 default) |
+| [0019](0019-gtwc-spike-scope.md) | GT World Challenge: feasibility spike only | proposed |
 
 "proposed" = implemented this way at v0.7, waiting for the owner's review. Changing one means a new
 ADR that supersedes it, not an edit. Template: Context · Options · Decision · Consequences.

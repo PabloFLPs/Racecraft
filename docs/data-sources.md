@@ -74,7 +74,46 @@ table above. This is a risk summary, not legal advice.
 - Everything else on the pages (insights, switch windows, what-if, physics) is **our analysis** of
   that data, with the methods and limits in docs/methods.md. It is not official.
 
+## Other series (experimental, checked 2026-11-24)
+
+Not legal advice, and not a legal opinion: a cautious, documented posture (ADR 0017). Experiments
+are built only with `RACECRAFT_EXPERIMENTS=1` and are not public.
+
+| Source | What Racecraft uses | Terms found | Posture |
+| --- | --- | --- | --- |
+| Chronon timing PDFs (Stock Car Pro Series) | Lap times, S1–S3, pit laps, positions, classification, as derived analyses | Home page: "Copyright All Rights Reserved © 2025" and "Audace Tech - Todos os direitos reservados © 2025"; no terms of use, no contact address found. The PDFs are posted publicly and signed by the race director and stewards. Commercial rights to the series: Vicar (promoter); owner: Grupo Veloci (2025 technical regulation). | Download each file **once** into `.cache/stockcar/` (polite User-Agent, no crawling). **Never commit or serve the PDFs.** Publish only derived numbers and charts, credited "Cronometragem: Chronon". Local-only until Pablo has **written permission** from Chronon and/or Vicar (draft: `docs/outreach/chronon-vicar.md`). |
+| Brazilian law context | — | Lei 9.610/98, Art. 7 XIII: databases and compilations are protected for the selection, organisation or arrangement of their content; §2: that protection does not cover the data themselves. Lap times are facts. Confidence ~65% for how this applies to timing sheets. | Supports "derived facts, not copies"; does not replace permission. Brazil has no EU-style sui generis database right (confidence ~70%). |
+| SRO / GT World Challenge results (timing: Al Kamel) | Results / analysis from public files only | "© 2026 SRO Motorsports Group. All Rights Reserved."; live V2 feed needs Al Kamel credentials. SRO is UK-based; the UK keeps a sui generis database right (confidence ~70%). | **Spike only** (ADR 0019): parse one public file locally, publish nothing, no live timing. Ask SRO before any public page. |
+| Copernicus DEM GLO-30 | Elevation along the Curvelo centreline | "Licence for the use of the Copernicus WorldDEM-30": free, worldwide; Art. 6 requires a notice when data are adapted and a no-liability sentence. | Show both notices (below) in the page's source line and here. |
+| SRTM 1″ (fallback) | Same | Public domain (USGS) | Credit anyway: "Elevação: NASA SRTM / USGS". |
+| OpenStreetMap | Circuit centreline geometry | ODbL 1.0: a public Produced Work needs "© OpenStreetMap contributors" near it; a publicly used Derivative Database must be offered under ODbL. | Attribution next to the relief. The derived track JSON (OSM line + DEM heights) is treated as a Derivative Database (confidence ~70%) and offered under ODbL, with a `LICENSE-ODbL` note beside the file, linked from the page. |
+| Logos, liveries, photos (all series) | — | Trademarks / copyright | Never used (Stock Car, Vicar, SRO, GTWC, manufacturers, teams, sponsors). Names as text only. |
+
+Copernicus notices, verbatim from the licence (Art. 6 b and c):
+
+> produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH
+> 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+
+> The organisations in charge of the Copernicus programme by law or by delegation do not incur any
+> liability for any use of the Copernicus WorldDEM-30.
+
+What these sources **can't** show, on every Stock Car page: no car telemetry (speed, throttle, brake
+traces), no tyre compounds, no race-control feed (safety cars are estimated from lap times), no
+penalties or post-race decisions beyond what the signed classification states.
+
 ## Sources
 - FastF1 README and docs (docs.fastf1.dev): "uses data from F1's live timing service"; unofficial notice.
 - TracingInsights/2026 README and docs (mintlify.com/TracingInsights/2026): FastF1-based, Apache-2.0, not affiliated.
 - formula1.com legal notices and guidelines: timing data and statistics as F1 IP; non-commercial use only.
+- Chronon: https://www.chronon.com.br/ (footer) and the 2026 round 1 files under
+  https://www.chronon.com.br/wp-content/uploads/2026/03/ (`SP26_1_P1_VAV.pdf`, `SP26_1_P2_VAV.pdf`, `SP26_1_P1_RES.pdf`, `SP26_1_P2_RES.pdf`).
+- CBA, Stock Car Pro Series sporting regulation 2024 (Art. 1, Vicar / Instituto Stock):
+  https://cba.org.br/upload/downloads/722/stock-car-pro-series-regulamento-desportivo-2024-.pdf ;
+  2026 sporting regulation (Art. 5.2 race format, Art. 8.2 inverted grid):
+  https://www.cba.org.br/upload/downloads//860/stock-car-pro-series-regulamento-desportivo-2026-.pdf
+- Lei 9.610/98: https://www2.camara.leg.br/legin/fed/lei/1998/lei-9610-19-fevereiro-1998-365399-normaatualizada-pl.html
+- SRO: https://www.gt-world-challenge.com/about ; Al Kamel V2 credentials: https://help.hhtiming.com/timekeeper-specific-info/alkamel-v2/
+- Copernicus DEM licence: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf ;
+  AWS bucket and tile naming: https://registry.opendata.aws/copernicus-dem/ , https://copernicus-dem-30m.s3.amazonaws.com/readme.html
+- SRTM: https://data.usgs.gov/datacatalog/data/USGS:EROS5e83a3ee1af480c5
+- OSM: https://osmfoundation.org/wiki/Attribution , https://osmfoundation.org/wiki/Licence_and_Legal_FAQ
