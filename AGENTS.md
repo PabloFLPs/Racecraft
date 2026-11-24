@@ -98,7 +98,8 @@ Rules that follow:
   `src/islands/url-state.ts`): `duel=NOR-VER` (or `NOR.30-VER` for lap 30 of NOR), `positions=`, `gaps=`, `laps=` (driver codes joined by
   `-`; empty = cleared chart). Unknown codes are dropped.
 - Routes: `/`, `/debrief/`, `/debrief/<year>/<slug>/`, `/lab/`, `/lab/<year>/<slug>/`, each also under
-  `/en/`. Search index: `/data/search/<locale>.json` (fetched when the search dialog first opens; never in
+  `/en/`. Share images: `/og/<locale>/<year>/<slug>.png` (Satori + resvg at build time, `src/lib/share-image.ts`;
+fonts inlined with `?inline`, so no `node:*` in the web layer). Search index: `/data/search/<locale>.json` (fetched when the search dialog first opens; never in
 the page HTML). Telemetry JSON: `/data/telemetry/<year>/<slug>.json` (best laps + the lap menu) and
 `/data/telemetry/<year>/<slug>/<DRV>.json` (that driver's best lap per stint, fetched only when picked) (fetched by the duel island; carries one shared
   `path` of x/y on the 10 m grid for the ghost lap — never per-driver positions, see docs/data-sources.md).

@@ -41,7 +41,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
     marked; drying-track stints flagged. Method and confidence in docs/methods.md.
 2.5 ✅ (2026-11-24) Race-control timeline: track and stewards lanes on the race strip's lap grid,
     then the messages verbatim (English, marked `lang="en"` on PT-BR pages).
-2.6 Open Graph image per race (race strip + headline) generated at build time. Next up.
+2.6 ✅ (2026-11-24) Share image per race and locale (`/og/<locale>/<year>/<slug>.png`, 1200×630):
+    Satori + resvg at build time (Pablo), Open Graph tags and a download link in the summary. The
+    og:image URL uses `site` in astro.config.ts — still the placeholder `racecraft.local` until deploy (1.3).
 2.6b ✅ (2026-11-24, v0.18) Lap charts keep their drivers in the link (`?positions=`, `?gaps=`, `?laps=`);
      lap charts and the duel draw at the container width below 640 px. Still scrolling on phones: the
      server-rendered charts (stints, pace bars, switch windows, setup scatter) — they can't measure.

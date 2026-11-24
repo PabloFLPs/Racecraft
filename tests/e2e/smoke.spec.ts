@@ -319,3 +319,14 @@ test('race control: lanes on the lap grid and the stewards\' messages as text', 
   await page.goto(RACE);
   await expect(page.locator('#race-control li[data-kind="penalty"] [lang="en"]').first()).toBeAttached();
 });
+
+test('each race has a share image: Open Graph tags and a PNG to download', async ({ page, request }) => {
+  await page.goto(RACE);
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(image).toMatch(/\/og\/pt-br\/2026\/sao-paulo\.png$/);
+  const link = page.locator('#summary a[data-share-image]');
+  await expect(link).toHaveText('Imagem para compartilhar (PNG)');
+  const response = await request.get((await link.getAttribute('href')) ?? '');
+  expect(response.headers()['content-type']).toContain('image/png');
+  expect((await response.body()).length).toBeGreaterThan(10_000);
+});

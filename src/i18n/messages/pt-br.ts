@@ -45,6 +45,12 @@ export const ptBr = {
     myDriver: { label: 'Meu piloto', none: 'Nenhum', hint: 'destacado em todos os gráficos' },
     nav: { label: 'Nesta página', switchWindow: (to: string) => `Troca para ${to}` },
     strip: { label: 'A corrida em uma linha', legend: 'Fases de pneus e neutralizações, volta a volta' },
+    shareImage: {
+      kicker: (year: number) => `Racecraft · debrief da temporada ${year}`,
+      winner: (name: string, stints: string) => `${name}: ${stints}`,
+      footer: 'Projeto pessoal e não oficial. Dados públicos de cronometragem via TracingInsights e FastF1.',
+      download: 'Imagem para compartilhar (PNG)',
+    },
     summary: { title: 'Resumo', lede: 'O que vale contar desta corrida, em ordem de importância.' },
     kpi: { winner: 'Vencedor', fastestLap: 'Volta mais rápida', topSpeed: 'Speed trap (máx.)', pitStops: 'Pit stops', pitLoss: (value: string) => `perda média por pit stop: cerca de ${value}`, speedTrap: 'speed trap' },
     classification: {

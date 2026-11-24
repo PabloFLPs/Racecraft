@@ -11,9 +11,11 @@ interface Props {
   description?: string;
   /** When the datasets behind this page were generated (ISO), shown in the footer. */
   dataAsOfIso?: string;
+  /** Share image path (e.g. /og/pt-br/2026/sao-paulo.png), made absolute with the configured site. */
+  image?: string;
 }
 
-const { locale, title, description, dataAsOfIso } = Astro.props;
+const { locale, title, description, dataAsOfIso, image } = Astro.props;
 const { t, f } = i18n(locale);
 const other: Locale = locale === 'pt-br' ? 'en' : 'pt-br';
 const pathname = Astro.url.pathname;
@@ -35,6 +37,13 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
     <meta name="description" content={description ?? t.site.description} />
     <link rel="alternate" hreflang={LANGUAGE_TAG[other]} href={switchLocalePath(pathname, other)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description ?? t.site.description} />
+    <meta property="og:type" content="website" />
+    {image !== undefined && <meta property="og:image" content={new URL(image, Astro.site ?? Astro.url).href} />}
+    {image !== undefined && <meta property="og:image:width" content="1200" />}
+    {image !== undefined && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content={image === undefined ? 'summary' : 'summary_large_image'} />
     <meta name="theme-color" content="#1c2026" />
     <script is:inline>
       // Theme before first paint (no flash): saved choice, else the system preference.

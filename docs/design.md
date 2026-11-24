@@ -30,6 +30,10 @@ yellow on dark, deep amber on light. The theme is applied before first paint by 
 (saved choice in `localStorage['racecraft:theme']`, else `prefers-color-scheme`). Exports and the 3D
 canvas read the current tokens, so a PNG made in light mode is light.
 
+**Share image** (`src/lib/share-image.ts`): 1200×630, dark tokens as literal hex (an image has no CSS
+variables), normal-width Archivo 400/800 (Satori reads WOFF, not WOFF2, and has no `font-stretch`): kicker,
+GP name, circuit line, the first insight, the race strip, the winner's stints, the disclaimer. No F1 or team marks.
+
 **Type**: Archivo (variable, self-hosted via Fontsource) in two voices — expanded (`font-stretch`
 118%, weight 820) for display titles, normal width for reading. Tabular figures everywhere.
 Sentence case, no all-caps labels.

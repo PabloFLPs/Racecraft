@@ -42,6 +42,12 @@ export const en: Messages = {
     myDriver: { label: 'My driver', none: 'None', hint: 'highlighted in every chart' },
     nav: { label: 'On this page', switchWindow: (to: string) => `Switch to ${to}` },
     strip: { label: 'The race in one line', legend: 'Tyre phase and neutralisations, lap by lap' },
+    shareImage: {
+      kicker: (year: number) => `Racecraft · ${year} season debrief`,
+      winner: (name: string, stints: string) => `${name}: ${stints}`,
+      footer: 'A personal, unofficial project. Public timing data via TracingInsights and FastF1.',
+      download: 'Share image (PNG)',
+    },
     summary: { title: 'Summary', lede: 'What is worth telling about this race, most important first.' },
     kpi: { winner: 'Winner', fastestLap: 'Fastest lap', topSpeed: 'Speed trap (max)', pitStops: 'Pit stops', pitLoss: (value: string) => `average pit loss ≈ ${value}`, speedTrap: 'speed trap' },
     classification: {

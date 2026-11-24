@@ -36,6 +36,7 @@ const view = debriefView(debrief, lang);
 const { name, color, driver } = driverLookup(debrief);
 const meta = debrief.meta;
 const fileBase = `${entry.slug}-${entry.year}`;
+const shareImage = `/og/${locale}/${entry.year}/${entry.slug}.png`;
 const telemetry = debrief.telemetry;
 const duelOptions = telemetry === null ? [] : debrief.classification.filter((row) => telemetry.drivers[row.driver] !== undefined).map((row) => {
   const lap = telemetry.drivers[row.driver]!;
@@ -77,7 +78,7 @@ const sections = [
   { id: 'lap-times', label: t.debrief.lapTimes.title },
 ];
 ---
-<Base locale={locale} title={view.title} description={view.subtitle} dataAsOfIso={meta.generatedAtIso}>
+<Base locale={locale} title={view.title} description={view.subtitle} dataAsOfIso={meta.generatedAtIso} image={shareImage}>
   <header class="pt-6">
     <p class="text-sm text-fog"><a href={`${locale === 'pt-br' ? '' : '/en'}/debrief/`}>{t.site.nav.debrief}</a> / {entry.year}</p>
     <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{view.fullName}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">{t.debrief.season(meta.year)}</span></h1>
@@ -99,6 +100,7 @@ const sections = [
         {kpis.map((kpi) => (
           <div><dt class="text-xs text-fog">{kpi.label}</dt><dd class="heading text-2xl">{kpi.value}</dd><dd class="text-xs text-fog">{kpi.detail}</dd></div>
         ))}
+        <div class="col-span-2 md:col-span-1"><a class="text-sm" href={shareImage} download={`${fileBase}-share.png`} data-share-image>{t.debrief.shareImage.download}</a></div>
       </dl>
     </div>
   </Section>
