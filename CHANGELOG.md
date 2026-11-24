@@ -3,6 +3,24 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.27.10 — 2026-11-24
+
+### Fixes
+
+- **web:** fixes from the UI and accessibility QA pass (b7bd95f)
+
+## 0.27.9 — 2026-11-24
+
+### Fixes
+
+- **core:** fixes from the content QA pass (post-race penalties, SC stops, qualifying, timeline) (20332db)
+
+## 0.27.8 — 2026-11-24
+
+### Fixes
+
+- **web:** phone fixes from the mobile QA pass (1ddeb3a)
+
 ## 0.27.7 — 2026-11-24
 
 ### Fixes
