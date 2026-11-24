@@ -3,6 +3,30 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.27.0 — 2026-11-24
+
+### Features
+
+- **lab:** camera that follows the car, and keyboard controls for the 3D view (97bfac1)
+
+## 0.26.0 — 2026-11-24
+
+### Features
+
+- **lab:** "realistic" braking model in the challenge — trail braking and F1 energy recovery (412fc99)
+
+## 0.25.0 — 2026-11-24
+
+### Features
+
+- **lab:** guided course of 5–7 corners per track, with the challenge as the exercise (f2aa6eb)
+
+## 0.24.2 — 2026-11-24
+
+### Performance
+
+- **lab:** profile payloads as integer deltas (lab page 49.5 → 33.2 KB gz) (baccf04)
+
 ## 0.24.1 — 2026-11-24
 
 ### Fixes
