@@ -3,6 +3,18 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (night) — multi-series round, phase 3 (core only): terrain relief
+
+- **Built:** `src/core/track/terrain.ts` (pure): local metres, loop length and direction gates,
+  10 m resampling, bilinear DEM sampling, 40 m smoothing, min/max/climb, estimated corners from
+  curvature. Tests on a 3,330 m circle over a tilted 1″ grid and a stadium loop.
+- **Not built (needs data and a decision):** the OSM reader (no dependency needed: `.osm` XML) and
+  the GeoTIFF reader. Reading the Copernicus COG needs a TIFF/DEFLATE decoder: **open decision D6**
+  — allow `geotiff` (MIT) in the pipeline's DEM adapter only, like pdf.js (default), or ask Pablo for
+  a crop exported as plain numbers (no dependency).
+- Vertical accuracy of GLO-30 not cited yet: check the product handbook before writing the label's
+  numbers (ADR 0018).
+
 ## 2026-11-24 (night) — multi-series round, phase 2 (stopped at the data step): Chronon parser
 
 - **Stopped as the handoff says:** the four Curvelo PDFs can't be downloaded from either sandbox and

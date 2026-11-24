@@ -113,7 +113,8 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     `.cache/stockcar/2026/` (`SP26_1_P1_VAV.pdf`, `SP26_1_P2_VAV.pdf`, `SP26_1_P1_RES.pdf`,
     `SP26_1_P2_RES.pdf`; the host is not on the sandbox allowlist).
 8.4 Curvelo relief from OSM + Copernicus GLO-30, labelled low precision; derived track JSON under ODbL.
-    Needs `.cache/osm/curvelo.osm` and the DEM tile.
+    ✅ (2026-11-24) core (`src/core/track/terrain.ts`) and tests. Next: OSM and GeoTIFF readers (D6),
+    the page, attributions, `LICENSE-ODbL` note. Needs `.cache/osm/curvelo.osm` and the DEM tile.
 8.5 GT World Challenge spike (local only): one public results file, car ≠ driver model.
 8.6 Before any public deploy: written permission from Chronon and/or Vicar (and SRO for GTWC).
 8.7 Curvelo round 8 (September 2026): only if Chronon's files are found (`2026/09/SP26_8_*` did not
