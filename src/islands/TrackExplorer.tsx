@@ -9,6 +9,7 @@ import { ElevationProfile } from './ElevationProfile.tsx';
 import { CURSOR_EVENT } from './lab-types.ts';
 import { decodeExplorerProfile } from './profile-payload.ts';
 import type { CameraNudge } from './Relief3D.tsx';
+import { chartWidthFor, useElementWidth } from './url-state.ts';
 
 const Relief3D = lazy(() => import('./Relief3D.tsx'));
 
@@ -54,6 +55,9 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
   const [follow, setFollow] = useState(false);
   const [nudge, setNudge] = useState<CameraNudge>({ id: 0, azimuth: 0, polar: 0 });
   const gl = useWebGl();
+  // Phones: the profile is drawn at the frame's width, so touch drags move the cursor along the whole lap.
+  const [profileHost, setProfileHost] = useState<HTMLDivElement | null>(null);
+  const profileWidth = chartWidthFor(useElementWidth(profileHost) - 24);
   const recenter = (): void => {
     setResetKey(resetKey + 1);
     setZoom(1);
@@ -167,8 +171,9 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
           {copy.reset}
         </button>
       </div>
-      {gl === 'yes' && <p id="relief-keys" className="mt-2 text-xs text-fog">{copy.keys}</p>}
+      {gl === 'yes' && <p id="relief-keys" className="mt-2 text-xs text-fog pointer-coarse:hidden">{copy.keys}</p>}
       <div
+        ref={setProfileHost}
         className="chart-frame mt-6 overflow-x-auto"
         tabIndex={0}
         role="group"
@@ -183,8 +188,8 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
           scrub((((cursor + Math.round((metres * (event.shiftKey ? 5 : 1)) / profile.stepM)) % count) + count) % count);
         }}
       >
-        <div className="min-w-[640px]">
-          <ElevationProfile profile={profile} cursor={cursor} onCursor={scrub} corners={corners}
+        <div className={profileWidth === null ? 'min-w-[640px]' : undefined} data-chart-width={profileWidth ?? 760}>
+          <ElevationProfile profile={profile} cursor={cursor} onCursor={scrub} corners={corners} {...(profileWidth === null ? {} : { width: profileWidth })}
             labels={{ elevation: t.lab.profile.elevation, speed: t.lab.profile.speed, braking: t.lab.profile.braking, aria: t.lab.profile.title }} />
         </div>
       </div>

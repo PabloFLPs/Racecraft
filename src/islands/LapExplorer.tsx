@@ -128,7 +128,7 @@ export default function LapExplorer(props: Props) {
           } else if (event.key === 'Escape') setHoverLap(null);
         }}
       >
-        <div ref={svgHost} className={narrowWidth === null ? 'min-w-[640px] touch-pan-y' : 'touch-pan-y'} data-chart-width={chartWidth} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={() => setHoverLap(null)}>
+        <div ref={svgHost} className={narrowWidth === null ? 'min-w-[640px] touch-pan-y' : 'touch-pan-y'} data-chart-width={chartWidth} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHoverLap(null); /* a finger lifting keeps the lap it tapped */ }}>
           <LapChart
             totalLaps={props.totalLaps} phases={props.phases} neutral={props.neutral} series={series}
             yDomain={scale.domain} invert={scale.invert} yTicks={scale.ticks} yTickLabel={scale.label}

@@ -9,6 +9,7 @@ import { useStoredJson } from './browser-state.ts';
 import { CarPicker } from './CarPicker.tsx';
 import { CHALLENGE_EVENT, isChallengeScores, requestChallengeZone, requestedChallengeZone, type ChallengeScores } from './lab-types.ts';
 import { decodeChallengeProfile } from './profile-payload.ts';
+import { chartWidthFor, useElementWidth } from './url-state.ts';
 
 interface ZoneOption {
   readonly key: string;
@@ -50,6 +51,9 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [runAt, setRunAt] = useState<number | null>(null); // metres before apex of the animated car
   const [scores, saveScores] = useStoredJson<Scores>(storageKey, NO_SCORES, isScores);
+  // Phones: draw the approach at the frame's width so "you", "ideal" and the apex are always in view.
+  const [chartHost, setChartHost] = useState<HTMLDivElement | null>(null);
+  const narrowWidth = chartWidthFor(useElementWidth(chartHost) - 24);
 
   const option = zones.find((zone) => zone.key === requested) ?? zones[0];
   const zone = option === undefined ? undefined : profile.brakingZones[option.zoneIndex];
@@ -86,7 +90,7 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
   };
 
   // Approach drawing: real elevation from APPROACH_M before the apex to the apex.
-  const width = 720, height = 200, left = 16, right = 16, top = 30, bottom = 34;
+  const width = narrowWidth ?? 720, height = 200, left = 16, right = 16, top = 30, bottom = 34;
   const x = (metresBeforeApex: number): number => left + (1 - metresBeforeApex / APPROACH_M) * (width - left - right);
   const heights = Array.from({ length: APPROACH_M / 5 + 1 }, (_, k) => ({ s: APPROACH_M - k * 5, e: elevationAt(profile, scenario.apexM - (APPROACH_M - k * 5)) }));
   const minE = Math.min(...heights.map((h) => h.e)), maxE = Math.max(...heights.map((h) => h.e), minE + 4);
@@ -125,8 +129,8 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
       </div>
       {realistic && <p className="mt-2 text-xs text-fog" data-model-hint>{copy.model.hint}</p>}
       <p className="mt-2 text-sm text-fog">{copy.scenario(scenario.entryKmh, scenario.targetKmh)}</p>
-      <div className="chart-frame mt-3 overflow-x-auto" tabIndex={0}>
-        <svg viewBox={`0 0 ${width} ${height}`} className="chart min-w-[560px]" aria-hidden="true">
+      <div ref={setChartHost} className="chart-frame mt-3 overflow-x-auto" tabIndex={0}>
+        <svg viewBox={`0 0 ${width} ${height}`} className={narrowWidth === null ? 'chart min-w-[560px]' : 'chart'} data-chart-width={width} aria-hidden="true">
           <polygon points={`${x(APPROACH_M)},${height - bottom} ${line} ${x(0)},${height - bottom}`} fill="color-mix(in srgb, var(--color-wet) 18%, transparent)" />
           <polyline points={line} fill="none" stroke="var(--color-wet)" strokeWidth={3} />
           <circle cx={x(0)} cy={yAtDistance(0)} r={6} fill="var(--color-chalk)" />

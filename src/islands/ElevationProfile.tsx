@@ -2,7 +2,7 @@ import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
 import { useRef, type PointerEvent } from 'react';
 import { runsOf } from '../core/race/duel.ts';
-import { frame, round } from '../components/charts/geometry.ts';
+import { CHART_WIDTH, frame, round } from '../components/charts/geometry.ts';
 import type { ExplorerProfile } from './lab-types.ts';
 
 interface Props {
@@ -11,11 +11,13 @@ interface Props {
   readonly onCursor: (index: number) => void;
   readonly corners: readonly { readonly number: number; readonly distanceM: number }[];
   readonly labels: { readonly elevation: string; readonly speed: string; readonly braking: string; readonly aria: string };
+  /** viewBox width; the explorer passes its container width on phones (no sideways scroll). */
+  readonly width?: number;
 }
 
 /** Altitude (area, left axis) and reference speed (line, right axis) along the lap; drag to scrub. */
-export function ElevationProfile({ profile, cursor, onCursor, corners, labels }: Props) {
-  const box = frame(250, { left: 40, right: 44, top: 14, bottom: 30 });
+export function ElevationProfile({ profile, cursor, onCursor, corners, labels, width = CHART_WIDTH }: Props) {
+  const box = frame(250, { left: 40, right: 44, top: 14, bottom: 30 }, width);
   const host = useRef<HTMLDivElement>(null);
   const x = scaleLinear().domain([0, profile.lengthM]).range([box.left, box.width - box.right]);
   const maxElevation = Math.max(1, ...profile.elevationM);

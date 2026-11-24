@@ -395,3 +395,18 @@ test('lab: the 3D view follows the car and answers the keyboard', async ({ page 
   await expect(page.locator('#relief-keys')).toContainText('F follows the car');
   expect(errors).toEqual([]);
 });
+
+test('lab: the elevation profile and the challenge chart fit the screen on phones', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone layout only');
+  await page.goto(TRACK);
+  for (const id of ['#relief', '#challenge']) {
+    await page.locator(id).scrollIntoViewIfNeeded();
+    const chart = page.locator(`${id} [data-chart-width]`).last();
+    await expect(chart).not.toHaveAttribute('data-chart-width', /^(720|760)$/);
+    const overflow = await chart.evaluate((element) => {
+      const frame = element.closest('.chart-frame');
+      return frame === null ? 0 : frame.scrollWidth - frame.clientWidth;
+    });
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+});

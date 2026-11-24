@@ -97,7 +97,7 @@ const sections = [
         <ol class="measure space-y-2.5 text-[1.02rem]">
           {view.insights.map((insight) => <li class="border-l-2 border-line pl-3"><RichText value={insight} /></li>)}
         </ol>
-        <p class="mt-4 text-sm"><a href={shareImage} download={`${fileBase}-share.png`} data-share-image>{t.debrief.shareImage.download}</a></p>
+        <p class="mt-4 text-sm"><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={shareImage} download={`${fileBase}-share.png`} data-share-image>{t.debrief.shareImage.download}</a></p>
       </div>
       <dl class="grid grid-cols-2 content-start gap-x-4 gap-y-5 md:grid-cols-1">
         {kpis.map((kpi) => (
@@ -124,7 +124,7 @@ const sections = [
             return (
               <tr data-driver={row.driver}>
                 <td class="num">{row.status === 'DNF' ? '—' : row.finalPosition}</td>
-                <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
                 <td class="num">{view.gapText(row)}</td>
                 {qualifying !== null && <td class="num">{qualified === undefined ? '—' : `P${qualified}`}</td>}
                 <td class="num">{gain === null ? '' : gain.cls === '' ? gain.text : <span class={gain.cls}>{gain.text}</span>}</td>

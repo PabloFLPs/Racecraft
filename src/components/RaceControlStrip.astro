@@ -33,7 +33,8 @@ const lanes = (['track', 'stewards'] as const).map((lane) => {
   });
   return { lane, markers };
 });
-const ticks = [1, ...Array.from({ length: Math.floor(totalLaps / 10) }, (_, i) => (i + 1) * 10).filter((lap) => lap < totalLaps), totalLaps];
+// Every 10 laps plus the last, dropping a ten that would sit on top of the last label ("70" and "71").
+const ticks = [1, ...Array.from({ length: Math.floor(totalLaps / 10) }, (_, i) => (i + 1) * 10).filter((lap) => totalLaps - lap >= 5), totalLaps];
 ---
 {events.length === 0 && neutral.length === 0 ? <p class="note">{copy.none}</p> : (
   <>
@@ -50,7 +51,9 @@ const ticks = [1, ...Array.from({ length: Math.floor(totalLaps / 10) }, (_, i) =
         ))}
         <span></span>
         <div class="relative h-4 text-[11px] text-fog">
-          {ticks.map((lap) => <span class="absolute -translate-x-1/2" style={`left: ${((lap - 0.5) / totalLaps) * 100}%`}>{lap}</span>)}
+          {ticks.map((lap) => lap === totalLaps
+            ? <span class="absolute right-0">{lap}</span>
+            : <span class="absolute -translate-x-1/2" style={`left: ${((lap - 0.5) / totalLaps) * 100}%`}>{lap}</span>)}
         </div>
       </div>
     </figure>
