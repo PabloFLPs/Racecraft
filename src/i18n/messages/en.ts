@@ -56,6 +56,16 @@ export const en: Messages = {
     pace: { title: 'Dry pace', lede: (from: number, to: number) => `Median of clean laps from L${Math.max(2, from)} to L${to}: no pit laps, safety car or VSC.`, perLap: 'per lap', laps: (n: number) => plural(n, 'clean lap', 'clean laps') },
     positions: { title: 'Positions lap by lap', lede: 'Pick the drivers. Hover or touch to read a lap.' },
     trace: { title: 'Gap to the leader', lede: 'Seconds behind whoever led at the end of each lap. A rising line means losing time.' },
+    raceControl: {
+      title: 'Race control', nav: 'Race control',
+      lede: 'Safety car, VSC, investigations and penalties, lap by lap, on the same scale as the race strip.',
+      lanes: { track: 'Track', stewards: 'Stewards' },
+      kind: { 'safety-car': 'Safety car', vsc: 'VSC', 'neutral-ending': 'SC/VSC ending', 'red-flag': 'Red flag', investigation: 'Investigation', 'no-action': 'No further action', penalty: 'Penalty', 'penalty-served': 'Penalty served', 'black-white': 'Black and white flag' },
+      markerTitle: (lap: string, kinds: string) => `${lap}: ${kinds}`,
+      listTitle: 'Messages', original: 'Messages as race control published them.',
+      none: 'No safety car, investigation or penalty message in this race.',
+      strip: (count: number) => `Race-control timeline with ${count} messages`,
+    },
     tyreWear: {
       title: 'Tyre wear', nav: 'Tyre wear',
       lede: 'How much slower each lap got as the tyre aged, with the fuel burned taken out. Compare drivers on the same compound.',

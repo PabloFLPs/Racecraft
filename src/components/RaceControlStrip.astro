@@ -1,0 +1,82 @@
+---
+// Race-control timeline: two lanes (track, stewards) on the race strip's lap grid, then the messages.
+// Upstream text is rendered as text (Astro escapes it), never as HTML.
+import type { RaceControlEvent, RaceControlKind } from '../core/race/race-control.ts';
+import { RACE_CONTROL_LANE } from '../core/race/race-control.ts';
+import type { Messages } from '../i18n/index.ts';
+import type { NeutralPeriod } from '../core/race/insights.ts';
+
+interface Props {
+  totalLaps: number;
+  events: readonly RaceControlEvent[];
+  /** SC/VSC/red-flag periods from the timing data, painted behind the track lane. */
+  neutral: readonly NeutralPeriod[];
+  t: Messages;
+  /** BCP 47 tag of the page; the upstream messages are English. */
+  lang: string;
+}
+const { totalLaps, events, neutral, t, lang } = Astro.props;
+const copy = t.debrief.raceControl;
+const MARK: Readonly<Record<RaceControlKind, string>> = {
+  'safety-car': 'rc-flag', vsc: 'rc-flag', 'neutral-ending': 'rc-end', 'red-flag': 'rc-red',
+  investigation: 'rc-open', 'no-action': 'rc-quiet', penalty: 'rc-penalty', 'penalty-served': 'rc-quiet', 'black-white': 'rc-bw',
+};
+// One marker per lap and lane; the most serious kind decides its look.
+const SEVERITY: readonly RaceControlKind[] = ['red-flag', 'safety-car', 'vsc', 'penalty', 'black-white', 'investigation', 'neutral-ending', 'penalty-served', 'no-action'];
+const lanes = (['track', 'stewards'] as const).map((lane) => {
+  const byLap = new Map<number, RaceControlEvent[]>();
+  for (const event of events) if (RACE_CONTROL_LANE[event.kind] === lane) byLap.set(event.lap, [...(byLap.get(event.lap) ?? []), event]);
+  const markers = [...byLap].map(([lap, list]) => {
+    const top = SEVERITY.find((kind) => list.some((event) => event.kind === kind)) ?? 'no-action';
+    const kinds = [...new Set(list.map((event) => `${copy.kind[event.kind]}${event.drivers.length > 0 ? ` (${event.drivers.join(', ')})` : ''}`))].join('; ');
+    return { lap, top, count: list.length, title: copy.markerTitle(t.units.lap(lap), kinds) };
+  });
+  return { lane, markers };
+});
+const ticks = [1, ...Array.from({ length: Math.floor(totalLaps / 10) }, (_, i) => (i + 1) * 10).filter((lap) => lap < totalLaps), totalLaps];
+---
+{events.length === 0 && neutral.length === 0 ? <p class="note">{copy.none}</p> : (
+  <>
+    <figure aria-label={copy.strip(events.length)}>
+      <div class="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1" aria-hidden="true">
+        {lanes.map(({ lane, markers }) => (
+          <>
+            <span class="text-xs text-fog">{copy.lanes[lane]}</span>
+            <div class="rc-lane grid h-6 gap-px rounded-sm" style={`grid-template-columns: repeat(${totalLaps}, minmax(0, 1fr))`}>
+              {lane === 'track' && neutral.map((period) => <span class:list={['rc-period', period.kind === 'RED' ? 'rc-period-red' : '']} style={`grid-column: ${period.fromLap} / ${period.toLap + 1}; grid-row: 1`}></span>)}
+              {markers.map((marker) => <span class:list={['rc-mark', MARK[marker.top]]} style={`grid-column: ${marker.lap}; grid-row: 1`} title={marker.title} data-kind={marker.top}></span>)}
+            </div>
+          </>
+        ))}
+        <span></span>
+        <div class="relative h-4 text-[11px] text-fog">
+          {ticks.map((lap) => <span class="absolute -translate-x-1/2" style={`left: ${((lap - 0.5) / totalLaps) * 100}%`}>{lap}</span>)}
+        </div>
+      </div>
+    </figure>
+    {events.length > 0 && <h3 class="heading mt-6 text-lg">{copy.listTitle}</h3>}
+    {events.length > 0 && <p class="note">{copy.original}</p>}
+    <ol class="mt-2 space-y-1.5 text-sm">
+      {events.map((event) => (
+        <li class="grid grid-cols-[3rem_minmax(0,1fr)] gap-2" data-kind={event.kind}>
+          <span class="num text-fog">{t.units.lap(event.lap)}</span>
+          <span><span class:list={['rc-badge mr-2', MARK[event.kind]]} aria-hidden="true"></span><strong>{copy.kind[event.kind]}</strong>{event.drivers.length > 0 && ` · ${event.drivers.join(', ')}`} <span class="text-fog [overflow-wrap:anywhere]" lang={lang === 'en' ? undefined : 'en'}>— {event.message}</span></span>
+        </li>
+      ))}
+    </ol>
+  </>
+)}
+<style>
+  .rc-lane { background: var(--color-surface); }
+  .rc-period { background: repeating-linear-gradient(135deg, var(--color-flag) 0 3px, transparent 3px 7px); opacity: 0.6; }
+  .rc-period-red { background: repeating-linear-gradient(135deg, var(--color-soft) 0 3px, transparent 3px 7px); }
+  .rc-mark { display: block; position: relative; z-index: 1; height: 100%; min-width: 3px; border-radius: 2px; }
+  .rc-badge { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; vertical-align: -1px; }
+  .rc-flag { background: var(--color-flag); }
+  .rc-red { background: var(--color-soft); }
+  .rc-end { background: color-mix(in srgb, var(--color-flag) 45%, transparent); }
+  .rc-penalty { background: var(--color-bad); }
+  .rc-open { box-shadow: inset 0 0 0 2px var(--color-fog); }
+  .rc-quiet { background: color-mix(in srgb, var(--color-fog) 40%, transparent); }
+  .rc-bw { background: linear-gradient(135deg, var(--color-chalk) 50%, var(--color-asphalt) 50%); box-shadow: inset 0 0 0 1px var(--color-fog); }
+</style>

@@ -39,7 +39,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.3 Shareable deep links: ✅ `?duel=NOR-VER`; ✅ drivers per lap chart (2.6b); still to do: active section.
 2.4 ✅ (2026-11-24) Tyre wear per slick stint (fuel-corrected slope), grouped by compound, least wear
     marked; drying-track stints flagged. Method and confidence in docs/methods.md.
-2.5 Race-control timeline (flags, investigations, penalties) aligned with the race strip.
+2.5 ✅ (2026-11-24) Race-control timeline: track and stewards lanes on the race strip's lap grid,
+    then the messages verbatim (English, marked `lang="en"` on PT-BR pages).
 2.6 Open Graph image per race (race strip + headline) generated at build time. Next up.
 2.6b ✅ (2026-11-24, v0.18) Lap charts keep their drivers in the link (`?positions=`, `?gaps=`, `?laps=`);
      lap charts and the duel draw at the container width below 640 px. Still scrolling on phones: the

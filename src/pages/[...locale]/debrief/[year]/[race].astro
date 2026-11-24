@@ -2,6 +2,7 @@
 import Base from '../../../../layouts/Base.astro';
 import Section from '../../../../components/ui/Section.astro';
 import RaceStrip from '../../../../components/RaceStrip.astro';
+import RaceControlStrip from '../../../../components/RaceControlStrip.astro';
 import SectionNav from '../../../../components/SectionNav.astro';
 import { RichText } from '../../../../components/ui/RichText.tsx';
 import { StintChart } from '../../../../components/charts/StintChart.tsx';
@@ -19,7 +20,7 @@ import { gainedFromQualifying } from '../../../../core/race/qualifying.ts';
 import { COMPOUND_COLOR } from '../../../../components/charts/colors.ts';
 import { debriefView, storyText } from '../../../../lib/debrief-view.ts';
 import { i18n } from '../../../../i18n/index.ts';
-import { localeFromParam, localeParam, LOCALES } from '../../../../i18n/locales.ts';
+import { LANGUAGE_TAG, localeFromParam, localeParam, LOCALES } from '../../../../i18n/locales.ts';
 
 export async function getStaticPaths() {
   const entries = await races();
@@ -66,6 +67,7 @@ const sections = [
   { id: 'classification', label: t.debrief.classification.title },
   ...(view.dryPhase && paceRows.length > 1 ? [{ id: 'pace', label: t.debrief.pace.title }] : []),
   { id: 'positions', label: t.debrief.positions.title },
+  { id: 'race-control', label: t.debrief.raceControl.nav },
   { id: 'strategy', label: t.debrief.strategy.title },
   ...(debrief.tyreWear !== null ? [{ id: 'tyre-wear', label: t.debrief.tyreWear.nav }] : []),
   ...view.switches.map((s) => ({ id: `switch-${s.index}`, label: t.debrief.nav.switchWindow(t.tyres.family[s.window.toFamily]) })),
@@ -144,6 +146,10 @@ const sections = [
   <Section id="positions" title={t.debrief.positions.title} lede={t.debrief.positions.lede}>
     <ExportActions slot="actions" client:idle locale={locale} targetId="positions" fileName={`${fileBase}-positions`} storyTitle={view.title} storySubtitle={t.debrief.positions.title} lines={storyText(view.insights, 2)} />
     <LapExplorer client:visible locale={locale} metric="positions" linkKey="positions" totalLaps={view.totalLaps} phases={debrief.phases} neutral={view.neutral} drivers={view.chips} payload={encodeLapData({ values: debrief.positionsByLap }, 0)} initial={view.chips.slice(0, 5).map((c) => c.code)} ariaLabel={t.debrief.positions.title} />
+  </Section>
+
+  <Section id="race-control" locale={locale} terms={['safety-car', 'vsc', 'red-flag']} title={t.debrief.raceControl.title} lede={t.debrief.raceControl.lede}>
+    <RaceControlStrip totalLaps={view.totalLaps} events={debrief.raceControl} neutral={view.neutral} t={t} lang={LANGUAGE_TAG[locale]} />
   </Section>
 
   <Section id="strategy" locale={locale} terms={['stint', 'compound', 'undercut', 'overcut', 'pit-lane']} title={t.debrief.strategy.title} lede={t.debrief.strategy.lede}>

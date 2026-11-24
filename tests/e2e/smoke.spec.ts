@@ -307,3 +307,15 @@ test('tyre wear: stints grouped by compound with a fuel-corrected trend', async 
   await expect(section).toContainText('Fuel correction');
   await expect(section).toContainText('drying track'); // São Paulo dried out after the inter phase
 });
+
+test('race control: lanes on the lap grid and the stewards\' messages as text', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  const section = page.locator('#race-control');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.locator('.rc-mark[data-kind="penalty"]').first()).toBeAttached();
+  const penalty = section.locator('li[data-kind="penalty"]').first();
+  await expect(penalty).toContainText('Penalty · ALB');
+  await expect(penalty).toContainText('REJOINING UNSAFELY');
+  await page.goto(RACE);
+  await expect(page.locator('#race-control li[data-kind="penalty"] [lang="en"]').first()).toBeAttached();
+});

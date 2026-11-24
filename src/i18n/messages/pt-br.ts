@@ -59,6 +59,16 @@ export const ptBr = {
     pace: { title: 'Ritmo no seco', lede: (from: number, to: number) => `Mediana das voltas limpas da V${Math.max(2, from)} à V${to}: sem pit stop, safety car nem VSC.`, perLap: 'por volta', laps: (n: number) => plural(n, 'volta limpa', 'voltas limpas') },
     positions: { title: 'Posições volta a volta', lede: 'Escolha os pilotos. Passe o mouse (ou o dedo) sobre o gráfico para ver cada volta.' },
     trace: { title: 'Gap para o líder', lede: 'Segundos atrás de quem liderava ao fim de cada volta. Quando a linha sobe, o piloto está perdendo tempo.' },
+    raceControl: {
+      title: 'Direção de prova', nav: 'Direção de prova',
+      lede: 'Safety car, VSC, investigações e punições, volta a volta, na mesma escala da faixa da corrida.',
+      lanes: { track: 'Pista', stewards: 'Comissários' },
+      kind: { 'safety-car': 'Safety car', vsc: 'VSC', 'neutral-ending': 'Fim do SC/VSC', 'red-flag': 'Bandeira vermelha', investigation: 'Investigação', 'no-action': 'Sem punição', penalty: 'Punição', 'penalty-served': 'Punição cumprida', 'black-white': 'Bandeira preta e branca' },
+      markerTitle: (lap: string, kinds: string) => `${lap}: ${kinds}`,
+      listTitle: 'Mensagens', original: 'Mensagens como a direção de prova publicou, em inglês.',
+      none: 'Nenhuma mensagem de safety car, investigação ou punição nesta corrida.',
+      strip: (count: number) => `Linha do tempo da direção de prova com ${count} mensagens`,
+    },
     tyreWear: {
       title: 'Desgaste de pneus', nav: 'Desgaste',
       lede: 'Quanto cada volta ficou mais lenta conforme o pneu envelheceu, já descontando o combustível queimado. Compare pilotos no mesmo composto.',
