@@ -1,6 +1,6 @@
 import type { Insight } from '../../core/race/insights.ts';
 import { strong, type RichText } from '../rich.ts';
-import type { WriterContext } from './context.ts';
+import { penaltyLength, penaltyReason, type WriterContext } from './context.ts';
 
 export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext): RichText {
   switch (insight.kind) {
@@ -53,6 +53,6 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
     case 'fastest-lap':
       return [`Volta mais rápida: ${name(insight.driver)}, ${f.lapTime(insight.timeSec)} na V${insight.lap}.`];
     case 'penalties':
-      return [`Punições na corrida: ${insight.groups.map((g) => `${name(g.driver)} +${g.seconds} s${g.kind === 'stop-go' ? ` ${t.debrief.penalties.stopGo}` : ''}${g.count > 1 ? ` ×${g.count}` : ''} (${t.debrief.penalties.reason[g.reason]})`).join('; ')}.`];
+      return [`Punições na corrida: ${insight.groups.map((g) => `${name(g.driver)} ${penaltyLength(g, t)}${g.count > 1 ? ` ×${g.count}` : ''} (${penaltyReason(g, t)})`).join('; ')}.`];
   }
 }

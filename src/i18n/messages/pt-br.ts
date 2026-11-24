@@ -172,9 +172,9 @@ export const ptBr = {
       reason: {
         'leaving-track-advantage': 'ganhar vantagem fora da pista', 'track-limits': 'limites de pista', 'unsafe-rejoin': 'retorno inseguro à pista',
         'causing-collision': 'causar colisão', 'false-start': 'largada queimada', 'pit-speeding': 'excesso de velocidade no pit lane', 'unsafe-release': 'liberação insegura',
-        'forcing-off': 'jogar outro carro para fora', 'pit-lane': 'infração no pit lane', 'yellow-flag': 'desrespeito à bandeira amarela', 'safety-car': 'infração sob safety car', other: 'motivo não informado',
+        'forcing-off': 'jogar outro carro para fora', 'pit-lane': 'infração no pit lane', 'yellow-flag': 'desrespeito à bandeira amarela', 'safety-car': 'infração sob safety car', 'erratic-driving': 'direção errática', 'change-of-direction': 'mais de uma mudança de direção', 'blue-flags': 'ignorar bandeira azul', 'start-procedure': 'procedimento de largada', 'race-director': 'descumprir instrução da direção de prova', 'serving-penalty': 'cumprir punição de forma errada', incident: 'incidente (sem motivo informado)', other: 'motivo não informado',
       } satisfies Record<PenaltyReason, string>,
-      stopGo: 'stop and go',
+      stopGo: 'stop and go', driveThrough: 'drive-through',
     },
     export: {
       png: 'Baixar PNG', story: 'Baixar 9:16', storyHint: 'Imagem vertical 1080×1920 para Reels, Shorts e Stories', copy: 'Copiar texto',

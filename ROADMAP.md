@@ -104,8 +104,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
   (explorer + challenge profiles share arrays) before adding more to the lab page.
 - ✅ 3D zoom buttons, camera fits portrait canvases, `preserveDrawingBuffer` dropped (2026-11-23).
 - `THREE.Clock` deprecation warning comes from react-three-fiber itself; wait for an r3f release.
-- A penalty with no reason in its message (Albon, Silverstone) could take the reason of the incident
-  message with the same timestamp.
+- ✅ (2026-11-24) Penalty reason from the incident with the same clock time; Albon's Silverstone
+  incident has no reason anywhere in the feed, so it reads "incident (no reason given)". Also fixed:
+  drive-through and length-less stop-and-go penalties were not read; unknown reasons said "reason not given".
 - Switch windows measure gaps to the lap leader, so the leader can never show a gain; compare against
   the field median gap instead.
 - One incident split by a red flag (SC → red → SC, Mexico) still appears as separate insights.

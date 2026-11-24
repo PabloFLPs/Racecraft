@@ -14,10 +14,35 @@ const REASON_PATTERNS: readonly (readonly [RegExp, PenaltyReason])[] = [
   [/FORCING/, 'forcing-off'],
   [/PIT LANE/, 'pit-lane'],
   [/YELLOW/, 'yellow-flag'],
-  [/SAFETY CAR/, 'safety-car'],
+  [/SERVE TIME PENALTY|SERVING A PENALTY/, 'serving-penalty'],
+  [/SAFETY CAR|\bVSC\b/, 'safety-car'],
+  [/ERRATICALLY/, 'erratic-driving'],
+  [/CHANGE OF DIRECTION/, 'change-of-direction'],
+  [/BLUE FLAG/, 'blue-flags'],
+  [/START(ING)? PROCEDURE|FORMATION LAP/, 'start-procedure'],
+  [/RACE DIRECTOR/, 'race-director'],
+  [/INCIDENT INVOLVING/, 'incident'],
 ];
 
-const PENALTY_MESSAGE = /(\d+) SECOND (TIME |STOP\/GO |STOP AND GO )?PENALTY FOR CAR \d+ \((\w+)\)(?: - ([^(]+))?/;
+// "5 SECOND TIME PENALTY", "10 SECOND STOP/GO PENALTY", "DRIVE THROUGH PENALTY", "STOP-AND-GO PENALTY";
+// the reason after " - " (sometimes "-REASON" with no space); the incident's clock time "(15:04:34)".
+const PENALTY_MESSAGE = /(?:(\d+) SECOND (TIME |STOP\/GO |STOP AND GO |STOP-AND-GO )?|(DRIVE THROUGH|STOP-AND-GO|STOP AND GO|STOP\/GO) )PENALTY FOR CAR \d+ \((\w+)\)(?: ?- ?([^(]+))?\s*(?:\((\d\d:\d\d:\d\d)\))?/;
+const INCIDENT_TIME = /\((\d\d:\d\d:\d\d)\)/;
+
+/**
+ * A penalty message without a reason (Albon, Silverstone 2026) refers to an incident by its clock
+ * time; the "NOTED" / "UNDER INVESTIGATION" message for that incident, naming the same driver, has it.
+ */
+function reasonFromIncident(messages: readonly string[], driver: string, time: string): string {
+  for (const message of messages) {
+    if (message.includes('PENALTY') || !message.includes(`(${driver})`) || INCIDENT_TIME.exec(message)?.[1] !== time) continue;
+    const reason = / - ([^(]+)\(/.exec(message)?.[1]?.trim();
+    if (reason !== undefined && reason !== '') return reason;
+  }
+  // No reason anywhere: keep the incident itself ("TURN 6 INCIDENT INVOLVING CARS 23 (ALB) AND 87 (BEA)").
+  const incident = messages.find((message) => !message.includes('PENALTY') && message.includes(`(${driver})`) && INCIDENT_TIME.exec(message)?.[1] === time);
+  return incident === undefined ? '' : incident.replace(/^FIA STEWARDS: /, '').replace(/ (NOTED|UNDER INVESTIGATION|WILL BE INVESTIGATED.*?)? ?\(\d\d:\d\d:\d\d\)$/, '').trim();
+}
 
 export function reasonOf(rawReason: string): PenaltyReason {
   return REASON_PATTERNS.find(([pattern]) => pattern.test(rawReason))?.[1] ?? 'other';
@@ -26,14 +51,17 @@ export function reasonOf(rawReason: string): PenaltyReason {
 /** Penalties issued in the race (served notices are ignored), grouped by driver + seconds + kind + reason. */
 export function penalties(session: RaceSession): PenaltyGroup[] {
   const groups = new Map<string, PenaltyGroup>();
-  for (const { message } of session.raceControl) {
+  const messages = session.raceControl.map((entry) => entry.message);
+  for (const message of messages) {
     if (/PENALTY SERVED/.test(message)) continue;
     const match = PENALTY_MESSAGE.exec(message);
     if (match === null) continue;
-    const seconds = Number(match[1]);
-    const kind = match[2] !== undefined && /STOP/.test(match[2]) ? 'stop-go' : 'time';
-    const driver = match[3] ?? '';
-    const rawReason = (match[4] ?? '').trim();
+    const [, secondsText, timeKind, noSecondsKind, driverCode, reasonText, incidentTime] = match;
+    const seconds = secondsText === undefined ? 0 : Number(secondsText);
+    const kind: PenaltyGroup['kind'] = noSecondsKind === 'DRIVE THROUGH' ? 'drive-through' : noSecondsKind !== undefined || (timeKind !== undefined && /STOP/.test(timeKind)) ? 'stop-go' : 'time';
+    const driver = driverCode ?? '';
+    const stated = (reasonText ?? '').trim();
+    const rawReason = stated !== '' || incidentTime === undefined ? stated : reasonFromIncident(messages, driver, incidentTime);
     const reason = reasonOf(rawReason);
     const key = `${driver}|${seconds}|${kind}|${reason}|${reason === 'other' ? rawReason : ''}`;
     const previous = groups.get(key);

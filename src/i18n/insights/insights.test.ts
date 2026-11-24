@@ -19,7 +19,7 @@ const samples: Insight[] = [
   { kind: 'common-strategy', stops: 1, drivers: 14, winnerStops: 1, winnerCompounds: ['MEDIUM', 'HARD'], winnerRedFlagChange: false },
   { kind: 'dry-pace', leader: 'NOR', medianLapSec: 72.345, second: ['VER', 'HAM'], deltaSec: 0.12 },
   { kind: 'fastest-lap', driver: 'VER', lap: 55, timeSec: 71.2 },
-  { kind: 'penalties', groups: [{ driver: 'STR', seconds: 5, kind: 'time', reason: 'track-limits', rawReason: 'TRACK LIMITS', count: 3 }] },
+  { kind: 'penalties', groups: [{ driver: 'STR', seconds: 5, kind: 'time', reason: 'track-limits', rawReason: 'TRACK LIMITS', count: 3 }, { driver: 'OCO', seconds: 0, kind: 'drive-through', reason: 'pit-speeding', rawReason: 'SPEEDING IN THE PIT LANE', count: 1 }, { driver: 'BEA', seconds: 10, kind: 'stop-go', reason: 'other', rawReason: 'UNSAFE CONDITION', count: 1 }] },
 ];
 
 describe.each(LOCALES)('insight wording (%s)', (locale) => {
@@ -34,5 +34,17 @@ describe.each(LOCALES)('insight wording (%s)', (locale) => {
   it('keeps upstream names as data (emphasis is a segment, not markup)', () => {
     const rich = writeInsight(samples[0] as Insight, (code) => `<b>${code}</b>`);
     expect(rich[0]).toEqual({ strong: '<b>NOR</b>' });
+  });
+});
+
+describe('penalty wording', () => {
+  it('words drive-throughs and keeps an unknown upstream reason instead of "reason not given"', () => {
+    const groups = [
+      { driver: 'OCO', seconds: 0, kind: 'drive-through' as const, reason: 'pit-speeding' as const, rawReason: 'SPEEDING IN THE PIT LANE', count: 1 },
+      { driver: 'BEA', seconds: 10, kind: 'stop-go' as const, reason: 'other' as const, rawReason: 'UNSAFE CONDITION', count: 1 },
+    ];
+    const text = plainText(i18n('en').writeInsight({ kind: 'penalties', groups }, (code) => code));
+    expect(text).toContain('OCO drive-through (pit-lane speeding)');
+    expect(text).toContain('BEA +10 s stop and go (“unsafe condition”)');
   });
 });

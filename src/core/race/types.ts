@@ -268,13 +268,18 @@ export interface PitBattle {
 
 export type PenaltyReason =
   | 'leaving-track-advantage' | 'track-limits' | 'unsafe-rejoin' | 'causing-collision' | 'false-start'
-  | 'pit-speeding' | 'unsafe-release' | 'forcing-off' | 'pit-lane' | 'yellow-flag' | 'safety-car' | 'other';
+  | 'pit-speeding' | 'unsafe-release' | 'forcing-off' | 'pit-lane' | 'yellow-flag' | 'safety-car'
+  | 'erratic-driving' | 'change-of-direction' | 'blue-flags' | 'start-procedure' | 'race-director' | 'serving-penalty'
+  /** The penalty names only an incident (no reason anywhere in the feed); rawReason holds the incident. */
+  | 'incident'
+  | 'other';
 
 /** Race penalties grouped by driver, length and reason ("STR +5s ×3, track limits"). */
 export interface PenaltyGroup {
   readonly driver: string;
   readonly seconds: number;
-  readonly kind: 'time' | 'stop-go';
+  /** Drive-through and stop-and-go without a length have seconds = 0. */
+  readonly kind: 'time' | 'stop-go' | 'drive-through';
   readonly reason: PenaltyReason;
   /** Upstream wording, kept for 'other' so nothing is lost in translation. */
   readonly rawReason: string;
@@ -282,7 +287,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 8; // 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 9; // 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 export interface Debrief {
   readonly schemaVersion: typeof DEBRIEF_SCHEMA_VERSION;

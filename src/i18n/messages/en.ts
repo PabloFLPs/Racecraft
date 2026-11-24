@@ -169,9 +169,9 @@ export const en: Messages = {
       reason: {
         'leaving-track-advantage': 'leaving the track and gaining an advantage', 'track-limits': 'track limits', 'unsafe-rejoin': 'rejoining unsafely',
         'causing-collision': 'causing a collision', 'false-start': 'false start', 'pit-speeding': 'pit-lane speeding', 'unsafe-release': 'unsafe release',
-        'forcing-off': 'forcing another driver off', 'pit-lane': 'pit-lane infringement', 'yellow-flag': 'ignoring yellow flags', 'safety-car': 'safety-car infringement', other: 'reason not given',
+        'forcing-off': 'forcing another driver off', 'pit-lane': 'pit-lane infringement', 'yellow-flag': 'ignoring yellow flags', 'safety-car': 'safety-car infringement', 'erratic-driving': 'driving erratically', 'change-of-direction': 'more than one change of direction', 'blue-flags': 'ignoring blue flags', 'start-procedure': 'start procedure infringement', 'race-director': 'not following race director instructions', 'serving-penalty': 'serving a penalty incorrectly', incident: 'incident (no reason given)', other: 'reason not given',
       },
-      stopGo: 'stop and go',
+      stopGo: 'stop and go', driveThrough: 'drive-through',
     },
     export: {
       png: 'Download PNG', story: 'Download 9:16', storyHint: 'Vertical 1080×1920 image for Reels, Shorts and Stories', copy: 'Copy text',
