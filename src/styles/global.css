@@ -125,7 +125,8 @@
   .data-table th { text-align: left; font-weight: 560; color: var(--color-fog); padding: 6px 8px; border-bottom: 1px solid var(--color-line); }
   .data-table td { padding: 7px 8px; border-bottom: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent); }
   .data-table .num { text-align: right; white-space: nowrap; }
-  .table-scroll { overflow-x: auto; }
+  /* relative: absolutely positioned cell content (.sr-only) is clipped by the scroller, not the page. */
+  .table-scroll { position: relative; overflow-x: auto; }
 
   .note { font-size: 0.875rem; color: var(--color-fog); max-width: 72ch; }
   .callout { border-left: 3px solid var(--color-flag); padding: 8px 12px; background: color-mix(in srgb, var(--color-flag) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 0.9rem; }
