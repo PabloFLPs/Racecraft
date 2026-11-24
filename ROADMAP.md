@@ -121,6 +121,8 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     Open: place the distance origin at the start/finish line (needs its position: not tagged in the
     OSM export); compare with a second source (SRTM) if Pablo wants a cross-check.
 8.5 GT World Challenge spike (local only): one public results file, car ≠ driver model.
+    ✅ (2026-11-24) spike done (ADR 0019 addendum): the public 2026 files are classification PDFs with
+    no per-lap times, sectors or driver per lap, so no parser. Revisit if SRO publishes a lap analysis.
 8.6 Before any public deploy: written permission from Chronon and/or Vicar (and SRO for GTWC).
 8.7 Curvelo round 8 (September 2026): only if Chronon's files are found (`2026/09/SP26_8_*` did not
     resolve on 2026-11-24).

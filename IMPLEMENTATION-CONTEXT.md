@@ -3,6 +3,14 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (late) — multi-series round 2, phase D: GTWC spike
+
+- **Found:** GTWC Europe 2026 publishes "Result List" / "Class Result List" PDFs (text, signed) on its
+  notice board: one row per car (crew as one field, laps, total time, gap, best lap and its lap number,
+  penalties in footers). No per-lap times, no sectors, no driver per lap. The results web pages have the
+  classification table only; no Al Kamel public archive for GTWC Europe was found.
+- **Proposed:** no parser, no model change (ADR 0019 addendum). Confidence ~75% that nothing per lap is public.
+
 ## 2026-11-24 (late) — multi-series round 2, phase C: Curvelo relief
 
 - **Proposed (D6 default):** `geotiff` 3.0.5 pinned, DEM adapter only; it cuts a 21 KB crop into
