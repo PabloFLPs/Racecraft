@@ -110,7 +110,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 - ✅ (2026-11-24) Switch windows measure against the field's median gap per lap. Checked first: the
   leader could already show a gain (a common reference cancels out); the real effect was the leader's
   trend being 0 by construction. Net gains moved by a median 0.9 s (p90 3.2 s).
-- One incident split by a red flag (SC → red → SC, Mexico) still appears as separate insights.
+- ✅ (2026-11-24) SC → red → SC is one insight ("7 drivers had already stopped under the safety car;
+  the red flag gave everyone else a free tyre change", Mexico City 2026).
 - ✅ Ties named for the biggest climber and dry pace; top-speed ties still not named.
 - Lap times use a dot (1:33.850) next to comma decimals elsewhere in PT-BR; it is the motorsport
   convention, but decide it explicitly.

@@ -43,7 +43,19 @@ export function writeInsightPtBr(insight: Insight, { name, f, t }: WriterContext
       return [`${period.kind === 'SC' ? 'Safety car' : 'VSC'} na ${laps}: `, strong(`${insight.stops} pilotos`), ' aproveitaram para parar', insight.savingSec === null ? '.' : ` (cada parada custou cerca de ${f.num(insight.savingSec, 0)} s a menos que em bandeira verde).`];
     }
     case 'red-flag':
-      return [`Bandeira vermelha na ${insight.laps.map((lap) => `V${lap}`).join(', ')}: todo o grid trocou de pneus sem perder tempo no pit lane.`];
+      return insight.incidents.flatMap((incident, index) => {
+        const span = (from: number, to: number): string => (to > from ? `V${from}–${to}` : `V${from}`);
+        const lead = [
+          incident.before === null ? '' : `${incident.before.kind === 'SC' ? 'Safety car' : 'VSC'} na ${span(incident.before.fromLap, incident.before.toLap)}, depois `,
+          `${incident.before === null ? 'Bandeira' : 'bandeira'} vermelha na ${span(incident.redFromLap, incident.redToLap)}`,
+          incident.after === null ? '' : ` e relargada atrás do ${incident.after.kind === 'SC' ? 'safety car' : 'VSC'} (${span(incident.after.fromLap, incident.after.toLap)})`,
+          ': ',
+        ].join('');
+        const story = incident.stoppedBefore > 0
+          ? [lead, strong(`${incident.stoppedBefore} piloto${incident.stoppedBefore === 1 ? '' : 's'}`), ` já ${incident.stoppedBefore === 1 ? 'tinha parado' : 'tinham parado'} sob o ${incident.before?.kind === 'SC' ? 'safety car' : 'VSC'}; a bandeira vermelha deu aos outros uma troca de pneus sem perder tempo no pit lane.`]
+          : [lead, 'todo o grid trocou de pneus sem perder tempo no pit lane.'];
+        return index === 0 ? story : [' ', ...story];
+      });
     case 'costly-stop':
       return ['Pit stop mais caro: ', strong(name(insight.driver)), ` na V${insight.lap}, ${f.num(insight.pitLaneSec)} s no pit lane (${f.signed(insight.deltaSec)} s em relação à mediana).`];
     case 'common-strategy':

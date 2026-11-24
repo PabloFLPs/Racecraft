@@ -14,7 +14,7 @@ const samples: Insight[] = [
   { kind: 'switch-window', windowIndex: 0, fromFamily: 'inter', toFamily: 'slick', fromLap: 15, toLap: 19, best: { driver: 'NOR', netGainSec: 3.2, stopLap: 16 }, worst: { driver: 'BEA', netGainSec: -9.1, extraPitLaneSec: 14.9, extraOutLapSec: null } },
   { kind: 'decisive-battle', battle: { firstStopper: 'RUS', secondStopper: 'LEC', firstInLap: 30, secondInLap: 31, firstWasAhead: false, gapBeforeSec: 1.2, gapAfterSec: -0.8, firstStopperGainSec: 2, outcome: 'undercut', comparedAtLap: 33 } },
   { kind: 'neutralised-stops', period: { kind: 'SC', fromLap: 40, toLap: 43 }, stops: 8, savingSec: 10.2 },
-  { kind: 'red-flag', laps: [12] },
+  { kind: 'red-flag', incidents: [{ redFromLap: 45, redToLap: 45, before: { kind: 'SC', fromLap: 44, toLap: 44 }, after: { kind: 'SC', fromLap: 46, toLap: 46 }, stoppedBefore: 7 }, { redFromLap: 12, redToLap: 13, before: null, after: null, stoppedBefore: 0 }] },
   { kind: 'costly-stop', driver: 'HAM', lap: 30, pitLaneSec: 28.4, deltaSec: 6.1 },
   { kind: 'common-strategy', stops: 1, drivers: 14, winnerStops: 1, winnerCompounds: ['MEDIUM', 'HARD'], winnerRedFlagChange: false },
   { kind: 'dry-pace', leader: 'NOR', medianLapSec: 72.345, second: ['VER', 'HAM'], deltaSec: 0.12 },

@@ -71,6 +71,16 @@ describe('insightsOf', () => {
     expect(insights.find((insight) => insight.kind === 'neutralised-stops')).toMatchObject({ stops: 3 }); // AAA, CCC (L18 + 2 laps down), EEE
   });
 
+  it('tells SC → red flag → SC as one incident, with who had already stopped (Mexico City 2026)', () => {
+    const neutralisedLaps = [{ lap: 44, kind: 'SC' as const }, { lap: 45, kind: 'RED' as const }, { lap: 46, kind: 'SC' as const }, { lap: 60, kind: 'SC' as const }];
+    const insights = insightsOf(debrief({ neutralisedLaps, pitStops: [stop('AAA', 44), stop('BBB', 44), stop('CCC', 43), stop('AAA', 45, { underNeutralisation: 'RED' })] }));
+    expect(insights.filter((insight) => insight.kind === 'neutralised-stops')).toEqual([]); // the SC on L44 is part of the incident
+    expect(insights.find((insight) => insight.kind === 'red-flag')).toEqual({
+      kind: 'red-flag',
+      incidents: [{ redFromLap: 45, redToLap: 45, before: { kind: 'SC', fromLap: 44, toLap: 44 }, after: { kind: 'SC', fromLap: 46, toLap: 46 }, stoppedBefore: 3 }],
+    });
+  });
+
   it('calls out a slow green-flag stop but never a garage visit', () => {
     const insights = insightsOf(debrief({ pitStops: [stop('AAA', 1, { pitLaneSec: 40, deltaToMedianSec: 18 }), stop('BBB', 30, { pitLaneSec: 28, deltaToMedianSec: 6 }), stop('CCC', 31, { pitLaneSec: 300, deltaToMedianSec: 278, anomaly: 'long' })] }));
     expect(insights.find((insight) => insight.kind === 'costly-stop')).toEqual({ kind: 'costly-stop', driver: 'BBB', lap: 30, pitLaneSec: 28, deltaSec: 6 });

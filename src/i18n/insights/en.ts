@@ -43,7 +43,19 @@ export function writeInsightEn(insight: Insight, { name, f, t }: WriterContext):
       return [`${period.kind === 'SC' ? 'Safety car' : 'VSC'} on ${laps}: `, strong(`${insight.stops} drivers`), ' took the chance to stop', insight.savingSec === null ? '.' : ` (each stop about ${f.num(insight.savingSec, 0)} s cheaper than under green).`];
     }
     case 'red-flag':
-      return [`Red flag on ${insight.laps.map((lap) => `L${lap}`).join(', ')}: a “free” tyre change for the whole field.`];
+      return insight.incidents.flatMap((incident, index) => {
+        const span = (from: number, to: number): string => (to > from ? `L${from}–${to}` : `L${from}`);
+        const lead = [
+          incident.before === null ? '' : `${incident.before.kind === 'SC' ? 'Safety car' : 'VSC'} on ${span(incident.before.fromLap, incident.before.toLap)}, then `,
+          `${incident.before === null ? 'Red' : 'red'} flag on ${span(incident.redFromLap, incident.redToLap)}`,
+          incident.after === null ? '' : ` and a ${incident.after.kind === 'SC' ? 'safety-car' : 'VSC'} restart (${span(incident.after.fromLap, incident.after.toLap)})`,
+          ': ',
+        ].join('');
+        const story = incident.stoppedBefore > 0
+          ? [lead, strong(`${incident.stoppedBefore} driver${incident.stoppedBefore === 1 ? '' : 's'}`), ' had already stopped under the ', incident.before?.kind === 'SC' ? 'safety car' : 'VSC', '; the red flag gave everyone else a “free” tyre change.']
+          : [lead, 'a “free” tyre change for the whole field.'];
+        return index === 0 ? story : [' ', ...story];
+      });
     case 'costly-stop':
       return ['Most expensive stop: ', strong(name(insight.driver)), ` on L${insight.lap}, ${f.num(insight.pitLaneSec)} s in the pit lane (${f.signed(insight.deltaSec)} s vs the median).`];
     case 'common-strategy':

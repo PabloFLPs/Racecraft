@@ -9,6 +9,17 @@ export interface NeutralPeriod {
   readonly toLap: number;
 }
 
+export interface RedFlagIncident {
+  /** Laps under the red flag. */
+  readonly redFromLap: number;
+  readonly redToLap: number;
+  /** The SC/VSC that led into it and the one that followed (null when there was none). */
+  readonly before: NeutralPeriod | null;
+  readonly after: NeutralPeriod | null;
+  /** Drivers who had already stopped under the SC/VSC before the red flag (they lost the free change). */
+  readonly stoppedBefore: number;
+}
+
 export type Insight =
   | {
       readonly kind: 'win';
@@ -36,7 +47,8 @@ export type Insight =
     }
   | { readonly kind: 'decisive-battle'; readonly battle: PitBattle }
   | { readonly kind: 'neutralised-stops'; readonly period: NeutralPeriod; readonly stops: number; readonly savingSec: number | null }
-  | { readonly kind: 'red-flag'; readonly laps: readonly number[] }
+  /** One incident per red flag, with the SC/VSC right before and after it folded in (SC → red → SC). */
+  | { readonly kind: 'red-flag'; readonly incidents: readonly RedFlagIncident[] }
   | { readonly kind: 'costly-stop'; readonly driver: string; readonly lap: number; readonly pitLaneSec: number; readonly deltaSec: number }
   | { readonly kind: 'common-strategy'; readonly stops: number; readonly drivers: number; readonly winnerStops: number; readonly winnerCompounds: readonly Compound[]; readonly winnerRedFlagChange: boolean }
   | { readonly kind: 'dry-pace'; readonly leader: string; readonly medianLapSec: number; /** Everyone tied for second. */ readonly second: readonly string[]; readonly deltaSec: number }
@@ -145,7 +157,19 @@ export function insightsOf(debrief: Debrief): Insight[] {
 
   // Laps are each driver's own: a lapped car's L46 is the leader's L47–48, so shift by laps down.
   const lapsDown = new Map(classification.map((row) => [row.driver, row.status === 'DNF' ? 0 : Math.max(0, winner.lapsCompleted - row.lapsCompleted)]));
-  for (const period of periods.filter((p) => p.kind !== 'RED')) {
+  // SC/VSC periods touching a red flag belong to that red flag's story (one incident, not three).
+  const redPeriods = periods.filter((p) => p.kind === 'RED');
+  const touches = (period: NeutralPeriod, red: NeutralPeriod): boolean => period.toLap >= red.fromLap - 1 && period.fromLap <= red.toLap + 1;
+  const stoppedUnder = (period: NeutralPeriod): number => new Set(
+    debrief.pitStops
+      .filter((stop) => stop.underNeutralisation !== 'RED') // red-flag tyre changes are not stops
+      .filter((stop) => {
+        const lap = stop.inLap + (lapsDown.get(stop.driver) ?? 0);
+        return lap >= period.fromLap - 1 && lap <= period.toLap;
+      })
+      .map((stop) => stop.driver),
+  ).size;
+  for (const period of periods.filter((p) => p.kind !== 'RED' && !redPeriods.some((red) => touches(p, red)))) {
     const drivers = new Set(
       debrief.pitStops
         .filter((stop) => stop.underNeutralisation !== 'RED') // red-flag tyre changes are not stops
@@ -161,8 +185,16 @@ export function insightsOf(debrief: Debrief): Insight[] {
     const savingSec = period.kind === 'SC' && pitLossSec !== null && pitLossUnderScSec !== null ? pitLossSec - pitLossUnderScSec : null;
     insights.push({ kind: 'neutralised-stops', period, stops, savingSec });
   }
-  const redFlags = periods.filter((p) => p.kind === 'RED');
-  if (redFlags.length > 0) insights.push({ kind: 'red-flag', laps: redFlags.map((p) => p.fromLap) });
+  if (redPeriods.length > 0) {
+    insights.push({
+      kind: 'red-flag',
+      incidents: redPeriods.map((red) => {
+        const before = periods.find((p) => p.kind !== 'RED' && p.toLap < red.fromLap && touches(p, red)) ?? null;
+        const after = periods.find((p) => p.kind !== 'RED' && p.fromLap > red.toLap && touches(p, red)) ?? null;
+        return { redFromLap: red.fromLap, redToLap: red.toLap, before, after, stoppedBefore: before === null ? 0 : stoppedUnder(before) };
+      }),
+    });
+  }
 
   const slowest = debrief.pitStops
     .filter((stop): stop is typeof stop & { deltaToMedianSec: number; pitLaneSec: number } =>
