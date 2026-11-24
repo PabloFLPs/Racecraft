@@ -3,6 +3,26 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (night) — multi-series round, phase 2 (stopped at the data step): Chronon parser
+
+- **Stopped as the handoff says:** the four Curvelo PDFs can't be downloaded from either sandbox and
+  are not in `.cache/stockcar/2026/` yet. Built: the parser, its tests, the download step. Not built:
+  the Stock Car debrief assembly, the pages, i18n, e2e (ROADMAP 8.3).
+- **Proposed (ADR 0017 addendum):** `pdfjs-dist` 6.5.438 pinned as the pipeline's only npm package,
+  allowed by the architecture test in the Chronon adapter only. `unpdf` was dropped (Node ≥ 24).
+- **Found:** pdf.js merges neighbouring runs into one item ("Lap Time S1", "Gap Lap"), so the adapter
+  splits items into words. A test writes a minimal PDF and reads it back through pdf.js.
+- **Proposed:** cells go to the nearest column header (numbers are right-aligned); in the results,
+  driver and team are split at the Team header's left edge. A lap row that can't be read, a missing
+  lap number or a car listed twice throws `ChrononParseError` with page and line; pages without a lap
+  table are listed (`pagesWithoutTable`); lap counts that differ from the results are returned by
+  `lapCountMismatches` for the dataset to flag.
+- **Proposed:** `RACECRAFT_EXPERIMENTS=1 npm run data` downloads the listed files once
+  (`src/pipeline/source/chronon.ts`, User-Agent naming the project); missing files are failures in
+  `data/report.json`.
+- **Not confirmed until the real files are read:** that the column headers are printed once per
+  block, whether `p` marks the in-lap, and what the unlabelled letter after the team (S/Q/A) means.
+
 ## 2026-11-24 (night) — multi-series round, phase 1: timing-only core, schema 14
 
 - **Proposed (ADR 0016, D1 default):** `Debrief.series` (`'f1' | 'stock-car' | 'gtwc'`) and an

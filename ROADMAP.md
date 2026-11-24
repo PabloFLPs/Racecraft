@@ -106,8 +106,12 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     docs/data-sources.md, permission e-mail draft (docs/outreach/chronon-vicar.md).
 8.2 ✅ (2026-11-24, schema 14) Series-agnostic timing debrief in core: `series` field, `TimingSession` port, slow-lap / safety-car
     estimate, stint-age pace drop (tyre + fuel), schema 14, F1 regression test.
-8.3 Chronon PDF adapter and Curvelo 2026 round 1 debriefs (Corrida 1, Corrida 2): needs the four PDFs
-    in `.cache/stockcar/2026/` (the hosts are not on the sandbox allowlist).
+8.3 Chronon PDF adapter and Curvelo 2026 round 1 debriefs (Corrida 1, Corrida 2).
+    ✅ (2026-11-24) parser (`src/pipeline/adapters/chronon-pdf.ts`), synthetic tests, download step.
+    Next: run the integration test on the real PDFs, then the debrief assembly, pages (badge, source
+    line, "can't show" list, inverted-grid note), i18n and e2e. Needs the four PDFs in
+    `.cache/stockcar/2026/` (`SP26_1_P1_VAV.pdf`, `SP26_1_P2_VAV.pdf`, `SP26_1_P1_RES.pdf`,
+    `SP26_1_P2_RES.pdf`; the host is not on the sandbox allowlist).
 8.4 Curvelo relief from OSM + Copernicus GLO-30, labelled low precision; derived track JSON under ODbL.
     Needs `.cache/osm/curvelo.osm` and the DEM tile.
 8.5 GT World Challenge spike (local only): one public results file, car ≠ driver model.

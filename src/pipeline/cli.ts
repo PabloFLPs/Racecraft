@@ -4,6 +4,7 @@
 //   npm run data -- --refresh            download everything again (upstream fixes data after races)
 //   npm run data -- --only races|tracks --year 2025 --event "São Paulo Grand Prix" --generated-at 2026-01-01T00:00:00Z
 // Every season in calendar.ts by default (races); track pages only for TRACK_SEASONS.
+//   RACECRAFT_EXPERIMENTS=1 npm run data   also fetches the Stock Car timing files (ADR 0017)
 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,7 @@ import { generateDebrief, generateTrack } from './generate.ts';
 import { describeError, runAll } from './run-all.ts';
 import { EVENTS_BY_YEAR, publishedRaces, SEASONS, TRACK_SEASONS } from './source/calendar.ts';
 import { DataSourceError, TracingInsightsClient, type SessionRef } from './source/client.ts';
+import { CHRONON_RACES, ensureChrononFiles, experimentsEnabled } from './source/chronon.ts';
 
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
@@ -93,6 +95,14 @@ async function main(): Promise<void> {
       failures.push(...result.failed.map(({ item, error }) => `track ${year} ${item.eventName}: ${describeError(error)}`));
       console.info(`${year} tracks: ${result.ok.length} ok, ${result.failed.length} failed`);
     }
+  }
+
+  // Experiments (ADR 0017): Stock Car timing files, only with RACECRAFT_EXPERIMENTS=1. Missing files are
+  // failures in the report, not a silent skip. The debriefs themselves need the parsed files (ROADMAP 8.3).
+  if (experimentsEnabled(process.env)) {
+    const { missing } = await ensureChrononFiles(CHRONON_RACES, join(repoRoot, '.cache'), values.offline);
+    failures.push(...missing.map((line) => `experiments: ${line}`));
+    console.info(`experiments: Chronon files ${missing.length === 0 ? 'all cached' : `${missing.length} missing`}`);
   }
 
   const report: BuildReport = { generatedAtIso: generatedAt.toISOString(), years: [...years], races: builtRaces.sort(), tracks: builtTracks.sort((a, b) => a.year - b.year || a.eventName.localeCompare(b.eventName)), failures };

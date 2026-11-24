@@ -37,6 +37,15 @@ arrangement* of their content, and §2 says that protection does not cover the d
 times are facts. Brazil has no EU-style sui generis database right. This supports "derived facts, not
 copies", but it does not replace permission, and the PDFs as documents are left alone.
 
+## Dependency (added in phase 2)
+- Reading PDF text needs a PDF parser. **`pdfjs-dist` 6.5.438** (Mozilla pdf.js, Apache-2.0,
+  `engines: node >=22.13`), pinned exactly, as a devDependency: the pipeline's first npm package.
+  `tests/unit/architecture.test.ts` allows it only as `pdfjs-dist/legacy/build/pdf.mjs` and only in
+  `src/pipeline/adapters/chronon-pdf.ts`. `unpdf` (MIT) was tried first and dropped: it declares
+  `engines: node >=24`, and the project runs Node 22.
+- pdf.js merges neighbouring text runs ("Lap Time S1"), so the adapter splits each item into words
+  and places them by character share; tested on a minimal PDF written by the test itself.
+
 ## Consequences
 - The experiments are useful to Pablo locally now; nothing is public until permission arrives.
 - The parser depends on Chronon's PDF layout (MyLaps Orbits output), which can change between

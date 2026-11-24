@@ -1,7 +1,7 @@
 // Layer rules from docs/architecture.md, enforced on every test run.
 // core        → imports nothing outside src/core (no I/O, no framework, no npm packages)
 // application → core only
-// pipeline    → core, application, node:*
+// pipeline    → core, application, node:* (+ pdfjs-dist in the Chronon adapter only, ADR 0017)
 // web (pages, components, islands, i18n, lib) → core, application types, npm packages; never pipeline
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
@@ -33,6 +33,8 @@ function layerOf(path: string): Layer {
   return 'web';
 }
 
+const PIPELINE_PDF_READER = { specifier: 'pdfjs-dist/legacy/build/pdf.mjs', file: 'pipeline/adapters/chronon-pdf.ts' } as const;
+
 function violation(file: string, specifier: string): string | null {
   const from = layerOf(file);
   const isRelative = specifier.startsWith('.');
@@ -49,6 +51,9 @@ function violation(file: string, specifier: string): string | null {
   };
   // Test files may use node: built-ins and vitest in any layer.
   const isTest = file.endsWith('.test.ts');
+  // The one npm package the pipeline may use, and only in the Chronon adapter: a PDF text reader
+  // (ADR 0017). Everything else in the pipeline stays dependency-free.
+  if (from === 'pipeline' && specifier === PIPELINE_PDF_READER.specifier && relative(srcRoot, file).split(/[\\/]/).join('/') === PIPELINE_PDF_READER.file) return null;
   if (isTest && (target === 'node' || specifier === 'vitest')) return null;
   return allowed[from].includes(target) ? null : `${relative(srcRoot, file)} (${from}) imports ${specifier} (${target})`;
 }

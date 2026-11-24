@@ -60,3 +60,10 @@ reported as skipped when that race is not cached.
   A new season also needs its race fuel allowance in `RACE_FUEL_KG` (`src/application/build-debrief.ts`)
   for tyre wear, and PT-BR names for new events (`src/i18n/events.ts`, checked by a test).
 - Each race also reads its Grand Prix's `Qualifying/session_laptimes.json` (qualifying position).
+
+## Experiments (ADR 0017)
+
+`RACECRAFT_EXPERIMENTS=1 npm run data` also makes sure the Stock Car timing PDFs listed in
+`src/pipeline/source/chronon.ts` are in `.cache/stockcar/<year>/` (one download per file; with
+`--offline` it only reports what is missing). Missing files are failures in `data/report.json`.
+The PDFs are never committed or served. Parsing: `src/pipeline/adapters/chronon-pdf.ts`.
