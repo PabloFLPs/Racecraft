@@ -119,7 +119,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 - ✅ (2026-11-24) Decided by Pablo: PT-BR lap times keep the dot; documented in AGENTS.md (i18n) and
   tested. Also fixed: 119.9996 s read "1:60.000".
 
-5.0 Upstream data: the 2026 Bahrain folder's `corners.json` names the circuit "Kuala Lumpur", and the pages show it. Confirm with TracingInsights before overriding.
+5.0 ✅ (2026-11-24) "Kuala Lumpur" on the 2026 Bahrain GP: the race really was moved to Sepang, Malaysia
+    (F1: "Bahrain Grand Prix in Malaysia", 4 Oct 2026). Pages now show "Sepang (Malásia)" / "Sepang
+    (Malaysia)" (`circuitName`, src/i18n/events.ts); upstream data left as is.
 
 5.1 Chart text scales with width on large screens (fixed viewBox, ADR 0005).
 5.2 three.js chunk is 936 KB (245 KB gzipped), loaded only on lab pages when the relief is visible; try importing OrbitControls from three's examples instead of drei, and measure.

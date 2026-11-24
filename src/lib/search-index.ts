@@ -11,7 +11,7 @@ export async function searchIndex(locale: Locale): Promise<SearchItem[]> {
   return [
   ...(await races()).reverse().map((entry) => {
     const name = eventName(locale, entry.debrief.meta.eventName);
-    return { kind: 'race' as const, title: name.full, detail: `${entry.year}`, href: localePath(locale, `/debrief/${entry.year}/${entry.slug}/`), keywords: `${name.short} ${entry.debrief.meta.eventName} ${entry.debrief.meta.circuitName} debrief` };
+    return { kind: 'race' as const, title: name.full, detail: `${entry.year}`, href: localePath(locale, `/debrief/${entry.year}/${entry.slug}/`), keywords: `${name.short} ${entry.debrief.meta.eventName} ${entry.debrief.meta.circuitName} ${circuitName(locale, entry.debrief.meta.circuitName)} debrief` };
   }),
   ...(await tracks()).map((entry) => ({ kind: 'track' as const, title: circuitName(locale, entry.track.meta.circuitName), detail: eventName(locale, entry.track.meta.eventName).short, href: localePath(locale, `/lab/${entry.year}/${entry.slug}/`), keywords: `${entry.track.meta.eventName} lab relevo elevation` })),
   { kind: 'page', title: t.site.nav.debrief, detail: '', href: localePath(locale, '/debrief/'), keywords: 'races corridas season temporada' },

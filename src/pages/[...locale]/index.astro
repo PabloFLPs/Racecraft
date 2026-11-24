@@ -61,7 +61,7 @@ const latestView = latest === undefined ? null : (() => {
           <h2 id="lab-title" class="heading text-3xl">{t.home.lab.title}</h2>
           <p class="lede mt-2">{t.home.lab.body}</p>
         </div>
-        {steepest && <TrackMap mapX={steepest.track.profile.mapX} mapY={steepest.track.profile.mapY} elevation={steepest.track.profile.elevationM} size={110} label={steepest.track.meta.circuitName} />}
+        {steepest && <TrackMap mapX={steepest.track.profile.mapX} mapY={steepest.track.profile.mapY} elevation={steepest.track.profile.elevationM} size={110} label={circuitName(locale, steepest.track.meta.circuitName)} />}
       </div>
       <a class="btn btn-primary mt-5 no-underline" href={localePath(locale, '/lab/')}>{t.home.lab.cta}</a>
     </section>

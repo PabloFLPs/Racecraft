@@ -60,6 +60,17 @@ const PT_BR_CIRCUITS: Readonly<Record<string, string>> = {
   Catalunya: 'Catalunha',
 };
 
+/**
+ * Upstream names the 2026 Bahrain GP's venue "Kuala Lumpur": the race was moved to the Sepang
+ * International Circuit, Malaysia (F1: "Bahrain Grand Prix in Malaysia", 2026-10-04). Shown as the
+ * circuit's own name plus the country, so "GP do Bahrein · Sepang (Malásia)" reads right.
+ */
+const RELOCATED: Readonly<Record<string, Readonly<Record<Locale, string>>>> = {
+  'Kuala Lumpur': { 'pt-br': 'Sepang (Malásia)', en: 'Sepang (Malaysia)' },
+};
+
 export function circuitName(locale: Locale, upstream: string): string {
+  const relocated = RELOCATED[upstream]?.[locale];
+  if (relocated !== undefined) return relocated;
   return locale === 'pt-br' ? (PT_BR_CIRCUITS[upstream] ?? upstream) : upstream;
 }
