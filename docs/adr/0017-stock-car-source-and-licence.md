@@ -50,3 +50,17 @@ copies", but it does not replace permission, and the PDFs as documents are left 
 - The experiments are useful to Pablo locally now; nothing is public until permission arrives.
 - The parser depends on Chronon's PDF layout (MyLaps Orbits output), which can change between
   seasons: typed parse errors make a change visible instead of producing wrong numbers.
+
+## Addendum (phase B, 2026-11-24): the real files
+
+- The four round-1 PDFs were supplied by Pablo into `.cache/stockcar/2026/`. The parser was fixed to
+  the real layout (results header on three baselines, unlabelled columns, wrapped team names) and is
+  tested on both races (lap counts, pit counts, the lap chart cell by cell).
+- **D7 changed premise (proposed):** the handoff assumed no grid source. The VAV's lapchart has a lap 0
+  (the start order as the timing recorded it). The pages show that start order and places gained from
+  it, labelled as such, plus the inverted-grid note. The qualifying order itself is still not shown.
+- Pages: `/stock-car/2026/curvelo-1/corrida-1/` and `corrida-2/` (+ `/en/`), built only with
+  `RACECRAFT_EXPERIMENTS=1` (Astro `env` schema, `src/lib/experiments.ts`). Without the variable the
+  build's pages are identical to before (checked: only asset hashes and island ids differ).
+- The footer on these pages credits Chronon and disclaims Stock Car, Vicar and Chronon; it does not
+  mention TracingInsights.

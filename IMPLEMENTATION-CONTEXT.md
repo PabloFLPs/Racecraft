@@ -3,6 +3,28 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (late) — multi-series round 2, phase B: Stock Car debriefs (Curvelo round 1)
+
+- **Data:** Pablo put the four PDFs, the OSM export and the DEM tile in `.cache/` (phase A passed).
+- **Found on the real sheets (tested):** the RES header spans three baselines; values are not under
+  their headers; long team names wrap above and below the row. The parser now reads the header block and
+  the numeric tail by token type. `p` = the in-lap with the stop inside it (no S3 on the `p` lap, no S1
+  on the next). `p` count = In Pits for all 63 cars. The unlabelled number left of In Pits = the lap of
+  the best lap (63/63). The VAV ends with Chronon's own lapchart; positions from crossings equal it in
+  all 1,664 cells. Its lap 0 is the start order.
+- **Proposed (D7 premise changed):** show the recorded start order (lap 0) and places gained from it,
+  labelled, plus the Art. 8.2 note. Race 1's start is the race-2 top 12 reversed except #1/#4 swapped at
+  10–11: stated as recorded, unexplained.
+- **Proposed:** schema 15 (`timingOnly.race`, `startOrder`, `lapCountMismatches`); `buildTimingDebrief`;
+  pages behind `RACECRAFT_EXPERIMENTS=1` via Astro's `env` schema; team colours from a validated
+  8-hue palette (dataviz validator, both surfaces), others neutral; names change case only; the VAV
+  Speed column and the two unlabelled RES columns are not shown.
+- **Fixed (all pages):** `.table-scroll` is now `position: relative`; an `.sr-only` cell to the right of
+  a phone screen escaped the scroller and widened the page (found on the Stock Car table, 521 px on a
+  412 px screen).
+- **Checked:** unflagged build = the pre-session build (pages identical apart from asset hashes and
+  island ids); Stock Car pages 24–28 KB gz; 23 e2e incl. axe both themes.
+
 ## 2026-11-24 (night) — multi-series round, phase 3 (core only): terrain relief
 
 - **Built:** `src/core/track/terrain.ts` (pure): local metres, loop length and direction gates,

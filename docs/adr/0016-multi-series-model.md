@@ -37,3 +37,14 @@ Challenge would add cars shared by several drivers and classes (ADR 0019).
   for F1, so F1 output does not change beyond `series`.
 - If a series later needs a very different shape (GTWC: car ≠ driver), ADR 0019 decides whether it
   extends this model or moves to option 2. Changing this decision means a new ADR.
+
+## Addendum (phase B, 2026-11-24)
+
+- Schema 15: `timingOnly` gains `race` (round, sprint/main), `startOrder` (car codes at the start, from
+  the source's lap chart) and `lapCountMismatches`. F1 datasets don't change (no `timingOnly`; the
+  São Paulo hash test still passes).
+- `buildTimingDebrief` (application layer) fills the F1-only blocks with empty lists or null and uses
+  `UNKNOWN` as the compound everywhere; the pages show no compound UI.
+- The Stock Car page is its own template (`src/pages/[...locale]/stock-car/…`), reusing `Section`,
+  `SectionNav`, `LapExplorer` (with `neutralEstimated`, which labels the bands "provável SC") and
+  `StintChart` (all bars neutral).

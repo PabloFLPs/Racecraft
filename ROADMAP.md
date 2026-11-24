@@ -108,10 +108,12 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     estimate, stint-age pace drop (tyre + fuel), schema 14, F1 regression test.
 8.3 Chronon PDF adapter and Curvelo 2026 round 1 debriefs (Corrida 1, Corrida 2).
     ✅ (2026-11-24) parser (`src/pipeline/adapters/chronon-pdf.ts`), synthetic tests, download step.
-    Next: run the integration test on the real PDFs, then the debrief assembly, pages (badge, source
-    line, "can't show" list, inverted-grid note), i18n and e2e. Needs the four PDFs in
-    `.cache/stockcar/2026/` (`SP26_1_P1_VAV.pdf`, `SP26_1_P2_VAV.pdf`, `SP26_1_P1_RES.pdf`,
-    `SP26_1_P2_RES.pdf`; the host is not on the sandbox allowlist).
+    ✅ (2026-11-24, schema 15) parser verified on the four real PDFs; `buildTimingDebrief`; pages
+    `/stock-car/2026/curvelo-1/corrida-1/` and `corrida-2/` (+ EN) behind `RACECRAFT_EXPERIMENTS=1`
+    with badge, source line, "can't show" list, inverted-grid note, recorded start order; e2e + axe.
+    Open, needs Pablo: the qualifying sheet (to show the qualifying order beside the recorded start);
+    whether to show the stewards' "Announcements" lines (parsed, not shown); what the RES S/Q/A letter
+    and the VAV Speed column are (ask Chronon in the permission e-mail).
 8.4 Curvelo relief from OSM + Copernicus GLO-30, labelled low precision; derived track JSON under ODbL.
     ✅ (2026-11-24) core (`src/core/track/terrain.ts`) and tests. Next: OSM and GeoTIFF readers (D6),
     the page, attributions, `LICENSE-ODbL` note. Needs `.cache/osm/curvelo.osm` and the DEM tile.
@@ -171,6 +173,9 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
   - Bahrain 2026 winning margin reads 2.23 s vs 2.307 s published (feed timing).
   - e2e flake (2026-11-24): `[mobile] dark: lap readout and the open search dialog` timed out once
     waiting for the lap readout during a full run (hydration under load); passed on rerun (4/4).
+
+5.0b ✅ (2026-11-24) Tables: `.table-scroll` is positioned, so an `.sr-only` cell off the right edge of a phone
+    no longer widens the page (seen on the Stock Car table).
 
 5.0 ✅ (2026-11-24) "Kuala Lumpur" on the 2026 Bahrain GP: the race really was moved to Sepang, Malaysia
     (F1: "Bahrain Grand Prix in Malaysia", 4 Oct 2026). Pages now show "Sepang (Malásia)" / "Sepang
