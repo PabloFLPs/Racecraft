@@ -3,6 +3,60 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.24.1 — 2026-11-24
+
+### Fixes
+
+- **web:** Enter in quick search works before the index has loaded (30a82e4)
+
+## 0.24.0 — 2026-11-24
+
+### Features
+
+- **pipeline:** 2025 season debriefs, one list per season on the race index (cd502eb)
+
+## 0.23.0 — 2026-11-24
+
+### Features
+
+- **debrief:** share image per race, rendered at build time (2f91b78)
+
+## 0.22.0 — 2026-11-24
+
+### Features
+
+- **debrief:** race-control timeline aligned with the race strip (506a622)
+
+## 0.21.1 — 2026-11-24
+
+### Performance
+
+- **web:** fetch the quick-search index on first open instead of inlining it (c706fc9)
+
+## 0.21.0 — 2026-11-24
+
+### Features
+
+- **debrief:** tyre wear per stint, fuel-corrected (57e2934)
+
+## 0.20.0 — 2026-11-24
+
+### Features
+
+- **debrief:** qualifying position and places gained since qualifying (44edb1e)
+
+## 0.19.0 — 2026-11-24
+
+### Features
+
+- **debrief:** duel on any lap — best lap per stint, fetched per driver (600b70a)
+
+## 0.18.0 — 2026-11-24
+
+### Features
+
+- **debrief:** chart drivers in the link, phone-width charts, table view for lap charts (2f0a744)
+
 ## 0.17.1 — 2026-11-23
 
 ### Fixes
