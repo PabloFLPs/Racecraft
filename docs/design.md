@@ -63,5 +63,8 @@ Sentence case, no all-caps labels.
 - Every scrollable region is focusable; every control is a real button or input with a label.
 - Copy is plain and specific: buttons say what happens ("Download PNG", "Brake"), errors say what to do.
 
-Known compromises (see ROADMAP): chart text grows on wide screens (fixed viewBox); the 3D view has no
-keyboard controls yet; SVG markers in the lessons jump rather than glide (SVG attributes are not CSS-transitionable everywhere).
+- 3D view: "Follow the car" brings the camera to 42% of the overview distance and slides the target
+  onto the car (rate 6/s, instant under reduced motion) while the reader can still rotate; the view is
+  focusable: ← → rotate 15°, ↑ ↓ tilt 6°, + − zoom, F follow, 0 recentre (which also stops following).
+
+Known compromises (see ROADMAP): chart text grows on wide screens (fixed viewBox); SVG markers in the lessons jump rather than glide (SVG attributes are not CSS-transitionable everywhere).

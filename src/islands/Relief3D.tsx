@@ -12,6 +12,16 @@ interface Props {
   readonly resetKey: number;
   /** Camera distance factor: < 1 closer, > 1 farther. */
   readonly zoom: number;
+  /** Camera follows the car (closer, target on the car); the reader can still rotate around it. */
+  readonly follow: boolean;
+  /** Keyboard rotation: each new id turns the view by these angles (radians). */
+  readonly nudge: CameraNudge;
+}
+
+export interface CameraNudge {
+  readonly id: number;
+  readonly azimuth: number;
+  readonly polar: number;
 }
 
 /** World units: the longest side of the track spans 10 units. */
@@ -90,6 +100,12 @@ const FLIGHT_MS = 520;
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 const START_DIRECTION = new Vector3(...CAMERA_START).normalize();
 const START_DISTANCE = new Vector3(...CAMERA_START).length();
+/** Following the car: this share of the overview distance. */
+const FOLLOW_DISTANCE = 0.42;
+/** Follow smoothing rate (1/s): the target closes ~63% of the gap to the car every 1/6 s. */
+const FOLLOW_RATE = 6;
+const MIN_POLAR = 0;
+const MAX_POLAR = Math.PI / 2.05;
 
 type Controls = ComponentRef<typeof OrbitControls>;
 
@@ -99,10 +115,14 @@ type Controls = ComponentRef<typeof OrbitControls>;
  * - Zoom (zoom): same direction, closer or farther.
  * The distance also adapts to the canvas shape, so a portrait phone sees the whole track.
  */
-function CameraRig({ resetKey, zoom, controls }: { readonly resetKey: number; readonly zoom: number; readonly controls: { readonly current: Controls | null } }) {
+function CameraRig({ resetKey, zoom, follow, car, nudge, controls }: {
+  readonly resetKey: number; readonly zoom: number; readonly follow: boolean; readonly car: readonly [number, number, number];
+  readonly nudge: CameraNudge; readonly controls: { readonly current: Controls | null };
+}) {
   const camera = useThree((state) => state.camera);
   const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
-  const distance = START_DISTANCE * Math.max(1, 1.6 / aspect) * zoom;
+  // Follow mode is a closer distance; the frame loop then slides the target onto the car.
+  const distance = START_DISTANCE * Math.max(1, 1.6 / aspect) * zoom * (follow ? FOLLOW_DISTANCE : 1);
   const flight = useRef<{ from: Vector3; to: Vector3; fromTarget: Vector3; toTarget: Vector3; started: number } | null>(null);
   const placed = useRef(false);
   const recentred = useRef(false);
@@ -140,10 +160,30 @@ function CameraRig({ resetKey, zoom, controls }: { readonly resetKey: number; re
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fly reads refs only
   }, [distance]);
 
-  useFrame(() => {
+  // Keyboard rotation (arrows): turn around the current target, tilt within the same limits as dragging.
+  useEffect(() => {
+    const orbit = controls.current;
+    if (orbit === null || nudge.id === 0) return;
+    orbit.setAzimuthalAngle(orbit.getAzimuthalAngle() + nudge.azimuth);
+    orbit.setPolarAngle(Math.min(MAX_POLAR, Math.max(MIN_POLAR, orbit.getPolarAngle() + nudge.polar)));
+    orbit.update();
+  }, [nudge, controls]);
+
+  useFrame((_, delta) => {
     const orbit = controls.current;
     const current = flight.current;
-    if (orbit === null || current === null) return;
+    if (orbit === null) return;
+    if (current === null) {
+      if (!follow) return;
+      // Slide the target onto the car and move the camera with it, so the view angle the reader chose stays.
+      const goal = new Vector3(car[0], car[1], car[2]);
+      const k = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-FOLLOW_RATE * delta);
+      const step = goal.sub(orbit.target).multiplyScalar(k);
+      orbit.target.add(step);
+      camera.position.add(step);
+      orbit.update();
+      return;
+    }
     const t = Math.min(1, (performance.now() - current.started) / FLIGHT_MS);
     const k = easeOut(t);
     camera.position.lerpVectors(current.from, current.to, k);
@@ -154,7 +194,7 @@ function CameraRig({ resetKey, zoom, controls }: { readonly resetKey: number; re
   return null;
 }
 
-export default function Relief3D({ profile, cursor, exaggeration, resetKey, zoom }: Props) {
+export default function Relief3D({ profile, cursor, exaggeration, resetKey, zoom, follow, nudge }: Props) {
   const shape = useMemo(() => layout(profile, exaggeration), [profile, exaggeration]);
   const ribbon = useMemo(() => ribbonGeometry(shape), [shape]);
   const curtain = useMemo(() => curtainGeometry(shape), [shape]);
@@ -181,9 +221,9 @@ export default function Relief3D({ profile, cursor, exaggeration, resetKey, zoom
         <sphereGeometry args={[0.11, 20, 20]} />
         <meshStandardMaterial color="#e5483f" emissive="#e5483f" emissiveIntensity={0.4} />
       </mesh>
-      <CameraRig resetKey={resetKey} zoom={zoom} controls={controls} />
+      <CameraRig resetKey={resetKey} zoom={zoom} follow={follow} car={car} nudge={nudge} controls={controls} />
       {/* Wheel zoom off: over a full-width canvas it trapped page scrolling. Zoom has its own buttons. */}
-      <OrbitControls ref={controls} enableDamping enablePan={false} enableZoom={false} minDistance={4} maxDistance={22} maxPolarAngle={Math.PI / 2.05} target={[0, 0, 0]} />
+      <OrbitControls ref={controls} enableDamping enablePan={false} enableZoom={false} minDistance={4} maxDistance={22} minPolarAngle={MIN_POLAR} maxPolarAngle={MAX_POLAR} target={[0, 0, 0]} />
     </Canvas>
   );
 }

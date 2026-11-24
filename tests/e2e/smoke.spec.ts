@@ -372,3 +372,26 @@ test('lab: the realistic model brakes earlier, reports F1 energy recovery and sc
   await expect(challenge.locator('[data-recovered]')).toContainText('kJ', { timeout: 5000 });
   await expect(challenge.locator('table')).toContainText('F1 (realistic)');
 });
+
+test('lab: the 3D view follows the car and answers the keyboard', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`/en${TRACK}`);
+  await page.locator('#relief').scrollIntoViewIfNeeded();
+  const view = page.locator('#relief [aria-roledescription="3D view"]');
+  await expect(page.locator('#relief astro-island').first()).not.toHaveAttribute('ssr', ''); // hydrated: WebGL probed
+  await page.waitForTimeout(200);
+  test.skip((await view.getAttribute('tabindex')) === null, 'no WebGL in this browser');
+  const followButton = page.getByRole('button', { name: 'Follow the car' });
+  await followButton.click();
+  await expect(followButton).toHaveAttribute('aria-pressed', 'true');
+  await view.focus();
+  for (const key of ['ArrowRight', 'ArrowUp', '+', '-']) await page.keyboard.press(key);
+  await page.keyboard.press('f');
+  await expect(view).toHaveAttribute('data-follow', 'false');
+  await page.keyboard.press('f');
+  await page.keyboard.press('0'); // recentring also stops following
+  await expect(view).toHaveAttribute('data-follow', 'false');
+  await expect(page.locator('#relief-keys')).toContainText('F follows the car');
+  expect(errors).toEqual([]);
+});

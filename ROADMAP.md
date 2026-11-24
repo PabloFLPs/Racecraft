@@ -70,8 +70,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 3.3 ✅ (2026-11-24) "Realistic" toggle in the challenge: trail braking (tyre force tapers in the last
     35% of the energy drop) and, for F1, MGU-K energy recovered per stop (350 kW cap). Lessons keep the
     simple model. Parameters illustrative (docs/methods.md).
-3.4 Camera that follows the car in the 3D view; keyboard controls for the 3D view. (A car-silhouette
-    marker was built in v0.14 and removed in v0.18 at Pablo's request: dots read better.)
+3.4 ✅ (2026-11-24) "Follow the car" camera and keyboard controls for the 3D view (arrows, + −, F, 0).
+    (A car-silhouette marker was built in v0.14 and removed in v0.17.1 at Pablo's request: dots read better.)
 3.5 More corner names (community-sourced, per circuit).
 3.7 ✅ Downforce lesson (2026-11-23, v0.17): slider model of how downforce raises cornering speed,
     with the no-grip-limit case. A model, not data.

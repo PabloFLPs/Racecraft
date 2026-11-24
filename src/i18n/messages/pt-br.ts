@@ -194,7 +194,7 @@ export const ptBr = {
     stats: { range: 'Desnível', downhill: 'Descida mais íngreme', uphill: 'Subida mais íngreme', crest: 'Crista mais forte', compression: 'Compressão mais forte', loadHint: 'carga vertical do F1 na velocidade real (1 = plano)' },
     relief: {
       title: 'A pista em relevo', lede: 'Arraste para girar a pista. A altura aparece exagerada para o relevo ficar visível: ajuste em Escala vertical.',
-      exaggeration: 'Escala vertical', play: 'Percorrer a volta', pause: 'Pausar', speed: 'Velocidade da animação', reset: 'Recentralizar', zoom: 'Zoom', zoomIn: 'Aproximar', zoomOut: 'Afastar',
+      follow: 'Seguir o carro', view3d: 'relevo em 3D', keys: 'No teclado, com o relevo em 3D em foco: ← → giram, ↑ ↓ inclinam, + − aproximam, F segue o carro, 0 recentraliza.', exaggeration: 'Escala vertical', play: 'Percorrer a volta', pause: 'Pausar', speed: 'Velocidade da animação', reset: 'Recentralizar', zoom: 'Zoom', zoomIn: 'Aproximar', zoomOut: 'Afastar',
       fallback: 'Este navegador não conseguiu abrir a visualização 3D. O mapa mostra onde o carro está; o perfil de altitude abaixo mostra o relevo.',
       map: 'Mapa da pista com o carro na posição do cursor',
       hud: (distance: string, elevation: string, gradient: string, speed: string) => `${distance} m · ${elevation} m · ${gradient}% · ${speed} km/h`,

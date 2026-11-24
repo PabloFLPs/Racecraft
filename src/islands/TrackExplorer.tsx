@@ -1,6 +1,6 @@
 // The track in relief (3D) plus the elevation profile, sharing one cursor. The profile renders on the
 // server; the 3D view loads afterwards (three.js is large) and falls back to a message without WebGL.
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { TrackCursorMap } from '../components/charts/TrackCursorMap.tsx';
 import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
@@ -8,6 +8,7 @@ import { useWebGl } from './browser-state.ts';
 import { ElevationProfile } from './ElevationProfile.tsx';
 import { CURSOR_EVENT } from './lab-types.ts';
 import { decodeExplorerProfile } from './profile-payload.ts';
+import type { CameraNudge } from './Relief3D.tsx';
 
 const Relief3D = lazy(() => import('./Relief3D.tsx'));
 
@@ -36,6 +37,9 @@ const SPEEDS = [1, 3, 8] as const;
 const ZOOM_STEP = 1.25;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 1.95;
+/** Keyboard rotation per arrow press: 15° around, 6° of tilt. */
+const TURN = Math.PI / 12;
+const TILT = Math.PI / 30;
 
 export default function TrackExplorer({ locale, profileJson, corners, initialCursor }: Props) {
   const [profile] = useState(() => decodeExplorerProfile(profileJson));
@@ -47,7 +51,26 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(3);
   const [resetKey, setResetKey] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [follow, setFollow] = useState(false);
+  const [nudge, setNudge] = useState<CameraNudge>({ id: 0, azimuth: 0, polar: 0 });
   const gl = useWebGl();
+  const recenter = (): void => {
+    setResetKey(resetKey + 1);
+    setZoom(1);
+    setFollow(false);
+  };
+  // 3D view from the keyboard (ROADMAP 3.4): arrows rotate and tilt, +/− zoom, F follows the car, 0 recentres.
+  const onReliefKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const turn: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-TURN, 0], ArrowRight: [TURN, 0], ArrowUp: [0, -TILT], ArrowDown: [0, TILT] };
+    const rotation = turn[event.key];
+    if (rotation !== undefined) setNudge({ id: nudge.id + 1, azimuth: rotation[0], polar: rotation[1] });
+    else if (event.key === '+' || event.key === '=') setZoom(Math.max(ZOOM_MIN, zoom / ZOOM_STEP));
+    else if (event.key === '-' || event.key === '_') setZoom(Math.min(ZOOM_MAX, zoom * ZOOM_STEP));
+    else if (event.key.toLowerCase() === 'f') setFollow(!follow);
+    else if (event.key === '0' || event.key === 'Home') recenter();
+    else return;
+    event.preventDefault();
+  };
   const distance = useRef(profile.distanceM[initialCursor] ?? 0);
 
   useEffect(() => {
@@ -100,11 +123,16 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
   return (
     <div>
       <div className="chart-frame relative !p-0 overflow-hidden">
-        <div className="h-[340px] md:h-[440px]" role="img" aria-label={`${copy.title}. ${hud}`}>
+        <div
+          className="h-[340px] md:h-[440px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          role="group" aria-roledescription={copy.view3d} aria-label={`${copy.title}. ${hud}`}
+          {...(gl === 'yes' ? { tabIndex: 0, onKeyDown: onReliefKey, 'aria-keyshortcuts': 'ArrowLeft ArrowRight ArrowUp ArrowDown + - F 0', 'aria-describedby': 'relief-keys' } : {})}
+          data-follow={follow}
+        >
           {gl === 'yes' && (
             <WebGlBoundary fallback={fallback}>
               <Suspense fallback={<div className="skeleton m-4 h-[calc(100%-2rem)]" role="status" aria-label={t.common.loading} />}>
-                <Relief3D profile={profile} cursor={cursor} exaggeration={exaggeration} resetKey={resetKey} zoom={zoom} />
+                <Relief3D profile={profile} cursor={cursor} exaggeration={exaggeration} resetKey={resetKey} zoom={zoom} follow={follow} nudge={nudge} />
               </Suspense>
             </WebGlBoundary>
           )}
@@ -133,11 +161,13 @@ export default function TrackExplorer({ locale, profileJson, corners, initialCur
           <span>{copy.exaggeration} <output>{exaggeration}×</output></span>
           <input type="range" min={1} max={8} step={1} value={exaggeration} aria-label={copy.exaggeration} aria-valuetext={`${exaggeration}×`} onChange={(event) => setExaggeration(Number(event.target.value))} />
         </label>
-        <button type="button" className="btn" onClick={() => { setResetKey(resetKey + 1); setZoom(1); }} disabled={gl !== 'yes'}>
+        <button type="button" className="btn" aria-pressed={follow} onClick={() => setFollow(!follow)} disabled={gl !== 'yes'}>{copy.follow}</button>
+        <button type="button" className="btn" onClick={recenter} disabled={gl !== 'yes'}>
           <svg key={resetKey} className={resetKey > 0 ? 'icon anim-spin-in' : 'icon'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
           {copy.reset}
         </button>
       </div>
+      {gl === 'yes' && <p id="relief-keys" className="mt-2 text-xs text-fog">{copy.keys}</p>}
       <div
         className="chart-frame mt-6 overflow-x-auto"
         tabIndex={0}
