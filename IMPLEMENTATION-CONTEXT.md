@@ -3,6 +3,40 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 — phase 5: debrief backlog (2.6b, 2.7, 2.2, 2.1, 2.4, 2.5, 2.6, 2.9)
+
+- **Found:** the repo was at v0.17.1 (`203ce4d`, car markers back to dots), not v0.17.0 as in the
+  handoff; built on top of it. The 2026 Bahrain GP was **held at Sepang, Malaysia** (FIA/F1 reports),
+  so upstream's "Kuala Lumpur" circuit name is close to right — phase 7 treats it as a labelling issue.
+- **Pablo (decisions applied):** best lap per stint (2.2); qualifying order labelled "qualifying
+  position", grid penalties not included (2.1); Satori + resvg at build time (2.6); 2025 only (2.9).
+- **Proposed:**
+  - Chart drivers in the link as `?positions=`, `?gaps=`, `?laps=` (codes joined by `-`, empty =
+    cleared) and `?duel=NOR.30-VER` for a stint lap. Read through `useSyncExternalStore`.
+  - Phone-width charts only for islands (lap charts, duel), below 640 px; server-rendered charts
+    still scroll (they can't measure). Duel legend moved to HTML with swatches (team-coloured text
+    would fail contrast).
+  - Table view: native `<details>`, table built only once opened (no HTML cost).
+  - Stint laps: fastest green, non-pit lap per stint (never lap 1), same gates as the best laps;
+    served per driver (`/data/telemetry/<y>/<slug>/<DRV>.json`), menu in the main file.
+  - Qualifying from the feed's `qs` column, not session-status times (simpler, exact). Checked:
+    Italy and Bahrain 2026, Australia/Britain/Abu Dhabi 2025 match published results.
+  - Tyre wear: labelled as a fuel-corrected trend (negative values exist: drying track, track
+    evolution, fuel saving), 0.03 s/kg × fuel allowance (110 kg ≤ 2025, 70 kg 2026) ÷ laps; drying
+    stints flagged; least wear marked per compound. Confidence ~60% absolute, ~85% order.
+  - Race control: a section with two lanes on the race strip's lap grid plus the messages verbatim
+    (English); track limits, blue/yellow flags and "NOTED" messages left out.
+  - Share image layout (title, first insight, strip, winner's stints, disclaimer); static Archivo
+    WOFF inlined with `?inline` so the web layer stays free of `node:*`. `og:image` uses `site`,
+    still the placeholder `racecraft.local`.
+  - Quick-search index moved to `/data/search/<locale>.json` (fetched on first open): −1.5 KB gz
+    per page, and it no longer grows with each season.
+  - Lab pages stay on 2026 only (`TRACK_SEASONS`); `report.json` now lists `years`.
+- **Schema v8** (v5 stint laps, v6 qualifying, v7 tyre wear, v8 race control). New devDependencies:
+  satori, @resvg/resvg-js, @fontsource/archivo (build-only). Build: 140 pages, ~18 s.
+- **Found, not fixed (phase 7):** `penalties.ts` misses drive-through and stop-and-go penalties
+  without seconds ("DRIVE THROUGH PENALTY FOR CAR …"); the timeline already shows them.
+
 ## 2026-11-23 (late night) — car icons back to dots
 
 - **Pablo:** didn't like the car icons (poor visibility); back to dots. Removed the silhouette, the

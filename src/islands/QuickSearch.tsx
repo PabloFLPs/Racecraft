@@ -41,6 +41,8 @@ export default function QuickSearch({ locale, url }: { readonly locale: Locale; 
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  // Enter pressed before the index arrived: open the best match as soon as it does (written in handlers only).
+  const pendingEnter = useRef<string | null>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [searchIndex, setIndex] = useState<IndexLoad>({ state: 'idle' });
@@ -56,7 +58,13 @@ export default function QuickSearch({ locale, url }: { readonly locale: Locale; 
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           return response.json() as Promise<SearchItem[]>;
         })
-        .then((items) => setIndex({ state: 'ready', items }))
+        .then((items) => {
+          setIndex({ state: 'ready', items });
+          const waiting = pendingEnter.current;
+          pendingEnter.current = null;
+          const target = waiting === null ? undefined : searchItems(items, waiting)[0];
+          if (target !== undefined) window.location.assign(target.href);
+        })
         .catch((error: unknown) => {
           console.error('Search index failed to load', error);
           setIndex({ state: 'failed' });
@@ -85,6 +93,10 @@ export default function QuickSearch({ locale, url }: { readonly locale: Locale; 
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive((results.length + active + step) % Math.max(1, results.length));
     } else if (event.key === 'Enter') {
+      if (searchIndex.state !== 'ready') {
+        pendingEnter.current = event.currentTarget.value;
+        return;
+      }
       const target = results[active];
       if (target !== undefined) window.location.assign(target.href);
     }
