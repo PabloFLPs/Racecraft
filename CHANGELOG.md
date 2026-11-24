@@ -3,6 +3,30 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.39.0 — 2026-11-24
+
+### Features
+
+- **debrief:** stewards' notes on the Stock Car pages (59a789a)
+
+## 0.38.0 — 2026-11-24
+
+### Features
+
+- **lab:** Curvelo in 3D, with the Elevation Lab's track explorer (5ac5a92)
+
+## 0.37.0 — 2026-11-24
+
+### Features
+
+- **debrief:** Stock Car and Curvelo pages in every build (c542013)
+
+## 0.36.0 — 2026-11-24
+
+### Features
+
+- **pipeline:** download the OSM export and read the DEM tile remotely (233b58d)
+
 ## 0.35.3 — 2026-11-24
 
 ### Fixes
