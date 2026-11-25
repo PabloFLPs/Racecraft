@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.40.0 — 2026-11-24
+
+### Features
+
+- **web:** Experimentos hub; the Curvelo relief leaves the Stock Car section (044c4c0)
+
 ## 0.39.0 — 2026-11-24
 
 ### Features
