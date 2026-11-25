@@ -113,12 +113,14 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     show" list, inverted-grid note, recorded start order; e2e + axe.
     ✅ (2026-11-24, night, schema 16) in every build (no flag), `/stock-car/` index + nav item; the
     stewards' notes shown as printed.
+    ✅ (2026-11-24, night) `/experimentos/` hub (header item) lists Stock Car and the Curvelo relief
+    separately; the relief moved to `/circuitos/curvelo/` (URLs by content, Pablo's choice).
     Open, needs Pablo: the qualifying sheet (to show the qualifying order beside the recorded start);
     what the RES S/Q/A letter and the VAV Speed column are (ask Chronon in the courtesy e-mail).
 8.4 Curvelo relief from OSM + Copernicus GLO-30, labelled low precision; derived track JSON under ODbL.
     ✅ (2026-11-24) core (`src/core/track/terrain.ts`) and tests.
     ✅ (2026-11-24) OSM and GeoTIFF readers (D6: `geotiff`), crop in `.cache/dem/`, gates passed,
-    page `/stock-car/relevo/curvelo/` with label, cited accuracy, notices, ODbL track file + note.
+    page `/circuitos/curvelo/` (was `/stock-car/relevo/curvelo/`) with label, cited accuracy, notices, ODbL track file + note.
     ✅ (2026-11-24, night) OSM and DEM download steps (DEM by HTTP range from the AWS bucket); the
     page gets the Elevation Lab's 3D explorer (no speed: fixed playback pace, stated).
     Open: place the distance origin at the start/finish line (needs its position: not tagged in the

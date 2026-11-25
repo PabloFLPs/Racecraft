@@ -1,6 +1,7 @@
-# Lint, types, unit tests, build and e2e on every push and pull request.
-# Data comes from TracingInsights through the pipeline; .cache/ is cached between runs so a push
-# without new races does not download anything.
+# Lint, types, unit tests, build and e2e on every push and pull request (no scheduled run).
+# `npm run data` downloads what .cache/ lacks: TracingInsights (F1), Chronon timing PDFs (Stock Car),
+# the OpenStreetMap export and the Copernicus DEM crop (Curvelo relief). .cache/ is cached between
+# runs, so a push with nothing new downloads nothing. A failed download fails the job (data/report.json).
 name: CI
 
 on:

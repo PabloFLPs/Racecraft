@@ -1,6 +1,6 @@
 # Arquitetura
 
-Status: corresponde ao código na v0.7. Decisões: [adr/](adr/). English: [architecture.md](architecture.md).
+Status: corresponde ao código na v0.40 (com os experimentos). Decisões: [adr/](adr/). English: [architecture.md](architecture.md).
 
 ## O formato em uma figura
 
@@ -8,6 +8,7 @@ Status: corresponde ao código na v0.7. Decisões: [adr/](adr/). English: [archi
 flowchart LR
   subgraph Build
     TI[(TracingInsights<br/>JSON no GitHub)] -->|fetch + .cache/| P[src/pipeline<br/>client · adapters · CLI]
+    EX[(PDFs da Chronon · API do OSM<br/>Copernicus DEM na AWS)] -->|fetch + .cache/| P
     P -->|RaceSession, LapTrace| A[src/application<br/>buildDebrief · buildTrackPage]
     A --> C[src/core<br/>corrida · pista · física]
     A -->|JSON Debrief / TrackPage| D[(data/)]
@@ -24,6 +25,10 @@ Duas metades, ligadas por arquivos:
 
 1. **`npm run data`** (Node) lê os dados públicos, roda o domínio e grava um JSON por corrida e por
    pista em `data/`. Lento, depende de rede, roda depois de cada GP.
+   Também gera os experimentos: debriefs da Stock Car a partir dos PDFs de cronometragem da Chronon
+   (`buildTimingDebrief`, `series: 'stock-car'`, bloco `timingOnly`) e o relevo de Curvelo a partir do
+   OSM e do Copernicus (`buildReliefPage`). Esses arquivos também vão para `.cache/`; ver
+   [data-pipeline.md](data-pipeline.md).
 2. **`npm run build`** (Astro) lê `data/` via content collections e gera todas as páginas nos dois
    idiomas como HTML estático. Rápido, sem rede, determinístico.
 
@@ -36,8 +41,8 @@ relevo 3D, lições, desafio, exportação) hidratam como ilhas React, e elas ch
 | Camada | Pasta | Responsabilidade | Depende de |
 | --- | --- | --- | --- |
 | Domínio | `src/core/race`, `src/core/track` | Classificação, fases, janelas de troca, stints, paradas e duelos, telemetria, insights (fatos), duelo, "E se…"; perfil de altitude, física de frenagem, leitura das zonas, julgamento do desafio | nada |
-| Aplicação | `src/application` | Casos de uso com portas e relógio injetado; contratos dos datasets e versões de schema | core |
-| Infraestrutura | `src/pipeline` | Cliente HTTP + cache, parsing colunar, adapters, CLI com concorrência limitada, fallback para o classificatório, relatório | core, aplicação, Node |
+| Aplicação | `src/application` | Casos de uso com portas e relógio injetado (`buildDebrief`, `buildTrackPage`, `buildTimingDebrief`, `buildReliefPage`); contratos dos datasets e versões de schema | core |
+| Infraestrutura | `src/pipeline` | Cliente HTTP + cache, parsing colunar, adapters (JSON do TracingInsights, PDF da Chronon com `pdfjs-dist`, XML do OSM, GeoTIFF com `geotiff`), CLI com concorrência limitada, fallback para o classificatório, relatório | core, aplicação, Node |
 | Apresentação | `src/pages`, `src/components`, `src/islands`, `src/layouts`, `src/lib`, `src/i18n`, `src/content` | Rotas, view models, gráficos, ilhas, textos | core, tipos da aplicação |
 
 `tests/unit/architecture.test.ts` lê todos os imports e falha se uma camada sair da sua coluna.

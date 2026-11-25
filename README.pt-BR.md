@@ -9,13 +9,19 @@ cronometragem. Projeto pessoal (proprietário, ver [LICENSE](LICENSE)). English:
 - **Lab de relevo** (`/lab/<ano>/<pista>/`): pista em 3D com a altitude real e volta animada, perfil
   de altitude, duas lições de física, cada zona de frenagem real lida (inclinação, crista/compressão)
   e um desafio de frenagem sobre o relevo real.
+- **Experimentos** (`/experimentos/`), com o selo "Experimental" em cada página:
+  - **Stock Car** (`/stock-car/<ano>/<etapa>/<corrida>/`): debriefs só com os PDFs oficiais de
+    cronometragem da Chronon (posições, tempos de volta e de setor, stints, um provável safety car
+    estimado pelos tempos).
+  - **Relevo de Curvelo** (`/circuitos/curvelo/`): o Circuito dos Cristais em 3D e o perfil de altitude,
+    a partir do Copernicus DEM e do OpenStreetMap, com baixa precisão.
 - PT-BR em `/`, inglês em `/en/`.
 
 ## Começando
 
 ```bash
 nvm use && npm install
-npm run data   # baixa e guarda em cache os dados públicos, gera data/
+npm run data   # baixa e guarda em cache os dados públicos (ver Fontes de dados), gera data/
 npm run dev    # http://localhost:4321
 ```
 
@@ -25,3 +31,21 @@ duplicar). Arquitetura em português: [docs/architecture.pt-BR.md](docs/architec
 ## Contato
 
 Bugs, ideias ou pedidos de remoção: [Pablo FELPs no GitHub](https://github.com/PabloFLPs).
+
+## Fontes de dados
+
+`npm run data` baixa o que falta para `.cache/` (fora do git), uma vez por arquivo, e refaz `data/`:
+
+| Fonte | Para quê | Fica em |
+| --- | --- | --- |
+| TracingInsights (JSON no GitHub, Apache-2.0) | Debriefs de F1 e o lab | `.cache/<ano>/…` |
+| PDFs de cronometragem da Chronon (Stock Car) | Debriefs da Stock Car | `.cache/stockcar/<ano>/` (nunca vão para o git nem para o site) |
+| API do OpenStreetMap (ODbL) | Traçado de Curvelo | `.cache/osm/curvelo.osm` |
+| Copernicus DEM GLO-30, AWS Open Data | Altitude de Curvelo (leitura por partes, só os blocos necessários) | `.cache/dem/curvelo-crop.json` |
+
+Com `--offline`, só o que já está em `.cache/`. Um arquivo faltando ou um download que falhou entra em
+`data/report.json` e faz `npm run data` terminar com erro, no seu computador e no CI. O CI
+(`.github/workflows/ci.yml`) roda a cada push e pull request, recupera `.cache/` do cache e roda
+`npm run data` com internet; não há execução agendada. Licenças, créditos e limites:
+[docs/data-sources.md](docs/data-sources.md); como cada etapa funciona: [docs/data-pipeline.md](docs/data-pipeline.md).
+

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: matches the code at v0.7. Decisions behind it: [adr/](adr/). Português: [architecture.pt-BR.md](architecture.pt-BR.md).
+Status: matches the code at v0.40 (experiments added). Decisions behind it: [adr/](adr/). Português: [architecture.pt-BR.md](architecture.pt-BR.md).
 
 ## The shape in one picture
 
@@ -8,6 +8,7 @@ Status: matches the code at v0.7. Decisions behind it: [adr/](adr/). Português:
 flowchart LR
   subgraph Build time
     TI[(TracingInsights<br/>raw GitHub JSON)] -->|fetch + .cache/| P[src/pipeline<br/>client · adapters · CLI]
+    EX[(Chronon PDFs · OSM API<br/>Copernicus DEM on AWS)] -->|fetch + .cache/| P
     P -->|RaceSession, LapTrace| A[src/application<br/>buildDebrief · buildTrackPage]
     A --> C[src/core<br/>race · track · physics]
     A -->|Debrief / TrackPage JSON| D[(data/)]
@@ -24,6 +25,10 @@ Two halves, joined by files:
 
 1. **`npm run data`** (Node) reads public timing data, runs the domain, writes one JSON dataset per
    race and per circuit into `data/`. Slow, network-bound, run after each Grand Prix.
+   It also builds the experiments: Stock Car debriefs from Chronon's timing PDFs
+   (`buildTimingDebrief`, `series: 'stock-car'`, `timingOnly` block) and the Curvelo relief from
+   OSM + Copernicus (`buildReliefPage`). Their files download into `.cache/` too; see
+   [data-pipeline.md](data-pipeline.md).
 2. **`npm run build`** (Astro) reads `data/` through content collections and renders every page
    in both locales as static HTML. Fast, no network, deterministic.
 
@@ -36,8 +41,8 @@ pipeline and tests use, so there is one implementation of every rule.
 | Layer | Folder | Responsibility | Depends on |
 | --- | --- | --- | --- |
 | Domain | `src/core/race`, `src/core/track` | Classification, phases, switch windows, stints, pit stops and battles, telemetry set, insights (facts), duel, what-if; elevation profile, braking physics, zone reading, challenge judgement | nothing |
-| Application | `src/application` | Use cases: `buildDebrief(session, telemetryPort, source, generatedAt: Date)`, `buildTrackPage(inputs, lapCount, source, generatedAt: Date)`. Dataset contracts + schema versions | core |
-| Infrastructure | `src/pipeline` | HTTP + cache client, columnar parsing, adapters to domain types, CLI with bounded concurrency, Qualifying fallback, report | core, application, Node |
+| Application | `src/application` | Use cases: `buildDebrief(session, telemetryPort, source, generatedAt: Date)`, `buildTrackPage(inputs, lapCount, source, generatedAt: Date)`, `buildTimingDebrief` (timing sheets only), `buildReliefPage` (terrain). Dataset contracts + schema versions | core |
+| Infrastructure | `src/pipeline` | HTTP + cache client, columnar parsing, adapters to domain types (TracingInsights JSON, Chronon PDF via `pdfjs-dist`, OSM XML, GeoTIFF via `geotiff`), CLI with bounded concurrency, Qualifying fallback, report | core, application, Node |
 | Presentation | `src/pages`, `src/components`, `src/islands`, `src/layouts`, `src/lib`, `src/i18n`, `src/content` | Routes, view models (`src/lib/debrief-view.ts`), charts, islands, words | core, application types |
 
 `tests/unit/architecture.test.ts` parses every import and fails if a layer reaches outside its column.

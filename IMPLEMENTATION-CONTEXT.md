@@ -3,6 +3,17 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-24 (night, 2) — Experimentos hub; documentation of the data sources
+
+- **Pablo's choices:** one header item "Experimentos" → `/experimentos/` (Stock Car and the Curvelo
+  relief as separate entries); URLs by content: Stock Car stays at `/stock-car/…`, the relief moves to
+  `/circuitos/curvelo/`. Header highlight covers all three prefixes; breadcrumbs link to the hub; the
+  relief and the hub get their own footer credit.
+- **Docs:** README (EN/PT) gets the experiments and a "Data sources" table (what downloads, where it is
+  cached, `--offline`, failures, CI on push/PR with no schedule); AGENTS.md gets the sources, the
+  sandbox limit and the two pipeline packages; architecture (EN/PT) gets the extra sources and use
+  cases; the CI header comment lists every download.
+
 ## 2026-11-24 (night) — Stock Car in the build, downloads, Curvelo in 3D
 
 - **Pablo's decision:** the Stock Car pages and the relief ship with the site (ADR 0017 addendum; basis:

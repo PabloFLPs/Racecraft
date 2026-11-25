@@ -64,3 +64,9 @@ braking physics have no input there.
   terrain (OSM plan in metres, DEM altitude and gradient). Without speed data it draws no speed line or
   braking, shows no km/h, and plays back at a fixed 100 km/h, which the page says. Still no braking
   model (D5). "Altitude ao longo da volta" is unchanged.
+
+## Addendum (2026-11-24, night): its own section
+
+Pablo's choice: the relief isn't about Stock Car, so it leaves that section. It moves to
+`/circuitos/curvelo/` (+ `/en/`), listed in the `/experimentos/` hub beside Stock Car; URLs describe the
+content, so an experiment that graduates keeps its address. Its footer credits Copernicus and OSM only.

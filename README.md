@@ -9,6 +9,11 @@ A personal project (proprietary, see [LICENSE](LICENSE)). Português: [README.pt
 - **Elevation lab** (`/lab/<year>/<track>/`): the track in 3D at its real altitude with lap playback,
   elevation profile, two physics lessons, every real braking zone read for slope and crest/compression,
   and a braking challenge on the real elevation.
+- **Experiments** (`/experimentos/`), marked "Experimental" on every page:
+  - **Stock Car** (`/stock-car/<year>/<round>/<race>/`): debriefs from Chronon's official timing PDFs
+    only (positions, lap and sector times, stints, a likely safety car estimated from lap times).
+  - **Curvelo relief** (`/circuitos/curvelo/`): Circuito dos Cristais in 3D and its altitude profile
+    from Copernicus DEM + OpenStreetMap, low precision.
 - PT-BR at `/`, English at `/en/`.
 
 ## Quick start
@@ -16,7 +21,7 @@ A personal project (proprietary, see [LICENSE](LICENSE)). Português: [README.pt
 ```bash
 nvm use               # Node ≥ 22.23 (see .nvmrc); TypeScript runs natively in Node for the pipeline
 npm install
-npm run data          # download + cache public data, write data/ (≈ 10 s with a warm cache)
+npm run data          # download + cache public data (see Data sources), write data/
 npm run dev           # http://localhost:4321
 ```
 
@@ -36,7 +41,7 @@ npm run dev           # http://localhost:4321
 ```
 src/core/          pure domain: race analysis, strategy, insights, duel, what-if, track profile, physics
 src/application/   use cases (build a Debrief / TrackPage) behind ports — no I/O
-src/pipeline/      Node only: TracingInsights client + cache, adapters, CLI that writes data/
+src/pipeline/      Node only: download + cache (TracingInsights, Chronon, OSM, Copernicus), adapters, CLI
 src/i18n/          locales, formatting, PT-BR (source) and EN messages, insight writers
 src/components/    Astro + React components that render on the server (charts are React SVG)
 src/islands/       React components that hydrate in the browser (pickers, duel, 3D, challenge, export)
@@ -45,6 +50,23 @@ src/content/       MDX lessons per locale
 data/              generated datasets (gitignored) · .cache/ raw upstream files (gitignored)
 docs/              architecture, data pipeline, methods, design, ADRs
 ```
+
+## Data sources
+
+`npm run data` downloads what is missing into `.cache/` (gitignored), once per file, and rebuilds `data/`:
+
+| Source | For | Cached as |
+| --- | --- | --- |
+| TracingInsights (GitHub JSON, Apache-2.0) | F1 debriefs and the lab | `.cache/<year>/…` |
+| Chronon timing PDFs (Stock Car) | Stock Car debriefs | `.cache/stockcar/<year>/` (never committed or served) |
+| OpenStreetMap API (ODbL) | Curvelo centreline | `.cache/osm/curvelo.osm` |
+| Copernicus DEM GLO-30, AWS Open Data | Curvelo altitude (HTTP range reads, only the tiles needed) | `.cache/dem/curvelo-crop.json` |
+
+`--offline` uses only `.cache/`. A missing file or a failed download is listed in `data/report.json`
+and makes `npm run data` exit non-zero, locally and in CI. CI (`.github/workflows/ci.yml`) runs on every
+push and pull request, restores `.cache/` from its cache and runs `npm run data` online; there is no
+scheduled run. Licences, credits and limits: [docs/data-sources.md](docs/data-sources.md); how each
+step works: [docs/data-pipeline.md](docs/data-pipeline.md).
 
 ## Documentation
 
