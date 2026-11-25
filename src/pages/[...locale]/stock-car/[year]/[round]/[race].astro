@@ -104,13 +104,13 @@ const sections = [
 ---
 <Base locale={locale} title={title} description={subtitle} dataAsOfIso={meta.generatedAtIso} dataCredit={s.footer}>
   <header class="pt-6">
-    <p class="text-sm text-fog">{s.breadcrumb} / {entry.year}</p>
+    <p class="text-sm text-fog"><a class="underline decoration-line underline-offset-4 hover:text-chalk" href={localePath(locale, '/experimentos/')}>{t.experiments.title}</a> / Stock Car / {entry.year}</p>
     <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{s.badge}</span></p>
     <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{kindTitle}<span class="mt-2 block text-2xl font-[650] text-fog md:text-3xl">{s.heading(meta.circuitName.split(', ').at(-1) ?? meta.circuitName, meta.year)}</span></h1>
     <p class="mt-3 text-fog">{subtitle}</p>
     <p class="measure mt-3">{s.intro}</p>
     <p class="mt-2 text-sm font-semibold" data-source-line>{s.source}</p>
-    {hasRelief && <p class="mt-1 text-sm"><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/stock-car/relevo/curvelo/')}>{t.relief.link}</a></p>}
+    {hasRelief && <p class="mt-1 text-sm"><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/circuitos/curvelo/')}>{t.relief.link}</a></p>}
     {siblings.length > 0 && (
       <p class="mt-2 text-sm">{s.otherRace}: {siblings.map((other) => <a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${other.year}/${other.round}/${other.race}/`)}>{s.kind[other.debrief.timingOnly?.race.kind ?? 'main']}</a>)}</p>
     )}

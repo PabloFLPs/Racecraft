@@ -1,0 +1,43 @@
+---
+// Experimentos hub: what lives outside the F1 debrief and lab, each kept separate (Stock Car timing,
+// circuit relief from terrain). URLs describe the content (/stock-car/, /circuitos/), so an experiment
+// that graduates keeps its address.
+import Base from '../../../layouts/Base.astro';
+import { reliefPages, stockCarRaces } from '../../../lib/experiments.ts';
+import { i18n } from '../../../i18n/index.ts';
+import { localeFromParam, localeParam, localePath, LOCALES } from '../../../i18n/locales.ts';
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({ params: { locale: localeParam(locale) } }));
+}
+
+const locale = localeFromParam(Astro.params.locale);
+const { t } = i18n(locale);
+const e = t.experiments;
+const races = await stockCarRaces();
+const reliefs = await reliefPages();
+const entries = [
+  ...(races.length > 0 ? [{ href: localePath(locale, '/stock-car/'), title: e.stockCar.title, lede: e.stockCar.lede, detail: e.stockCar.count(races.length), source: t.stockCar.source, id: 'stock-car' }] : []),
+  ...reliefs.map(({ slug, page }) => ({ href: localePath(locale, `/circuitos/${slug}/`), title: t.relief.title(page.meta.circuitName), lede: e.relief.lede, detail: '', source: t.relief.source, id: `relief-${slug}` })),
+];
+---
+<Base locale={locale} title={e.title} description={e.lede} dataCredit={e.footer}>
+  <header class="pt-6">
+    <h1 class="display mt-2 text-4xl sm:text-5xl md:text-7xl">{e.title}</h1>
+    <p class="measure mt-3">{e.lede}</p>
+  </header>
+  {entries.length === 0 ? <p class="note mt-8">{e.empty}</p> : (
+    <ul class="mt-8 grid gap-6 md:grid-cols-2" data-experiments>
+      {entries.map((entry) => (
+        <li data-experiment={entry.id}>
+          <a class="group block h-full border-l-2 border-line py-1 pl-4 no-underline hover:border-accent" href={entry.href}>
+            <span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent">{e.badge}</span>
+            <span class="heading mt-2 block text-2xl decoration-accent decoration-2 group-hover:underline">{entry.title}</span>
+            <span class="measure mt-2 block text-fog">{entry.lede}</span>
+            <span class="mt-2 block text-sm font-semibold">{entry.source}{entry.detail !== '' && <span class="font-normal text-fog"> · {entry.detail}</span>}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</Base>

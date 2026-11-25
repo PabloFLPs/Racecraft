@@ -26,8 +26,10 @@ const AUTHOR_URL = 'https://github.com/PabloFLPs';
 const nav = [
   { href: localePath(locale, '/debrief/'), label: t.site.nav.debrief },
   { href: localePath(locale, '/lab/'), label: t.site.nav.lab },
-  { href: localePath(locale, '/stock-car/'), label: t.site.nav.stockCar },
+  // The hub also lights up on the pages it lists (Stock Car, circuits).
+  { href: localePath(locale, '/experimentos/'), label: t.site.nav.experiments, also: [localePath(locale, '/stock-car/'), localePath(locale, '/circuitos/')] },
 ];
+const isActive = (item: { readonly href: string; readonly also?: readonly string[] }): boolean => [item.href, ...(item.also ?? [])].some((prefix) => pathname.startsWith(prefix));
 
 const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
 ---
@@ -70,7 +72,7 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
       </a>
       <nav aria-label={t.site.nav.home} class="flex gap-4 text-sm">
         {nav.map((item) => (
-          <a href={item.href} class:list={['no-underline', pathname.startsWith(item.href) ? 'text-chalk underline decoration-accent decoration-2' : 'text-fog hover:text-chalk']} aria-current={pathname.startsWith(item.href) ? 'page' : undefined}>{item.label}</a>
+          <a href={item.href} class:list={['no-underline', isActive(item) ? 'text-chalk underline decoration-accent decoration-2' : 'text-fog hover:text-chalk']} aria-current={isActive(item) ? 'page' : undefined}>{item.label}</a>
         ))}
       </nav>
       <div class="ml-auto flex items-center gap-3">
@@ -106,7 +108,7 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
           <ul class="mt-2 space-y-1.5 text-fog">
             <li><a class="hover:text-chalk" href={localePath(locale, '/debrief/')}>{t.site.nav.debrief}</a></li>
             <li><a class="hover:text-chalk" href={localePath(locale, '/lab/')}>{t.site.nav.lab}</a></li>
-            <li><a class="hover:text-chalk" href={localePath(locale, '/stock-car/')}>{t.site.nav.stockCar}</a></li>
+            <li><a class="hover:text-chalk" href={localePath(locale, '/experimentos/')}>{t.site.nav.experiments}</a></li>
             <li><a class="hover:text-chalk" href={localePath(locale, '/glossary/')}>{t.glossary.title}</a></li>
             <li><a class="hover:text-chalk" href={switchLocalePath(pathname, other)} hreflang={LANGUAGE_TAG[other]} lang={LANGUAGE_TAG[other]}>{t.site.nav.switchTo}</a></li>
           </ul>

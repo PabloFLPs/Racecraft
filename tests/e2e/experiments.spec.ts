@@ -76,7 +76,7 @@ test.describe('Stock Car debriefs (experimental)', () => {
 });
 
 test.describe('Curvelo relief (experimental)', () => {
-  const RELIEF = '/stock-car/relevo/curvelo/';
+  const RELIEF = '/circuitos/curvelo/';
 
   test('precision label, cited accuracy, notices and estimated corners', async ({ page }) => {
     await openOrSkip(page, RELIEF);
@@ -116,4 +116,25 @@ test.describe('Curvelo relief (experimental)', () => {
       expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
     });
   }
+});
+
+test.describe('Experimentos hub', () => {
+  test('lists Stock Car and the Curvelo relief separately, and the header marks the section on each', async ({ page }) => {
+    await openOrSkip(page, '/experimentos/');
+    await expect(page.locator('[data-experiment="stock-car"] a')).toHaveAttribute('href', '/stock-car/');
+    await expect(page.locator('[data-experiment="relief-curvelo"] a')).toHaveAttribute('href', '/circuitos/curvelo/');
+    await expect(page.locator('footer')).toContainText('© OpenStreetMap contributors');
+    await expect(page.locator('footer')).not.toContainText('TracingInsights');
+    for (const path of ['/experimentos/', '/stock-car/', '/circuitos/curvelo/']) {
+      await page.goto(path);
+      await expect(page.locator('header nav a[aria-current="page"]')).toHaveText('Experimentos');
+    }
+  });
+
+  test('the Stock Car index no longer lists the relief; its breadcrumb leads back to the hub', async ({ page }) => {
+    await openOrSkip(page, '/en/stock-car/');
+    await expect(page.locator('a[href*="/circuitos/"]')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Experiments' }).first().click();
+    await expect(page).toHaveURL(/\/en\/experimentos\/$/);
+  });
 });
