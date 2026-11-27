@@ -129,7 +129,9 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
   </body>
 </html>
 <script>
-  // Theme toggle: flips data-theme, remembers the choice, and eases colours only during the switch.
+  // Theme toggle: flips data-theme and remembers the choice. Where view transitions exist (and motion is
+  // welcome) the switch is one cross-fade of a page snapshot; colour transitions on every element made
+  // race pages stall (~0.2 s of style work). Elsewhere the switch is instant.
   const toggle = document.getElementById('theme-toggle');
   const sync = (): void => {
     const light = document.documentElement.dataset['theme'] === 'light';
@@ -141,17 +143,27 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
   toggle?.addEventListener('click', () => {
     const root = document.documentElement;
     const next = root.dataset['theme'] === 'light' ? 'dark' : 'light';
-    root.classList.add('theme-switching');
-    if (next === 'light') root.dataset['theme'] = 'light';
-    else delete root.dataset['theme'];
-    try {
-      localStorage.setItem('racecraft:theme', next);
-    } catch (error: unknown) {
-      console.warn('Theme choice not saved (storage unavailable)', error);
+    const apply = (): void => {
+      if (next === 'light') root.dataset['theme'] = 'light';
+      else delete root.dataset['theme'];
+      try {
+        localStorage.setItem('racecraft:theme', next);
+      } catch (error: unknown) {
+        console.warn('Theme choice not saved (storage unavailable)', error);
+      }
+      sync();
+      window.dispatchEvent(new CustomEvent('racecraft:theme', { detail: next }));
+    };
+    const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!motion || typeof document.startViewTransition !== 'function') {
+      apply();
+      return;
     }
-    sync();
-    window.dispatchEvent(new CustomEvent('racecraft:theme', { detail: next }));
-    window.setTimeout(() => root.classList.remove('theme-switching'), 300);
+    root.classList.add('theme-switching');
+    document
+      .startViewTransition(apply)
+      .finished.catch((error: unknown) => console.warn('Theme cross-fade skipped', error))
+      .finally(() => root.classList.remove('theme-switching'));
   });
 </script>
 <style>

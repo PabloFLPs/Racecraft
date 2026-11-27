@@ -65,8 +65,6 @@
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 3px; transition: outline-offset 120ms var(--ease-out); }
   a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color 150ms var(--ease-out), color 150ms var(--ease-out); }
   a:hover { text-decoration-color: var(--color-accent); }
-  /* Theme switch: colours ease for 250 ms, only while switching (class set by the toggle). */
-  .theme-switching, .theme-switching * { transition: background-color 250ms var(--ease-out), border-color 250ms var(--ease-out), color 250ms var(--ease-out), fill 250ms var(--ease-out) !important; }
   ::selection { background: color-mix(in srgb, var(--color-medium) 40%, transparent); }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -194,5 +192,10 @@ li.search-result[aria-selected='true'] .text-fog { color: var(--color-chalk); }
   ::view-transition-old(root) { animation: fade-out-vt 120ms var(--ease-out) both; }
   ::view-transition-new(root) { animation: fade-in 180ms var(--ease-out) both; }
   header.site-header { view-transition-name: site-header; }
+  /* Theme switch (Base.astro): the new theme fades in over a still snapshot of the old one. A view
+     transition rather than per-element colour transitions, which cost ~0.2 s of style work on a
+     3,500-element race page (2026-11-27). */
+  :root.theme-switching::view-transition-old(root) { animation: none; }
+  :root.theme-switching::view-transition-new(root) { animation: fade-in 250ms var(--ease-out) both; }
 }
 @keyframes fade-out-vt { to { opacity: 0; } }

@@ -17,6 +17,11 @@ Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the age
   runs `astro sync` first. The online downloads all worked from GitHub's runners. The mobile quick-search
   test flaked: React hydrates islands in `startTransition`, so `ssr` is gone before the Ctrl+K listener
   exists; the test now presses until the dialog opens (30/30 repeated runs).
+- **Theme switch lag (Pablo, on production):** reproduced on a local production build too (not
+  Vercel-specific): the `.theme-switching *` rule started colour transitions on every element, ~0.2 s of
+  style work on a race page (3,500 elements; 1.0–1.6 s at 4× CPU throttle). **Proposed:** the switch is
+  now one `document.startViewTransition()` cross-fade (instant without support or with reduced motion):
+  0.27–0.42 s at 4× throttle on the same page, lab 0.3 → 0.14 s.
 - **Also:** `site` set to the real URL (share images, canonical links); `scripts/version.ts` keeps
   `package-lock.json`'s version in step, and the lock is committed. The handoff Markdown file was deleted.
 
