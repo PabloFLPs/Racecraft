@@ -5,7 +5,7 @@ import { defineConfig } from 'astro/config';
 
 // Static site: every race and track page is generated at build time from data/ (see docs/architecture.md).
 export default defineConfig({
-  site: 'https://racecraft.local',
+  site: 'https://racecraft-page.vercel.app',
   output: 'static',
   trailingSlash: 'always',
   integrations: [react(), mdx()],
