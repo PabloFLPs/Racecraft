@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.41.0 — 2026-11-27
+
+### Features
+
+- **pipeline:** --refresh-days downloads recent races again (c7be5b5)
+
 ## 0.40.2 — 2026-11-27
 
 ### Fixes
