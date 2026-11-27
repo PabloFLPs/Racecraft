@@ -32,10 +32,10 @@ secret):
 | Secret | Where to get it |
 | --- | --- |
 | `VERCEL_TOKEN` | vercel.com → Account Settings → Tokens → Create, scoped to the account or team that owns the project |
-| `VERCEL_ORG_ID` | `orgId` in `.vercel/project.json` after `npx vercel link` in the repo (or the account/team ID in its General settings) |
-| `VERCEL_PROJECT_ID` | `projectId` in the same file (or Project → Settings → General → Project ID) |
+| `VERCEL_ORG_ID` | `orgId` written by `npx vercel link` in the repo: in `.vercel/project.json`, or in `.vercel/repo.json` (`projects[0].orgId`) with newer CLIs |
+| `VERCEL_PROJECT_ID` | `projectId` in `project.json`, or `projects[0].id` in `repo.json` (also Project → Settings → General) |
 
-`.vercel/` is gitignored. Until all three secrets exist the workflow skips the Vercel steps and runs
+`.vercel/` and `.env*` (the link also writes `.env.local`) are gitignored. Until all three secrets exist the workflow skips the Vercel steps and runs
 as a plain check, so pushing before the setup is safe.
 
 ## Limits
