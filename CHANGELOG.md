@@ -3,6 +3,36 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.45.1 — 2026-11-27
+
+### Fixes
+
+- **web:** the open QA items on tables, charts and keyboard use (79dd81c)
+
+## 0.45.0 — 2026-11-27
+
+### Features
+
+- Curvelo relief from the start/finish line, and the full 4.42 km layout (a2b16f2)
+
+## 0.44.0 — 2026-11-27
+
+### Features
+
+- **web:** Content Security Policy and security headers (b5eb7a6)
+
+## 0.43.0 — 2026-11-27
+
+### Features
+
+- **web:** link previews on every page and the Not So Stock pages (aece111)
+
+## 0.42.0 — 2026-11-27
+
+### Features
+
+- **pipeline:** Not So Stock track-day sessions from MYLAPS Speedhive (aebc077)
+
 ## 0.41.0 — 2026-11-27
 
 ### Features
