@@ -86,3 +86,37 @@ export function circuitLoop(data: OsmData, expectedLengthM: number, tolerance: n
   if (passing.length !== 1) throw new OsmError(`${passing.length} closed raceway loops within ${tolerance * 100}% of ${expectedLengthM} m (found: ${describe})`);
   return passing[0] as CircuitLoop;
 }
+
+/**
+ * A layout made of a closed loop with one section swapped for another raceway way that leaves and
+ * rejoins it (Curvelo's full 4.42 km layout = the short loop + way 1422286879). Of the two ways to
+ * splice it in, keeps the one within `tolerance` of the published length; the loop's own order (the
+ * race direction) is kept.
+ */
+export function circuitWithDetour(data: OsmData, loopWayId: string, detourWayId: string, expectedLengthM: number, tolerance: number): CircuitLoop {
+  const loopWay = data.ways.find((way) => way.id === loopWayId);
+  const detour = data.ways.find((way) => way.id === detourWayId);
+  if (loopWay === undefined || detour === undefined) throw new OsmError(`Way ${loopWay === undefined ? loopWayId : detourWayId} is not in the export`);
+  const ring = loopWay.nodeIds.slice(0, -1);
+  const from = detour.nodeIds[0] as string, to = detour.nodeIds.at(-1) as string;
+  const i = ring.indexOf(from), j = ring.indexOf(to);
+  if (i < 0 || j < 0) throw new OsmError(`Way ${detourWayId} does not start and end on loop ${loopWayId}`);
+  const arc = (a: number, b: number): string[] => {
+    const ids: string[] = [];
+    for (let k = a; ; k = (k + 1) % ring.length) { ids.push(ring[k] as string); if (k === b) break; }
+    return ids;
+  };
+  const inner = detour.nodeIds.slice(1, -1);
+  // A: the loop from `to` round to `from`, then the detour forward. B: the loop from `from` to `to`, then the detour backwards.
+  const candidates = [[...arc(j, i), ...inner], [...arc(i, j), ...[...inner].reverse()]].map((ids) => {
+    const points = [...ids, ids[0] as string].map((id) => {
+      const point = data.nodes.get(id);
+      if (point === undefined) throw new OsmError(`Node ${id} is not in the export`);
+      return point;
+    });
+    return { wayId: `${loopWayId}+${detourWayId}`, name: loopWay.tags['name'] ?? null, points, lengthM: Math.round(loopLength(toLocalMetres(points, points[0] as LatLon)) * 10) / 10 };
+  });
+  const passing = candidates.filter((loop) => Math.abs(loop.lengthM - expectedLengthM) / expectedLengthM <= tolerance);
+  if (passing.length !== 1) throw new OsmError(`${passing.length} ways to splice way ${detourWayId} into ${loopWayId} within ${tolerance * 100}% of ${expectedLengthM} m (found: ${candidates.map((c) => `${c.lengthM} m`).join(', ')})`);
+  return passing[0] as CircuitLoop;
+}

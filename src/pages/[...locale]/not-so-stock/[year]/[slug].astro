@@ -25,7 +25,7 @@ const n = t.notSoStock;
 const page = entry.session;
 const meta = page.meta;
 const heading = n.heading(meta.eventName, f.date(meta.dateIso));
-const hasRelief = (await reliefPages()).some((relief) => relief.slug === 'curvelo');
+const hasRelief = (await reliefPages()).some((relief) => relief.slug === 'curvelo-completo');
 const byKey = new Map(page.entries.map((e) => [e.key, e]));
 const label = (key: string | undefined): string => {
   const e = key === undefined ? undefined : byKey.get(key);
@@ -58,7 +58,7 @@ const sections = [
     <p class="mt-3 text-fog">{heading.subtitle} · {meta.sessionName} · {f.num(meta.lengthKm, 2)} km</p>
     <p class="measure mt-3">{n.intro}</p>
     <p class="mt-2 text-sm font-semibold" data-source-line>{n.source} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href={meta.source.sessionUrl} rel="noopener">{n.sourceLink}</a></p>
-    {hasRelief && <p class="note mt-1">{n.layoutNote} <a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/circuitos/curvelo/')}>{t.relief.link}</a></p>}
+    {hasRelief && <p class="note mt-1">{n.layoutNote} <a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/circuitos/curvelo-completo/')}>{t.relief.linkFull}</a></p>}
   </header>
   <SectionNav label={t.debrief.nav.label} items={sections} />
 

@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CURVELO, generateRelief } from '../generate-relief.ts';
-import { circuitLoop, OsmError, parseOsm } from './osm.ts';
+import { circuitLoop, circuitWithDetour, OsmError, parseOsm } from './osm.ts';
 
 const M_PER_DEG = (6_371_008.8 * Math.PI) / 180;
 
@@ -63,5 +63,29 @@ describe.skipIf(!present)('Curvelo relief from the real OSM export and GLO-30 ti
     expect(page.relief.stats.minM).toBeGreaterThan(600);
     expect(page.relief.stats.maxM).toBeLessThan(800);
     expect(page.relief.stats.maxM - page.relief.stats.minM).toBeGreaterThan(5);
+  });
+});
+
+describe('circuitWithDetour', () => {
+  // A 1 km × 1 km square loop (anticlockwise, 5 nodes) and a detour leaving at node b, rejoining at c.
+  const d = 1 / 111.32; // ≈ 1 km of latitude in degrees
+  const nodes = new Map([
+    ['a', { lat: 0, lon: 0 }], ['b', { lat: 0, lon: d }], ['c', { lat: d, lon: d }], ['e', { lat: d, lon: 0 }],
+    ['x', { lat: 0, lon: 2 * d }], ['y', { lat: d, lon: 2 * d }],
+  ]);
+  const data = { nodes, ways: [
+    { id: 'loop', tags: { highway: 'raceway', name: 'Short' }, nodeIds: ['a', 'b', 'c', 'e', 'a'] },
+    { id: 'ext', tags: { highway: 'raceway' }, nodeIds: ['b', 'x', 'y', 'c'] },
+  ] };
+
+  it('swaps the section between the two junctions for the detour, keeping the loop’s order', () => {
+    const full = circuitWithDetour(data, 'loop', 'ext', 6000, 0.03);
+    expect(full.wayId).toBe('loop+ext');
+    expect(full.lengthM).toBeGreaterThan(5900);
+    expect(full.points.map((p) => `${p.lat > 0 ? 1 : 0}${p.lon > 1.5 * d ? 2 : p.lon > 0 ? 1 : 0}`)).toEqual(['11', '10', '00', '01', '02', '12', '11']);
+  });
+
+  it('throws when no splice matches the published length', () => {
+    expect(() => circuitWithDetour(data, 'loop', 'ext', 4420, 0.03)).toThrow(/ways to splice/);
   });
 });

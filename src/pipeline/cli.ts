@@ -17,7 +17,7 @@ import { EVENTS_BY_YEAR, publishedRaces, SEASONS, TRACK_SEASONS } from './source
 import { DataSourceError, TracingInsightsClient, type SessionRef } from './source/client.ts';
 import { CHRONON_RACES, ensureChrononFiles } from './source/chronon.ts';
 import { generateStockCarDebrief, roundTeamOrder, stockCarDatasetPath } from './generate-stock-car.ts';
-import { CURVELO, generateRelief, reliefDatasetPath } from './generate-relief.ts';
+import { generateRelief, reliefDatasetPath, TERRAIN_CIRCUITS } from './generate-relief.ts';
 import { generateNotSoStockSession, notSoStockDatasetPath } from './generate-not-so-stock.ts';
 import { SPEEDHIVE_SESSIONS } from './source/speedhive.ts';
 
@@ -128,14 +128,16 @@ async function main(): Promise<void> {
     failures.push(...result.failed.map(({ item, error }) => `experiments: stock-car ${item.year} ${item.roundSlug}/${item.raceSlug}: ${describeError(error)}`));
     console.info(`experiments: ${result.ok.length} Stock Car debrief(s), ${result.failed.length} failed`);
   }
-  // Curvelo relief (ADR 0018): a failed gate is reported, and nothing is published.
-  try {
-    const page = await generateRelief(CURVELO, cacheDir, generatedAt, values.offline);
-    await writeDataset(reliefDatasetPath(dataDir, CURVELO), page);
-    builtExperiments.push(`relief/${CURVELO.slug}`);
-    console.info(`experiments: ${CURVELO.slug} relief ok (${page.relief.lengthM} m, ${page.relief.stats.minM}–${page.relief.stats.maxM} m)`);
-  } catch (error: unknown) {
-    failures.push(`experiments: relief ${CURVELO.slug}: ${describeError(error)}`);
+  // Curvelo reliefs (ADR 0018): the short layout and the full one. A failed gate is reported, and nothing is published.
+  for (const circuit of TERRAIN_CIRCUITS) {
+    try {
+      const page = await generateRelief(circuit, cacheDir, generatedAt, values.offline);
+      await writeDataset(reliefDatasetPath(dataDir, circuit), page);
+      builtExperiments.push(`relief/${circuit.slug}`);
+      console.info(`experiments: ${circuit.slug} relief ok (${page.relief.lengthM} m, ${page.relief.stats.minM}–${page.relief.stats.maxM} m)`);
+    } catch (error: unknown) {
+      failures.push(`experiments: relief ${circuit.slug}: ${describeError(error)}`);
+    }
   }
 
   // Not So Stock Challenge (ADR 0020): track-day sessions from MYLAPS Speedhive.

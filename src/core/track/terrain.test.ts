@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRelief, loopGradientPct, reliefPlan, estimatedCorners, resampleLoop, sampleBilinear, smoothLoop, TerrainError, type ElevationGrid, type LatLon } from './terrain.ts';
+import { buildRelief, loopGradientPct, polylineMidpoint, reliefPlan, startLoopAt, estimatedCorners, resampleLoop, sampleBilinear, smoothLoop, TerrainError, type ElevationGrid, type LatLon } from './terrain.ts';
 
 const ORIGIN = { lat: -18.75, lon: -44.43 };
 const M_PER_DEG_LAT = (6_371_008.8 * Math.PI) / 180;
@@ -112,5 +112,27 @@ describe('pieces', () => {
     for (const corner of corners) expect(corner.turnDeg).toBeGreaterThan(150);
     expect(corners[0]?.distanceM).toBeGreaterThan(straight);
     expect(corners[0]?.distanceM).toBeLessThan(straight + Math.PI * radius);
+  });
+});
+
+describe('start/finish origin', () => {
+  // A square 0.001° on a side, anticlockwise from the south-west corner.
+  const square = [{ lat: 0, lon: 0 }, { lat: 0, lon: 0.001 }, { lat: 0.001, lon: 0.001 }, { lat: 0.001, lon: 0 }];
+
+  it('starts the loop at the point beside the anchor, keeping the order', () => {
+    const { points, offsetM } = startLoopAt(square, { lat: 0.0005, lon: 0.0012 });
+    expect(points[0]).toEqual({ lat: 0.0005, lon: 0.001 });
+    expect(points.slice(1)).toEqual([square[2], square[3], square[0], square[1]]);
+    expect(offsetM).toBeCloseTo(22.3, 0);
+  });
+
+  it('an anchor at a corner adds no duplicate point', () => {
+    const { points } = startLoopAt(square, { lat: 0.001, lon: 0.001 });
+    expect(points).toHaveLength(4);
+    expect(points[0]).toEqual(square[2]);
+  });
+
+  it('the midpoint of a polyline is halfway along it', () => {
+    expect(polylineMidpoint([{ lat: 0, lon: 0 }, { lat: 0, lon: 0.001 }, { lat: 0, lon: 0.003 }])).toEqual({ lat: 0, lon: 0.0015 });
   });
 });

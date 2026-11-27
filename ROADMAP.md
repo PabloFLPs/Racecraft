@@ -29,8 +29,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
     three Vercel secrets in GitHub. ✅ (2026-11-27) CSP + security headers (ADR 0021). Still open: drop
     `style-src-attr 'unsafe-inline'` by moving chart colours from style attributes to classes.
 1.5 ✅ (2026-11-27) Link previews on every page (card PNG, og:url, canonical, twitter:*), ADR 0012 addendum.
-1.6 ✅ (2026-11-27) Not So Stock Challenge demo (ADR 0020): one 2024 Speedhive session. Next: a relief of the
-    full 4.42 km layout (the session ran it); TechTime/Orbits CSV import if the organisers send files.
+1.6 ✅ (2026-11-27) Not So Stock Challenge demo (ADR 0020): one 2024 Speedhive session. ✅ full 4.42 km layout relief
+    (2026-11-27). Next: TechTime/Orbits CSV import if the organisers send files.
 1.4 ✅ (2026-11-24) Interlagos corner names checked against Mercedes-AMG F1 ("How the Interlagos Corners
     Got Their Names", 2025): T7 is Ferradura, T8 Laranjinha, T9 Pinheirinho (was T8), T13 Café (was
     Subida dos Boxes); T5 and T15 added. Wikipedia numbers some of these differently (older layout).
@@ -129,8 +129,8 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     page `/circuitos/curvelo/` (was `/stock-car/relevo/curvelo/`) with label, cited accuracy, notices, ODbL track file + note.
     ✅ (2026-11-24, night) OSM and DEM download steps (DEM by HTTP range from the AWS bucket); the
     page gets the Elevation Lab's 3D explorer (no speed: fixed playback pace, stated).
-    Open: place the distance origin at the start/finish line (needs its position: not tagged in the
-    OSM export); compare with a second source (SRTM) if Pablo wants a cross-check.
+    ✅ (2026-11-27) distance origin at the estimated start/finish line (beside the middle of the pit lane);
+    full 4.42 km layout page. Open: compare with a second source (SRTM) if Pablo wants a cross-check.
 8.5 GT World Challenge spike (local only): one public results file, car ≠ driver model.
     ✅ (2026-11-24) spike done (ADR 0019 addendum): the public 2026 files are classification PDFs with
     no per-lap times, sectors or driver per lap, so no parser. Revisit if SRO publishes a lap analysis.

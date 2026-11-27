@@ -70,3 +70,12 @@ braking physics have no input there.
 Pablo's choice: the relief isn't about Stock Car, so it leaves that section. It moves to
 `/circuitos/curvelo/` (+ `/en/`), listed in the `/experimentos/` hub beside Stock Car; URLs describe the
 content, so an experiment that graduates keeps its address. Its footer credits Copernicus and OSM only.
+
+## Addendum (2026-11-27) — start/finish origin and the full layout
+- Distance 0 was the first OSM node. OSM marks no start/finish line at Curvelo, so the loop now starts at
+  the point beside the middle of the pit lane (raceway way 677318164: 657 m, oneway, 12–18 m beside the
+  loop, joining it at both ends), labelled as an estimate on the page; an anchor over 40 m from the loop
+  fails the run. Schema 2 (`meta.startFinish`). Pablo asked for the origin (ROADMAP); the method is proposed.
+- Full 4.42 km layout (`/circuitos/curvelo-completo/`): OSM has no closed way for it; it is the "Curvelo
+  Short" loop with ~270 m swapped for way 1422286879 (`circuitWithDetour`), 4,420.9 m against 4,420 m
+  published. Same DEM tile, same pit lane. Not So Stock links to it (ADR 0020). Proposed.

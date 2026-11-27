@@ -65,6 +65,48 @@ export function toLocalMetres(points: readonly LatLon[], origin: LatLon): { read
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(b.x - a.x, b.y - a.y);
 
+/** The point halfway along an open polyline (by length). */
+export function polylineMidpoint(points: readonly LatLon[]): LatLon {
+  const first = points[0];
+  if (first === undefined) throw new Error('Empty polyline');
+  const xy = toLocalMetres(points, first);
+  const lengths = xy.slice(1).map((point, index) => distance(xy[index] as { x: number; y: number }, point));
+  let remaining = lengths.reduce((sum, value) => sum + value, 0) / 2;
+  for (let index = 0; index < lengths.length; index++) {
+    const segment = lengths[index] as number;
+    if (remaining <= segment && segment > 0) {
+      const a = points[index] as LatLon, b = points[index + 1] as LatLon, t = remaining / segment;
+      return { lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t };
+    }
+    remaining -= segment;
+  }
+  return points.at(-1) as LatLon;
+}
+
+/**
+ * The loop (open ring, race direction) rotated to start at the point nearest `anchor`, that point
+ * inserted on its segment. Returns the offset from the anchor to the loop (m) so a caller can reject a
+ * far anchor.
+ */
+export function startLoopAt(loop: readonly LatLon[], anchor: LatLon): { readonly points: LatLon[]; readonly offsetM: number } {
+  if (loop.length < 3) throw new Error('A loop needs at least 3 points');
+  const xy = toLocalMetres(loop, anchor);
+  let best = { index: 0, t: 0, d: Number.POSITIVE_INFINITY };
+  for (let index = 0; index < xy.length; index++) {
+    const a = xy[index] as { x: number; y: number }, b = xy[(index + 1) % xy.length] as { x: number; y: number };
+    const dx = b.x - a.x, dy = b.y - a.y, length2 = dx * dx + dy * dy;
+    const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / length2));
+    const d = Math.hypot(a.x + t * dx, a.y + t * dy);
+    if (d < best.d) best = { index, t, d };
+  }
+  const a = loop[best.index] as LatLon, b = loop[(best.index + 1) % loop.length] as LatLon;
+  const at = { lat: a.lat + (b.lat - a.lat) * best.t, lon: a.lon + (b.lon - a.lon) * best.t };
+  const after = [...loop.slice(best.index + 1), ...loop.slice(0, best.index + 1)];
+  const tail = best.t === 0 ? after.slice(0, -1) : after;
+  const points = best.t === 1 ? [at, ...after.slice(1)] : [at, ...tail];
+  return { points, offsetM: Math.round(best.d * 10) / 10 };
+}
+
 /** Closed loop: the last point joins the first. */
 export function loopLength(xy: readonly { readonly x: number; readonly y: number }[]): number {
   let total = 0;

@@ -20,6 +20,9 @@ Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the age
 - **Security (ROADMAP 1.3, ADR 0021, proposed):** Astro's hashed meta CSP (scripts and `<style>` by hash,
   `style-src-attr 'unsafe-inline'` for the 486 chart style attributes) + headers in vercel.json; e2e fails
   on any violation; CI checks the live headers after deploy.
+- **Relief:** distance 0 now beside the middle of the pit lane (OSM way 677318164; estimated, stated);
+  a full 4.42 km layout page spliced from OSM (4,420.9 m vs 4,420 published); wording no longer assumes
+  Stock Car. ADR 0018 addendum (proposed).
 - **Proposed:** thresholds 1.5× / 1.05× / 1.25× best; names exactly as published with removal on request;
   class colours from the team palette; the local cache was filled through Pablo's browser (sandbox and
   Mac VM shell cannot reach Speedhive; CI can).

@@ -183,3 +183,16 @@ test.describe('Not So Stock (experimental)', () => {
     });
   }
 });
+
+test.describe('Curvelo layouts', () => {
+  test('the full 4.4 km layout has its own relief, linked both ways, and distance 0 is the estimated start/finish', async ({ page }) => {
+    await openOrSkip(page, '/circuitos/curvelo-completo/');
+    await expect(page.locator('[data-layout]')).toContainText('4,4 km');
+    await expect(page.locator('[data-origin]')).toContainText('via dos boxes');
+    await page.locator('[data-other-layout]').click();
+    await expect(page).toHaveURL(/\/circuitos\/curvelo\/$/);
+    await expect(page.locator('[data-layout]')).toContainText('3,3 km');
+    await page.goto('/not-so-stock/2024/2-etapa/');
+    await expect(page.locator('a[href="/circuitos/curvelo-completo/"]')).toHaveCount(1);
+  });
+});

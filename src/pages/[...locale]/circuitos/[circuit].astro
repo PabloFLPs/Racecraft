@@ -36,14 +36,17 @@ const explorer: ExplorerProfile = {
   referenceSpeedKmh: [], referenceBrake: [], mapX: plan.x, mapY: plan.y,
 };
 const corners = relief.corners.map((corner, index) => ({ number: index + 1, distanceM: corner.distanceM }));
-const races = (await stockCarRaces()).filter((race) => race.round.startsWith(slug));
+const races = (await stockCarRaces()).filter((race) => /^curvelo-\d+$/.test(race.round) && slug === 'curvelo');
+const otherLayouts = (await reliefPages()).filter((other) => other.slug !== slug && (other.slug.startsWith(slug) || slug.startsWith(other.slug)));
 ---
 <Base locale={locale} title={title} description={r.lede} dataAsOfIso={meta.generatedAtIso} dataCredit={{ source: `${r.source}. ${OSM_NOTICE}.`, disclaimer: r.disclaimer }}>
   <header class="pt-6">
     <p class="text-sm text-fog"><a class="underline decoration-line underline-offset-4 hover:text-chalk" href={localePath(locale, '/experimentos/')}>{t.experiments.title}</a> / {r.circuits}</p>
     <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{t.experiments.badge}</span></p>
     <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-6xl">{title}</h1>
+    {r.layout[slug] !== undefined && <p class="mt-3 font-semibold" data-layout>{r.layout[slug]}</p>}
     <p class="measure mt-3">{r.lede}</p>
+    {otherLayouts.length > 0 && <p class="mt-1 text-sm">{r.otherLayout}: {otherLayouts.map((other) => <a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/circuitos/${other.slug}/`)} data-other-layout>{r.layout[other.slug] ?? other.page.meta.circuitName}</a>)}</p>}
     <p class="mt-2 text-sm font-semibold" data-source-line>{r.source}</p>
     <p class="callout measure mt-4" data-precision-label>{r.precision}</p>
     <p class="note measure mt-2" data-accuracy>{r.accuracy}</p>
@@ -70,8 +73,8 @@ const races = (await stockCarRaces()).filter((race) => race.round.startsWith(slu
     </div></div>
     <ul class="note measure mt-3 space-y-1">
       <li>{r.length(metres(relief.lengthM), metres(meta.publishedLengthM, 0), `${f.signed(relief.lengthDeviationPct, 1)}%`)}</li>
-      {meta.centreline.name !== null && <li>{r.wayName(meta.centreline.name)}</li>}
-      <li>{r.origin}</li>
+      {meta.centreline.name !== null && <li>{meta.centreline.wayId.includes('+') ? r.wayComposed(meta.centreline.name, meta.centreline.wayId.split('+')[1] ?? '') : r.wayName(meta.centreline.name)}</li>}
+      {meta.startFinish !== null && <li data-origin>{r.origin(f.num(meta.startFinish.offsetM, 0))}</li>}
       <li data-estimated-corners>{r.corners(relief.corners.length)}</li>
       <li>{r.noBraking}</li>
     </ul>

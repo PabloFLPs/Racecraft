@@ -4,7 +4,7 @@
 import { buildRelief, type Direction, type ElevationGrid, type LatLon, type Relief } from '../core/track/terrain.ts';
 
 /** Bump when the ReliefPage shape changes (src/content.config.ts refuses other versions). */
-export const RELIEF_SCHEMA_VERSION = 1;
+export const RELIEF_SCHEMA_VERSION = 2;
 
 export interface ReliefPage {
   readonly schemaVersion: typeof RELIEF_SCHEMA_VERSION;
@@ -16,6 +16,8 @@ export interface ReliefPage {
     /** The OpenStreetMap way the centreline comes from, as found (name as tagged, e.g. "Curvelo Short"). */
     readonly centreline: { readonly source: 'OpenStreetMap'; readonly wayId: string; readonly name: string | null };
     readonly elevation: { readonly source: 'Copernicus DEM GLO-30'; readonly tile: string };
+    /** Where distance 0 is: beside the middle of the pit lane (estimated; OSM has no start/finish line). */
+    readonly startFinish: { readonly method: 'pit-lane-middle'; readonly pitLaneWayId: string; readonly offsetM: number } | null;
   };
   readonly relief: Relief;
 }
@@ -28,6 +30,7 @@ export interface ReliefInput {
   readonly centreline: { readonly wayId: string; readonly name: string | null; readonly points: readonly LatLon[] };
   readonly grid: ElevationGrid;
   readonly tile: string;
+  readonly startFinish: ReliefPage['meta']['startFinish'];
 }
 
 export function buildReliefPage(input: ReliefInput, generatedAt: Date): ReliefPage {
@@ -41,6 +44,7 @@ export function buildReliefPage(input: ReliefInput, generatedAt: Date): ReliefPa
       generatedAtIso: generatedAt.toISOString(),
       centreline: { source: 'OpenStreetMap', wayId: input.centreline.wayId, name: input.centreline.name },
       elevation: { source: 'Copernicus DEM GLO-30', tile: input.tile },
+      startFinish: input.startFinish,
     },
     relief,
   };
