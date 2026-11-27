@@ -43,7 +43,8 @@ Cost: on a private repository GitHub bills each job by the minute, rounded up: a
 at 1 minute each (~520 a month) plus ~8 minutes per full run, inside the 2,000 free minutes a month of
 a personal account. Public repositories are free.
 
-`vercel.json` turns off Vercel's own Git deployments (`git.deploymentEnabled: false`): those builds
+`vercel.json` also sets the security headers (ADR 0021); after a deploy CI checks the live site sends
+them. It turns off Vercel's own Git deployments (`git.deploymentEnabled: false`): those builds
 have no `data/` and would publish an empty site.
 
 ## One-time setup (owner)

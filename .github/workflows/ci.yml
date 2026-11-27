@@ -108,6 +108,15 @@ jobs:
         run: |
           url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+      # The security headers come from vercel.json (ADR 0021): check the live site sends them.
+      - name: Check the live security headers
+        if: env.DEPLOY == 'true'
+        run: |
+          headers=$(curl -sSfI https://racecraft-page.vercel.app/)
+          for name in content-security-policy x-content-type-options referrer-policy permissions-policy strict-transport-security; do
+            echo "$headers" | grep -qi "^$name:" || { echo "missing header: $name"; exit 1; }
+          done
+          curl -sSf https://racecraft-page.vercel.app/ | grep -q 'http-equiv="content-security-policy"' || { echo "missing CSP meta"; exit 1; }
       - name: Remember the deployed upstream commits
         if: env.DEPLOY == 'true'
         run: echo "${{ steps.upstream.outputs.key }}" > .upstream-deployed

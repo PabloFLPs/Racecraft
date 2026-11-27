@@ -15,4 +15,24 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   vite: { plugins: [tailwindcss()] },
+  // Content Security Policy as a <meta> per page (ADR 0021): Astro hashes every inline script and <style>
+  // it emits, so script-src and style-src stay 'self' + hashes. Server-rendered style="" attributes (chart
+  // colours, widths) need style-src-attr 'unsafe-inline'; frame-ancestors can't live in a meta tag and is
+  // sent as a header (vercel.json) with the other security headers.
+  security: {
+    csp: {
+      algorithm: 'SHA-256',
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data: blob:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "worker-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ],
+      styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }] },
+    },
+  },
 });

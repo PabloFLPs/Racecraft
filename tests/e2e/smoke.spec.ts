@@ -497,3 +497,26 @@ test('link previews: every kind of page has an absolute og:url, title, descripti
     expect(response.headers()['content-type']).toContain('image/png');
   }
 });
+
+test('no Content Security Policy violations while using the site (export, search, 3D)', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { cspViolations: string[] }).cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (event) => (window as unknown as { cspViolations: string[] }).cspViolations.push(`${event.violatedDirective} ${event.blockedURI}`));
+  });
+  const violations = (): Promise<string[]> => page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
+  await page.goto(`/en${RACE}`);
+  await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveCount(1);
+  const section = page.locator('#strategy');
+  await section.scrollIntoViewIfNeeded();
+  await Promise.all([page.waitForEvent('download'), section.getByRole('button', { name: 'Download PNG' }).click()]);
+  await page.locator('button[aria-keyshortcuts]').first().click();
+  await page.keyboard.type('2025');
+  await expect(page.locator('[role="option"]').first()).toBeVisible();
+  expect(await violations()).toEqual([]);
+  for (const path of ['/lab/2026/belgian/', '/circuitos/curvelo/', '/not-so-stock/2024/2-etapa/', '/']) {
+    const response = await page.goto(path);
+    if (response?.status() === 404) continue;
+    await page.waitForLoadState('networkidle');
+    expect(await violations(), path).toEqual([]);
+  }
+});

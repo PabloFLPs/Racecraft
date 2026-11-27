@@ -17,6 +17,9 @@ Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the age
   core `track-day/session.ts` (lap kinds, runs, occupancy, class bests), application `build-track-day.ts`,
   pipeline Speedhive cache + adapter, pages `/not-so-stock/` with three server-drawn SVG charts and tables.
   ADR 0020; methods, data-sources, data-pipeline.
+- **Security (ROADMAP 1.3, ADR 0021, proposed):** Astro's hashed meta CSP (scripts and `<style>` by hash,
+  `style-src-attr 'unsafe-inline'` for the 486 chart style attributes) + headers in vercel.json; e2e fails
+  on any violation; CI checks the live headers after deploy.
 - **Proposed:** thresholds 1.5× / 1.05× / 1.25× best; names exactly as published with removal on request;
   class colours from the team palette; the local cache was filled through Pablo's browser (sandbox and
   Mac VM shell cannot reach Speedhive; CI can).

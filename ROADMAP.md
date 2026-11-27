@@ -26,7 +26,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 1.3 Deploy (static): ✅ (2026-11-26) Vercel, https://racecraft-page.vercel.app; ✅ data step: CI builds
     data + site, tests it and deploys prebuilt on `main`, on Thursdays and within ~1–3 h of new
     TracingInsights data (hourly probe Fri–Tue; recent races re-downloaded) (docs/deploy.md). Needs the
-    three Vercel secrets in GitHub. Still open: CSP + security headers (`vercel.json` `headers`).
+    three Vercel secrets in GitHub. ✅ (2026-11-27) CSP + security headers (ADR 0021). Still open: drop
+    `style-src-attr 'unsafe-inline'` by moving chart colours from style attributes to classes.
 1.5 ✅ (2026-11-27) Link previews on every page (card PNG, og:url, canonical, twitter:*), ADR 0012 addendum.
 1.6 ✅ (2026-11-27) Not So Stock Challenge demo (ADR 0020): one 2024 Speedhive session. Next: a relief of the
     full 4.42 km layout (the session ran it); TechTime/Orbits CSV import if the organisers send files.
