@@ -151,9 +151,9 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     doc (PT-BR), not a site page.
 8.9 Track-day telemetry, if drivers opt in: read AiM / RaceChrono / VBOX exports into the F1 duel, ghost
     lap and corner tools; private per-driver pages (none exist yet) and a one-page consent/LGPD note first.
-8.10 Live rain radar for an event weekend (RainViewer tiles: personal/educational use, zoom ≤ 7, check its
-     coverage over Curvelo first); a replay of past sessions only from satellite (GOES cloud images, GPM
-     rain estimates), labelled as such. CSP would need the tile host in `img-src`.
+8.10 ✅ (2026-11-27, ADR 0024 proposed) Live rain radar on `/circuito-dos-cristais/`: last ~2 h of
+     RainViewer frames, on demand, page-only CSP. Still open: a replay of past sessions, only possible
+     from satellite (GOES cloud images, GPM rain estimates), labelled as such.
 8.11 Relief precision: try ANADEM (bare-earth DTM for South America, vegetation removed from GLO-30;
      OpenTopography, free API key needed) and show where 3–4 DEMs agree along the lap; ask the circuit for
      a topographic survey (centimetre-level). Pablo has not decided yet.

@@ -3,6 +3,13 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-27 (5) — Live rain radar; event-neutral wording
+
+- **Pablo:** "where's the weather radar?" (it had been proposed, not built) and the full layout's wording
+  made event-neutral.
+- **Done (ADR 0024, proposed):** RainViewer radar island on `/circuito-dos-cristais/`, on demand, with a
+  page-only CSP; coverage over Curvelo checked live. Full-layout description no longer names an event.
+
 ## 2026-11-27 (4) — Circuito dos Cristais: session weather, a circuit page, a partnership proposal
 
 - **Pablo:** Racecraft stays free, no ads, non-commercial; weather for the 2024 session; a page about

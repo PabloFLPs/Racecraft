@@ -4,6 +4,8 @@
 // Event-neutral on purpose: it speaks to whoever runs or races at the circuit.
 import Base from '../../../layouts/Base.astro';
 import Section from '../../../components/ui/Section.astro';
+import RainRadar from '../../../islands/RainRadar.tsx';
+import { CRISTAIS } from '../../../core/weather/places.ts';
 import { reliefPages, stockCarRaces } from '../../../lib/experiments.ts';
 import { notSoStockSessions } from '../../../lib/not-so-stock.ts';
 import { cardImagePath, stockCarHeading } from '../../../lib/page-cards.ts';
@@ -16,6 +18,9 @@ export function getStaticPaths() {
 }
 
 const AUTHOR_URL = 'https://github.com/PabloFLPs';
+// The radar talks to RainViewer from the visitor's browser (after a click): only this page allows it.
+Astro.csp?.insertDirective("connect-src 'self' https://api.rainviewer.com");
+Astro.csp?.insertDirective("img-src 'self' data: blob: https://tilecache.rainviewer.com");
 const locale = localeFromParam(Astro.params.locale);
 const lang = i18n(locale);
 const { t, f } = lang;
@@ -92,6 +97,12 @@ const card = 'block h-full border-l-2 border-line py-1 pl-4 no-underline hover:b
         </a></li>
       )}
     </ul>
+  </Section>
+
+  <Section id="radar" title={c.radar.title} lede={c.radar.lede}>
+    <RainRadar client:visible locale={locale} latitude={CRISTAIS.latitude} longitude={CRISTAIS.longitude} places={CRISTAIS.radarPlaces} />
+    <ul class="note mt-3 list-disc space-y-1 pl-5">{c.radar.notes.map((note) => <li>{note}</li>)}</ul>
+    <p class="mt-2 text-sm font-semibold" data-radar-credit>{c.radar.credit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.rainviewer.com/" rel="noopener">{c.radar.creditLink}</a></p>
   </Section>
 
   <Section id="more" title={c.more.title} lede={c.more.lede}>

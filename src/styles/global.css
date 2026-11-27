@@ -139,6 +139,19 @@
   /* The identifying cell (driver) stays put while a wide table scrolls sideways on a phone; the columns to
      its left slide under it. Opaque so they don't show through. */
   .data-table .sticky-id { position: sticky; left: 0; z-index: 1; background: var(--color-asphalt); box-shadow: 1px 0 0 var(--color-line); }
+  /* Rain radar (ADR 0024): a dark scope in both themes, sizes in the SVG's own units (~1.16 km each). */
+  .radar-screen { display: block; width: 100%; max-width: 36rem; aspect-ratio: 1; }
+  .radar-bg { fill: #0a1218; }
+  .radar-tile { opacity: 0.95; }
+  .radar-ring { fill: none; stroke: #4fd1c5; stroke-opacity: 0.35; stroke-width: 0.6; }
+  .radar-axis { stroke: #4fd1c5; stroke-opacity: 0.18; stroke-width: 0.5; }
+  .radar-ring-label, .radar-north { fill: #8fe3da; font-size: 6px; }
+  .radar-north { font-weight: 700; }
+  .radar-place { fill: #e6edf3; }
+  .radar-place-label { fill: #e6edf3; font-size: 6px; paint-order: stroke; stroke: #0a1218; stroke-width: 1.5px; }
+  .radar-circuit { fill: #f6c445; stroke: #0a1218; stroke-width: 1; }
+  .radar-circuit-label { fill: #f6c445; font-size: 7px; font-weight: 700; paint-order: stroke; stroke: #0a1218; stroke-width: 1.5px; }
+  .radar-legend { display: inline-block; width: 8rem; height: 0.6rem; border-radius: 0.3rem; background: linear-gradient(90deg, #a5e3f7, #3aa0e0, #1452b8, #0b2a6e); }
   /* Team-colour tick before a driver's name (colour set inline). */
   .swatch { display: inline-block; width: 0.25rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 0.125rem; vertical-align: middle; }
   .data-table tbody tr.is-mine .sticky-id { background: color-mix(in srgb, var(--color-accent) 12%, var(--color-asphalt)); }

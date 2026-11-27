@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { USER_AGENT } from './chronon.ts';
 import { DataSourceError } from './client.ts';
 import type { WeatherPlace } from './open-meteo.ts';
+import { CRISTAIS } from '../../core/weather/places.ts';
 
 export const SPEEDHIVE_API = 'https://eventresults-api.speedhive.com/api/v0.2.3/eventresults';
 
@@ -26,12 +27,12 @@ export interface SpeedhiveSession {
   readonly place: WeatherPlace;
 }
 
-/** Centre of the full 4.42 km layout (mean of its OSM centreline points). */
-export const CRISTAIS: WeatherPlace = { latitude: -18.8058, longitude: -44.408, timezone: 'America/Sao_Paulo' };
+/** The circuit's centre, from the shared place list. */
+export const CRISTAIS_PLACE: WeatherPlace = { latitude: CRISTAIS.latitude, longitude: CRISTAIS.longitude, timezone: CRISTAIS.timezone };
 
 /** Checked on 2026-11-27: the only Not So Stock session public anywhere (RaceHero closed on 2024-12-31). */
 export const SPEEDHIVE_SESSIONS: readonly SpeedhiveSession[] = [
-  { series: 'not-so-stock', year: 2024, slug: '2-etapa', round: 2, eventId: 2573334, sessionId: 8804340, circuitName: 'Circuito dos Cristais, Curvelo', place: CRISTAIS },
+  { series: 'not-so-stock', year: 2024, slug: '2-etapa', round: 2, eventId: 2573334, sessionId: 8804340, circuitName: 'Circuito dos Cristais, Curvelo', place: CRISTAIS_PLACE },
 ];
 
 export const speedhiveUrls = (session: SpeedhiveSession): { readonly event: string; readonly session: string } => ({
