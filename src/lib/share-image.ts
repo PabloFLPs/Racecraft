@@ -77,3 +77,57 @@ export async function renderShareImage(input: ShareImageInput): Promise<Uint8Arr
   const svg = await satori(tree, { ...SHARE_IMAGE, fonts: FONTS });
   return new Resvg(svg, { fitTo: { mode: 'width', value: SHARE_IMAGE.width } }).render().asPng();
 }
+
+export interface CardImageInput {
+  /** Small line above the title (section, "Experimental"). */
+  readonly kicker: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly footer: string;
+  /** Track outline in any planar unit (y up); drawn on the right, flag yellow. */
+  readonly outline?: { readonly x: readonly number[]; readonly y: readonly number[] };
+}
+
+const OUTLINE_BOX = 380;
+
+/** The outline as a standalone SVG (Satori draws it as an image). Null when there is nothing to draw. */
+export function outlineSvg(outline: NonNullable<CardImageInput['outline']>, size = OUTLINE_BOX): string | null {
+  const count = Math.min(outline.x.length, outline.y.length);
+  if (count < 3) return null;
+  const step = Math.max(1, Math.floor(count / 400));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let index = 0; index < count; index += step) {
+    xs.push(outline.x[index] ?? 0);
+    ys.push(outline.y[index] ?? 0);
+  }
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const pad = 14;
+  const scale = (size - 2 * pad) / Math.max(maxX - minX, maxY - minY, Number.EPSILON);
+  const offX = (size - (maxX - minX) * scale) / 2, offY = (size - (maxY - minY) * scale) / 2;
+  const points = xs.map((x, index) => `${(offX + (x - minX) * scale).toFixed(1)},${(size - offY - ((ys[index] ?? 0) - minY) * scale).toFixed(1)}`).join(' ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><polygon points="${points}" fill="none" stroke="${TOKENS.flag}" stroke-width="7" stroke-linejoin="round"/></svg>`;
+}
+
+/** 1200×630 card for pages without a race strip: kicker, title, subtitle, footer, optional track outline. */
+export async function renderCardImage(input: CardImageInput): Promise<Uint8Array> {
+  const svg = input.outline === undefined ? null : outlineSvg(input.outline);
+  const textWidth = SHARE_IMAGE.width - 128 - (svg === null ? 0 : OUTLINE_BOX + 32);
+  const tree = h('div', {
+    style: { display: 'flex', width: SHARE_IMAGE.width - 128, height: SHARE_IMAGE.height - 84, padding: '44px 64px 40px', backgroundColor: TOKENS.asphalt, color: TOKENS.chalk, fontFamily: 'Archivo' },
+  },
+    h('div', { style: { display: 'flex', flexDirection: 'column', width: textWidth } },
+      h('div', { style: { display: 'flex', width: 72, height: 8, backgroundColor: TOKENS.flag, borderRadius: 4 } }),
+      h('div', { style: { marginTop: 22, fontSize: 24, color: TOKENS.fog } }, input.kicker),
+      h('div', { style: { marginTop: 10, fontSize: 64, fontWeight: 800, lineHeight: 1.05, letterSpacing: -1, maxHeight: 210, overflow: 'hidden' } }, input.title),
+      h('div', { style: { marginTop: 18, fontSize: 28, lineHeight: 1.3, color: TOKENS.fog, maxHeight: 148, overflow: 'hidden' } }, input.subtitle),
+      h('div', { style: { display: 'flex', flexGrow: 1 } }),
+      h('div', { style: { fontSize: 22, fontWeight: 800 } }, 'Racecraft'),
+      h('div', { style: { marginTop: 6, fontSize: 16, color: TOKENS.fog } }, input.footer),
+    ),
+    ...(svg === null ? [] : [h('div', { style: { display: 'flex', marginLeft: 32, alignItems: 'center' } },
+      h('img', { src: `data:image/svg+xml;base64,${btoa(svg)}`, width: OUTLINE_BOX, height: OUTLINE_BOX })) ]),
+  );
+  const out = await satori(tree, { ...SHARE_IMAGE, fonts: FONTS });
+  return new Resvg(out, { fitTo: { mode: 'width', value: SHARE_IMAGE.width } }).render().asPng();
+}

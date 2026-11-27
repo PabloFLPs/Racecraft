@@ -3,6 +3,24 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-27 (2) — link previews; Not So Stock demo
+
+- **Pablo:** previews for WhatsApp/LinkedIn on every page; Not So Stock "demo with the 2024 session only"
+  (for the season's last round, the next weekend); all 2026 Stock Car rounds; round-1 results stay the
+  original sheets, with a note on the STJD revision.
+- **Found:** TechTime timed Not So Stock and published on RaceHero, closed 2024-12-31 (results gone).
+  The only public session is on MYLAPS Speedhive (2024-04-20, 35 cars, full 4.42 km layout), uploaded by
+  RM Racing. Chronon is now Audace Tech; from round 8 (Curvelo, Sept) results moved to
+  crono.audacetech.com.br (new names, CSV lap files). Round-1 races have post-STJD revised results (June).
+- **Done:** card images for every page (`renderCardImage`, `src/lib/page-cards.ts`, `/og/<locale>/page/…`),
+  `og:url`, canonical, `og:site_name`, `og:locale`, `twitter:*`; e2e checks the PNG answers. Not So Stock:
+  core `track-day/session.ts` (lap kinds, runs, occupancy, class bests), application `build-track-day.ts`,
+  pipeline Speedhive cache + adapter, pages `/not-so-stock/` with three server-drawn SVG charts and tables.
+  ADR 0020; methods, data-sources, data-pipeline.
+- **Proposed:** thresholds 1.5× / 1.05× / 1.25× best; names exactly as published with removal on request;
+  class colours from the team palette; the local cache was filled through Pablo's browser (sandbox and
+  Mac VM shell cannot reach Speedhive; CI can).
+
 ## 2026-11-27 — Racecraft updates itself after each race
 
 - **Pablo's choices:** an hourly probe rather than fixed weekend runs; re-download recent races so the

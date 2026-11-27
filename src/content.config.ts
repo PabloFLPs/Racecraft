@@ -7,6 +7,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { TRACK_SCHEMA_VERSION, type TrackPage } from './application/build-track.ts';
 import { RELIEF_SCHEMA_VERSION, type ReliefPage } from './application/build-relief-page.ts';
+import { TRACK_DAY_SCHEMA_VERSION, type TrackDayPage } from './application/build-track-day.ts';
 import { DEBRIEF_SCHEMA_VERSION, type Debrief } from './core/race/types.ts';
 
 const hasVersion = (value: unknown, version: number): boolean =>
@@ -36,6 +37,11 @@ const relief = defineCollection({
   schema: z.custom<ReliefPage>((value) => hasVersion(value, RELIEF_SCHEMA_VERSION), { message: stale('Relief', RELIEF_SCHEMA_VERSION) }),
 });
 
+const notSoStock = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './data/experiments/not-so-stock' }),
+  schema: z.custom<TrackDayPage>((value) => hasVersion(value, TRACK_DAY_SCHEMA_VERSION), { message: stale('Not So Stock', TRACK_DAY_SCHEMA_VERSION) }),
+});
+
 const lessons = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/lessons' }),
   schema: z.object({
@@ -45,4 +51,4 @@ const lessons = defineCollection({
   }),
 });
 
-export const collections = { races, tracks, stockCar, relief, lessons };
+export const collections = { races, tracks, stockCar, relief, notSoStock, lessons };

@@ -4,6 +4,7 @@ import { i18n } from '../i18n/index.ts';
 import { LANGUAGE_TAG, localePath, switchLocalePath, type Locale } from '../i18n/locales.ts';
 import { version } from '../../package.json';
 import QuickSearch from '../islands/QuickSearch.tsx';
+import { cardImagePath, pageKey } from '../lib/page-cards.ts';
 
 interface Props {
   locale: Locale;
@@ -11,7 +12,7 @@ interface Props {
   description?: string;
   /** When the datasets behind this page were generated (ISO), shown in the footer. */
   dataAsOfIso?: string;
-  /** Share image path (e.g. /og/pt-br/2026/sao-paulo.png), made absolute with the configured site. */
+  /** Share image path (e.g. /og/pt-br/2026/sao-paulo.png), made absolute with the configured site. Default: the page's card (src/lib/page-cards.ts). */
   image?: string;
   /** Replaces the footer's data credit and disclaimer on pages built from another source (experiments). */
   dataCredit?: { readonly source: string; readonly disclaimer: string };
@@ -27,11 +28,18 @@ const nav = [
   { href: localePath(locale, '/debrief/'), label: t.site.nav.debrief },
   { href: localePath(locale, '/lab/'), label: t.site.nav.lab },
   // The hub also lights up on the pages it lists (Stock Car, circuits).
-  { href: localePath(locale, '/experimentos/'), label: t.site.nav.experiments, also: [localePath(locale, '/stock-car/'), localePath(locale, '/circuitos/')] },
+  { href: localePath(locale, '/experimentos/'), label: t.site.nav.experiments, also: [localePath(locale, '/stock-car/'), localePath(locale, '/circuitos/'), localePath(locale, '/not-so-stock/')] },
 ];
 const isActive = (item: { readonly href: string; readonly also?: readonly string[] }): boolean => [item.href, ...(item.also ?? [])].some((prefix) => pathname.startsWith(prefix));
 
 const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
+// Link previews (WhatsApp, LinkedIn, X, Slack): every page has an absolute og:url and an image; pages
+// without their own card fall back to the site card. The canonical URL is the page in its own locale.
+const site = Astro.site ?? Astro.url;
+const canonical = new URL(pathname, site).href;
+const shareImage = new URL(image ?? cardImagePath(locale, pageKey(pathname)), site).href;
+const summary = description ?? t.site.description;
+const OG_LOCALE = { 'pt-br': 'pt_BR', en: 'en_US' } as const;
 ---
 <!doctype html>
 <html lang={LANGUAGE_TAG[locale]}>
@@ -39,17 +47,27 @@ const fullTitle = title === t.site.name ? title : `${title} · ${t.site.name}`;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
-    <meta name="description" content={description ?? t.site.description} />
-    <link rel="alternate" hreflang={LANGUAGE_TAG[other]} href={switchLocalePath(pathname, other)} />
+    <meta name="description" content={summary} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang={LANGUAGE_TAG[locale]} href={canonical} />
+    <link rel="alternate" hreflang={LANGUAGE_TAG[other]} href={new URL(switchLocalePath(pathname, other), site).href} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:site_name" content={t.site.name} />
     <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description ?? t.site.description} />
+    <meta property="og:description" content={summary} />
     <meta property="og:type" content="website" />
-    {image !== undefined && <meta property="og:image" content={new URL(image, Astro.site ?? Astro.url).href} />}
-    {image !== undefined && <meta property="og:image:alt" content={fullTitle} />}
-    {image !== undefined && <meta property="og:image:width" content="1200" />}
-    {image !== undefined && <meta property="og:image:height" content="630" />}
-    <meta name="twitter:card" content={image === undefined ? 'summary' : 'summary_large_image'} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={OG_LOCALE[locale]} />
+    <meta property="og:locale:alternate" content={OG_LOCALE[other]} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t.site.share.imageAlt(fullTitle)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={summary} />
+    <meta name="twitter:image" content={shareImage} />
     <meta name="theme-color" content="#1c2026" />
     <script is:inline>
       // Theme before first paint (no flash): saved choice, else the system preference.

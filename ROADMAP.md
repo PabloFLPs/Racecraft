@@ -27,6 +27,9 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
     data + site, tests it and deploys prebuilt on `main`, on Thursdays and within ~1–3 h of new
     TracingInsights data (hourly probe Fri–Tue; recent races re-downloaded) (docs/deploy.md). Needs the
     three Vercel secrets in GitHub. Still open: CSP + security headers (`vercel.json` `headers`).
+1.5 ✅ (2026-11-27) Link previews on every page (card PNG, og:url, canonical, twitter:*), ADR 0012 addendum.
+1.6 ✅ (2026-11-27) Not So Stock Challenge demo (ADR 0020): one 2024 Speedhive session. Next: a relief of the
+    full 4.42 km layout (the session ran it); TechTime/Orbits CSV import if the organisers send files.
 1.4 ✅ (2026-11-24) Interlagos corner names checked against Mercedes-AMG F1 ("How the Interlagos Corners
     Got Their Names", 2025): T7 is Ferradura, T8 Laranjinha, T9 Pinheirinho (was T8), T13 Café (was
     Subida dos Boxes); T5 and T15 added. Wikipedia numbers some of these differently (older layout).

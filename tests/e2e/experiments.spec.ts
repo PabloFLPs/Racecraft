@@ -138,3 +138,48 @@ test.describe('Experimentos hub', () => {
     await expect(page).toHaveURL(/\/en\/experimentos\/$/);
   });
 });
+
+test.describe('Not So Stock (experimental)', () => {
+  const SESSION = '/not-so-stock/2024/2-etapa/';
+
+  test('the session: badge, source link, the fastest lap, every car and the "can’t show" list', async ({ page }) => {
+    await openOrSkip(page, SESSION);
+    await expect(page.locator('[data-experimental-badge]')).toHaveText('Experimental');
+    await expect(page.locator('[data-source-line] a')).toHaveAttribute('href', 'https://speedhive.mylaps.com/sessions/8804340');
+    await expect(page.locator('[data-kpis]')).toContainText('1:58.562');
+    await expect(page.locator('[data-kpis]')).toContainText('#66 Henrique Almeida');
+    await expect(page.locator('[data-classification] tbody tr')).toHaveCount(35);
+    await expect(page.locator('[data-classification] tr[data-car="33"]')).toContainText('Sem volta cronometrada');
+    await expect(page.locator('[data-class-bests] [data-class]')).toHaveCount(4);
+    await expect(page.locator('[data-session-timeline] rect').first()).toBeAttached();
+    await expect(page.locator('[data-cant-show] li')).toHaveCount(5);
+    await expect(page.locator('footer')).toContainText('MYLAPS Speedhive');
+  });
+
+  test('the index and the hub lead to it; the header marks the section', async ({ page }) => {
+    await openOrSkip(page, '/en/experimentos/');
+    await expect(page.locator('[data-experiment="not-so-stock"] a')).toHaveAttribute('href', '/en/not-so-stock/');
+    await page.goto('/en/not-so-stock/');
+    await expect(page.locator('header nav a[aria-current="page"]')).toHaveText('Experiments');
+    await page.locator('[data-sessions] a').first().click();
+    await expect(page).toHaveURL(/\/en\/not-so-stock\/2024\/2-etapa\/$/);
+    await expect(page.locator('h1')).toHaveText('Mobil 1 · Not So Stock Challenge');
+  });
+
+  test('phones: no sideways scroll', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone layout');
+    await openOrSkip(page, SESSION);
+    for (const id of ['#classes', '#timeline', '#laps']) await page.locator(id).scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`axe (serious, critical) ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openOrSkip(page, `/en${SESSION}`);
+      const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+      const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(blocking.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+    });
+  }
+});

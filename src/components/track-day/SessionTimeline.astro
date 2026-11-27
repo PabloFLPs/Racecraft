@@ -1,0 +1,50 @@
+---
+// Who was on track, and when: an occupancy band (cars on track per minute) over one row per car with
+// its runs as bars, by time of day. Rows in order of first run.
+import type { TrackDayPage } from '../../application/build-track-day.ts';
+import { classColor, clockText } from '../../lib/not-so-stock.ts';
+import { i18n, type Locale } from '../../i18n/index.ts';
+
+interface Props { page: TrackDayPage; locale: Locale }
+const { page, locale } = Astro.props;
+const { t, f } = i18n(locale);
+const tl = t.notSoStock.timeline;
+const rows = page.entries.filter((entry) => entry.runs.length > 0).sort((a, b) => (a.runs[0]?.startS ?? 0) - (b.runs[0]?.startS ?? 0));
+const from = Math.floor(Math.min(...rows.flatMap((e) => e.runs.map((r) => r.startS))) / 900) * 900;
+const to = Math.ceil(Math.max(...rows.flatMap((e) => e.runs.map((r) => r.endS))) / 900) * 900;
+const W = 960, left = 190, right = 16, bandH = 70, rowH = 16, gap = 18;
+const top = 8 + bandH + gap;
+const H = top + rows.length * rowH + 30;
+const x = (s: number): number => left + ((s - from) / Math.max(1, to - from)) * (W - left - right);
+const ticks: number[] = [];
+for (let s = from; s <= to; s += 900) ticks.push(s);
+const occ = page.occupancy;
+const peak = Math.max(1, ...occ.counts);
+const yBand = (n: number): number => 8 + bandH - (n / peak) * bandH;
+const area = occ.counts.length === 0 ? '' : `M ${x(occ.fromS)} ${yBand(0)} ` + occ.counts.map((n, i) => `L ${x(occ.fromS + i * occ.stepS).toFixed(1)} ${yBand(n).toFixed(1)} L ${x(occ.fromS + (i + 1) * occ.stepS).toFixed(1)} ${yBand(n).toFixed(1)}`).join(' ') + ` L ${x(occ.fromS + occ.counts.length * occ.stepS)} ${yBand(0)} Z`;
+---
+<div class="table-scroll" tabindex="0" role="group" aria-label={tl.title}>
+  <svg viewBox={`0 0 ${W} ${H}`} class="block w-full min-w-[720px]" role="img" aria-label={tl.title} data-session-timeline>
+    {ticks.map((s) => (
+      <g>
+        <line x1={x(s)} x2={x(s)} y1="8" y2={H - 26} stroke="var(--color-line)" stroke-width="1" />
+        <text x={x(s)} y={H - 8} text-anchor="middle" font-size="13" fill="var(--color-fog)">{clockText(s)}</text>
+      </g>
+    ))}
+    <text x="8" y="24" font-size="13" font-weight="700" fill="var(--color-chalk)">{tl.occupancy}</text>
+    <text x="8" y="42" font-size="12" fill="var(--color-fog)">{`0–${peak}`}</text>
+    <path d={area} fill="color-mix(in srgb, var(--color-accent) 35%, transparent)" stroke="var(--color-accent)" stroke-width="1.5"><title>{`${tl.occupancy}: ${peak} max`}</title></path>
+    {rows.map((entry, row) => {
+      const y = top + row * rowH;
+      const color = classColor(page.classes, entry.carClass);
+      return (
+        <g data-car={entry.key}>
+          <text x={left - 8} y={y + 11} text-anchor="end" font-size="11" fill="var(--color-fog)">{`#${entry.number} ${entry.name.length > 22 ? `${entry.name.slice(0, 21)}…` : entry.name}`}</text>
+          {entry.runs.map((run) => (
+            <rect x={x(run.startS)} y={y + 2} width={Math.max(2, x(run.endS) - x(run.startS))} height={rowH - 5} rx="3" fill={color}><title>{tl.run(`#${entry.number} ${entry.name}`, clockText(run.startS), clockText(run.endS), f.lapTime(run.bestS))}</title></rect>
+          ))}
+        </g>
+      );
+    })}
+  </svg>
+</div>

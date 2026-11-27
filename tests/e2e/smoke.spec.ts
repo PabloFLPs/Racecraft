@@ -480,3 +480,20 @@ test('pace by compound: an estimate with its error, the reference compound named
   await expect(block.locator('tbody tr').first()).toContainText('reference');
   await expect(block.locator('tbody')).toContainText(/faster \(± 0\.\d\d s\)|no clear difference|too uncertain/);
 });
+
+test('link previews: every kind of page has an absolute og:url, title, description and a PNG card', async ({ page, request }) => {
+  for (const path of ['/', '/en/lab/', '/lab/2026/belgian/', '/en/glossary/', '/experimentos/']) {
+    await page.goto(path);
+    const meta = async (selector: string): Promise<string> => (await page.locator(selector).getAttribute('content')) ?? '';
+    expect(await meta('meta[property="og:url"]')).toBe(`https://racecraft-page.vercel.app${path}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://racecraft-page.vercel.app${path}`);
+    expect(await meta('meta[property="og:site_name"]')).toBe('Racecraft');
+    expect(await meta('meta[property="og:description"]')).not.toBe('');
+    expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
+    const image = new URL(await meta('meta[property="og:image"]'));
+    expect(image.origin).toBe('https://racecraft-page.vercel.app');
+    const response = await request.get(image.pathname);
+    expect(response.status(), image.pathname).toBe(200);
+    expect(response.headers()['content-type']).toContain('image/png');
+  }
+});

@@ -1,0 +1,147 @@
+---
+// Not So Stock session (experimental, ADR 0020): a track-day debrief from lap times and times of day only.
+// Stops are inferred from lap times (TRACK_DAY_RULES); every such estimate says so.
+import Base from '../../../../layouts/Base.astro';
+import Section from '../../../../components/ui/Section.astro';
+import SectionNav from '../../../../components/SectionNav.astro';
+import ClassBests from '../../../../components/track-day/ClassBests.astro';
+import SessionTimeline from '../../../../components/track-day/SessionTimeline.astro';
+import LapCloud from '../../../../components/track-day/LapCloud.astro';
+import { classColor, clockText, notSoStockSessions } from '../../../../lib/not-so-stock.ts';
+import { reliefPages } from '../../../../lib/experiments.ts';
+import { cardImagePath } from '../../../../lib/page-cards.ts';
+import { i18n } from '../../../../i18n/index.ts';
+import { localeFromParam, localeParam, localePath, LOCALES } from '../../../../i18n/locales.ts';
+
+export async function getStaticPaths() {
+  const entries = await notSoStockSessions();
+  return LOCALES.flatMap((locale) => entries.map((entry) => ({ params: { locale: localeParam(locale), year: entry.year, slug: entry.slug }, props: { entry } })));
+}
+
+const { entry } = Astro.props;
+const locale = localeFromParam(Astro.params.locale);
+const { t, f } = i18n(locale);
+const n = t.notSoStock;
+const page = entry.session;
+const meta = page.meta;
+const heading = n.heading(meta.eventName, f.date(meta.dateIso));
+const hasRelief = (await reliefPages()).some((relief) => relief.slug === 'curvelo');
+const byKey = new Map(page.entries.map((e) => [e.key, e]));
+const label = (key: string | undefined): string => {
+  const e = key === undefined ? undefined : byKey.get(key);
+  return e === undefined ? '—' : `#${e.number} ${e.name}`;
+};
+const h = page.highlights;
+const fieldBest = h.fastest?.timeS ?? 0;
+const kpis = [
+  ...(h.fastest === null ? [] : [{ label: n.summary.fastest, value: f.lapTime(h.fastest.timeS), detail: `${label(h.fastest.key)}, ${n.summary.onLap(h.fastest.lap)}` }]),
+  ...(h.busiest === null ? [] : [{ label: n.summary.busiest, value: clockText(h.busiest.atS), detail: n.summary.busiestDetail(h.busiest.cars) }]),
+  ...(h.mostLaps === null ? [] : [{ label: n.summary.mostLaps, value: String(h.mostLaps.laps), detail: label(h.mostLaps.key) }]),
+  ...(h.mostConsistent === null ? [] : [{ label: n.summary.consistent, value: label(h.mostConsistent.key), detail: n.summary.consistentDetail(`${f.num(h.mostConsistent.spreadS, 2)} s`, h.mostConsistent.pushLaps) }]),
+  ...(h.biggestGain === null ? [] : [{ label: n.summary.gain, value: label(h.biggestGain.key), detail: n.summary.gainDetail(`${f.num(h.biggestGain.gainS, 1)} s`) }]),
+];
+const minutes = (s: number): string => `${Math.round(s / 60)} min`;
+const sections = [
+  { id: 'summary', label: t.debrief.summary.title },
+  { id: 'classes', label: n.classes.title },
+  { id: 'classification', label: n.classification.title },
+  { id: 'timeline', label: n.timeline.title },
+  { id: 'laps', label: n.laps.title },
+  { id: 'limits', label: n.cantShow.title },
+];
+---
+<Base locale={locale} title={heading.title} description={heading.subtitle} dataAsOfIso={meta.generatedAtIso} dataCredit={n.footer} image={cardImagePath(locale, `not-so-stock/${entry.id}`)}>
+  <header class="pt-6">
+    <p class="text-sm text-fog"><a class="underline decoration-line underline-offset-4 hover:text-chalk" href={localePath(locale, '/experimentos/')}>{t.experiments.title}</a> / <a class="underline decoration-line underline-offset-4 hover:text-chalk" href={localePath(locale, '/not-so-stock/')}>Not So Stock</a> / {meta.year}</p>
+    <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{n.badge}</span></p>
+    <h1 class="display mt-2 text-4xl [overflow-wrap:anywhere] sm:text-5xl md:text-7xl">{heading.title}</h1>
+    <p class="mt-3 text-fog">{heading.subtitle} · {meta.sessionName} · {f.num(meta.lengthKm, 2)} km</p>
+    <p class="measure mt-3">{n.intro}</p>
+    <p class="mt-2 text-sm font-semibold" data-source-line>{n.source} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href={meta.source.sessionUrl} rel="noopener">{n.sourceLink}</a></p>
+    {hasRelief && <p class="note mt-1">{n.layoutNote} <a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, '/circuitos/curvelo/')}>{t.relief.link}</a></p>}
+  </header>
+  <SectionNav label={t.debrief.nav.label} items={sections} />
+
+  <Section id="summary" title={t.debrief.summary.title}>
+    <dl class="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3" data-kpis>
+      {kpis.map((kpi) => <div><dt class="text-xs text-fog">{kpi.label}</dt><dd class="heading text-2xl [overflow-wrap:anywhere]">{kpi.value}</dd><dd class="text-xs text-fog">{kpi.detail}</dd></div>)}
+    </dl>
+  </Section>
+
+  <Section id="classes" title={n.classes.title} lede={n.classes.lede}>
+    <ClassBests page={page} locale={locale} />
+  </Section>
+
+  <Section id="classification" title={n.classification.title} lede={n.classification.lede}>
+    <div class="table-scroll" tabindex="0">
+      <table class="data-table" data-classification>
+        <thead><tr>
+          <th class="num">{n.classification.position}</th><th class="num">{n.classification.car}</th><th>{n.classification.driver}</th><th>{n.classification.carClass}</th>
+          <th class="num">{n.classification.best}</th><th class="num">{n.classification.gap}</th><th class="num">{n.classification.onLap}</th>
+          <th class="num"><abbr title={n.classification.timedHint}>{n.classification.timed}</abbr></th><th class="num"><abbr title={n.classification.pushHint}>{n.classification.push}</abbr></th>
+          <th class="num"><abbr title={n.classification.medianHint}>{n.classification.median}</abbr></th><th class="num"><abbr title={n.classification.spreadHint}>{n.classification.spread}</abbr></th>
+          <th class="num"><abbr title={n.classification.runsHint}>{n.classification.runs}</abbr></th><th class="num"><abbr title={n.classification.onTrackHint}>{n.classification.onTrack}</abbr></th>
+        </tr></thead>
+        <tbody>
+          {page.entries.map((e) => {
+            const s = e.stats;
+            return (
+              <tr data-car={e.number}>
+                <td class="num">{s.best === null ? '—' : e.position}</td>
+                <td class="num">{e.number}</td>
+                <td class="whitespace-nowrap">{e.name}</td>
+                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${classColor(page.classes, e.carClass)}`}></span>{e.carClass} <span class="text-xs text-fog">{e.classPosition}º</span></td>
+                {s.best === null ? <td class="num" colspan="9">{n.classification.noLap}</td> : (
+                  <>
+                    <td class="num">{f.lapTime(s.best.timeS)}</td>
+                    <td class="num">{s.best.timeS === fieldBest ? '' : `+${f.num(s.best.timeS - fieldBest, 3)}`}</td>
+                    <td class="num">{s.best.lap}</td>
+                    <td class="num">{s.timedLaps}</td>
+                    <td class="num">{s.pushLaps}</td>
+                    <td class="num">{s.pushMedianS === null ? '—' : f.lapTime(s.pushMedianS)}</td>
+                    <td class="num">{s.spreadS === null ? '—' : `${f.num(s.spreadS, 2)} s`}</td>
+                    <td class="num">{s.runs}</td>
+                    <td class="num">{minutes(s.onTrackS)}</td>
+                  </>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    <p class="note mt-2">{n.privacy}</p>
+  </Section>
+
+  <Section id="timeline" title={n.timeline.title} lede={n.timeline.lede}>
+    <ul class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={n.classification.carClass} data-legend>
+      {page.classes.map((cls) => <li><span class="mr-1.5 inline-block h-3 w-3 rounded-sm align-middle" style={`background:${classColor(page.classes, cls)}`}></span>{cls}</li>)}
+    </ul>
+    <SessionTimeline page={page} locale={locale} />
+  </Section>
+
+  <Section id="laps" title={n.laps.title} lede={n.laps.lede}>
+    <ul class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-hidden="true">
+      {page.classes.map((cls) => <li><span class="mr-1.5 inline-block h-3 w-3 rounded-full align-middle" style={`background:${classColor(page.classes, cls)}`}></span>{cls}</li>)}
+      <li><span class="mr-1.5 inline-block h-3 w-3 rounded-full border-2 border-fog align-middle"></span>{n.laps.kind.steady}</li>
+    </ul>
+    <LapCloud page={page} locale={locale} />
+    <details class="mt-4">
+      <summary class="cursor-pointer py-2 font-semibold">{n.laps.tableTitle}</summary>
+      <div class="table-scroll mt-2" tabindex="0">
+        <table class="data-table" data-every-lap>
+          <thead><tr><th class="num">{n.classification.car}</th><th>{n.classification.driver}</th><th class="num">{n.laps.lap}</th><th class="num">{n.laps.time}</th><th class="num">{n.laps.clock}</th><th>{n.laps.kindLabel}</th></tr></thead>
+          <tbody>
+            {page.entries.flatMap((e) => e.laps.map((lap, i) => (
+              <tr><td class="num">{e.number}</td><td class="whitespace-nowrap">{e.name}</td><td class="num">{lap.lap}</td><td class="num">{f.lapTime(lap.timeS)}</td><td class="num">{clockText(lap.clockS)}</td><td>{n.laps.kind[e.kinds[i] ?? 'steady']}</td></tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </Section>
+
+  <Section id="limits" title={n.cantShow.title}>
+    <ul class="measure list-disc space-y-1 pl-5" data-cant-show>{n.cantShow.items.map((item) => <li>{item}</li>)}</ul>
+  </Section>
+</Base>

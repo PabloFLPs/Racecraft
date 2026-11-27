@@ -17,3 +17,12 @@ variables or `font-stretch`; the web layer may not import `node:*` (ADR 0002).
 - Build time ~5 s → ~10 s for 2026 (~20 s with 2025). Three build-only devDependencies.
 - Until deploy, `site` is the placeholder `racecraft.local`, so shared links show no image.
 - No F1 or team marks; the Latin Archivo cut has no arrows (lists use "›").
+
+## Addendum (2026-11-27) — every page has a link preview
+Pablo asked for WhatsApp/LinkedIn previews everywhere. Pages without a race strip get a card
+(`renderCardImage`: kicker, title, subtitle, track outline when the page has one) at
+`/og/<locale>/page/<key>.png`, the key being the path without the locale (`src/lib/page-cards.ts`);
+`Base.astro` defaults every page to its card. Every page now also has `og:url`, a canonical link,
+`og:site_name`, `og:locale` (+ alternate), `og:image:type/width/height/alt` and `twitter:*`. The site URL
+is `https://racecraft-page.vercel.app` (astro.config.ts). Proposed: card text = the page's own title and
+description helpers; the relief card uses a short length/altitude line.

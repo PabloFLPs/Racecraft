@@ -1,0 +1,36 @@
+---
+// Every lap without a stop, by the time of day it ended (x) and its time (y, faster up). Fast laps
+// filled, slow laps hollow. Laps over 3:00 stay in the table only.
+import type { TrackDayPage } from '../../application/build-track-day.ts';
+import { classColor, clockText, tickTime } from '../../lib/not-so-stock.ts';
+import { i18n, type Locale } from '../../i18n/index.ts';
+
+interface Props { page: TrackDayPage; locale: Locale }
+const { page, locale } = Astro.props;
+const { t, f } = i18n(locale);
+const l = t.notSoStock.laps;
+const CAP = 180;
+const points = page.entries.flatMap((entry) => entry.laps.flatMap((lap, i) => {
+  const kind = entry.kinds[i];
+  return kind === undefined || kind === 'pit' || lap.timeS > CAP ? [] : [{ entry, lap, kind }];
+}));
+const from = Math.floor(Math.min(...points.map((p) => p.lap.clockS)) / 900) * 900;
+const to = Math.ceil(Math.max(...points.map((p) => p.lap.clockS)) / 900) * 900;
+const lo = Math.floor(Math.min(...points.map((p) => p.lap.timeS)) / 5) * 5;
+const W = 960, H = 380, left = 70, right = 16, top = 12, bottom = 30;
+const x = (s: number): number => left + ((s - from) / Math.max(1, to - from)) * (W - left - right);
+const y = (s: number): number => top + ((s - lo) / Math.max(1, CAP - lo)) * (H - top - bottom);
+const xt: number[] = [], yt: number[] = [];
+for (let s = from; s <= to; s += 900) xt.push(s);
+for (let s = lo; s <= CAP; s += 10) yt.push(s);
+---
+<div class="table-scroll" tabindex="0" role="group" aria-label={l.title}>
+  <svg viewBox={`0 0 ${W} ${H}`} class="block w-full min-w-[640px]" role="img" aria-label={l.title} data-lap-cloud>
+    {yt.map((s) => <g><line x1={left} x2={W - right} y1={y(s)} y2={y(s)} stroke="var(--color-line)" stroke-width="1" /><text x={left - 8} y={y(s) + 4} text-anchor="end" font-size="12" fill="var(--color-fog)">{tickTime(s)}</text></g>)}
+    {xt.map((s) => <text x={x(s)} y={H - 8} text-anchor="middle" font-size="13" fill="var(--color-fog)">{clockText(s)}</text>)}
+    {points.map((p) => {
+      const color = classColor(page.classes, p.entry.carClass);
+      return <circle cx={x(p.lap.clockS)} cy={y(p.lap.timeS)} r={p.kind === 'push' ? 5 : 4} fill={p.kind === 'push' ? color : 'none'} stroke={p.kind === 'push' ? 'var(--color-asphalt)' : color} stroke-width={p.kind === 'push' ? 1.5 : 2}><title>{`#${p.entry.number} ${p.entry.name} (${p.entry.carClass}) · ${l.lap} ${p.lap.lap}: ${f.lapTime(p.lap.timeS)} · ${clockText(p.lap.clockS)} · ${l.kind[p.kind]}`}</title></circle>;
+    })}
+  </svg>
+</div>

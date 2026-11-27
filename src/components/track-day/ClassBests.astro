@@ -1,0 +1,46 @@
+---
+// Best lap per car, one row per class (dot strip). The fastest of each class is labelled.
+import type { TrackDayPage } from '../../application/build-track-day.ts';
+import { classColor, tickTime } from '../../lib/not-so-stock.ts';
+import { i18n, type Locale } from '../../i18n/index.ts';
+
+interface Props { page: TrackDayPage; locale: Locale }
+const { page, locale } = Astro.props;
+const { t, f } = i18n(locale);
+const c = t.notSoStock.classes;
+const bests = page.entries.flatMap((entry) => (entry.stats.best === null ? [] : [{ entry, timeS: entry.stats.best.timeS }]));
+const min = Math.min(...bests.map((b) => b.timeS)), max = Math.max(...bests.map((b) => b.timeS));
+const lo = Math.floor(min / 5) * 5, hi = Math.ceil(max / 5) * 5;
+const W = 960, left = 150, right = 24, rowH = 56, top = 12;
+const H = top + page.classes.length * rowH + 34;
+const x = (s: number): number => left + ((s - lo) / Math.max(1, hi - lo)) * (W - left - right);
+const ticks: number[] = [];
+for (let s = lo; s <= hi; s += 5) ticks.push(s);
+---
+<div class="table-scroll" tabindex="0" role="group" aria-label={c.title}>
+  <svg viewBox={`0 0 ${W} ${H}`} class="block w-full min-w-[640px]" role="img" aria-label={c.title} data-class-bests>
+    {ticks.map((s) => (
+      <g>
+        <line x1={x(s)} x2={x(s)} y1={top} y2={H - 30} stroke="var(--color-line)" stroke-width="1" />
+        <text x={x(s)} y={H - 12} text-anchor="middle" font-size="13" fill="var(--color-fog)">{tickTime(s)}</text>
+      </g>
+    ))}
+    {page.classBests.map((cls, row) => {
+      const y = top + row * rowH + rowH / 2;
+      const color = classColor(page.classes, cls.carClass);
+      const members = bests.filter((b) => b.entry.carClass === cls.carClass);
+      const fastest = members.find((b) => b.entry.key === cls.fastest?.key);
+      return (
+        <g data-class={cls.carClass}>
+          <rect x="8" y={y - 7} width="14" height="14" rx="3" fill={color} />
+          <text x="30" y={y - 4} font-size="15" font-weight="700" fill="var(--color-chalk)">{cls.carClass}</text>
+          <text x="30" y={y + 14} font-size="12" fill="var(--color-fog)">{c.count(cls.entries)}</text>
+          {members.map((b) => (
+            <circle cx={x(b.timeS)} cy={y} r="7" fill={color} stroke="var(--color-asphalt)" stroke-width="2"><title>{`#${b.entry.number} ${b.entry.name} (${cls.carClass}): ${f.lapTime(b.timeS)}`}</title></circle>
+          ))}
+          {fastest !== undefined && <text x={Math.min(x(fastest.timeS), W - 260)} y={y - 14} font-size="12" fill="var(--color-chalk)">{`#${fastest.entry.number} ${fastest.entry.name} · ${f.lapTime(fastest.timeS)}`}</text>}
+        </g>
+      );
+    })}
+  </svg>
+</div>
