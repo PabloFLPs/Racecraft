@@ -55,6 +55,7 @@ const seasons = [...new Set(cards.map((card) => card.year))].map((year) => ({ ye
       {seasons.map((season) => (
         <section class="mt-10" id={`season-${season.year}`} data-season={season.year}>
           <h2 class="heading text-3xl">{t.debriefIndex.season(season.year)}</h2>
+          <a class="mt-1 inline-block text-sm underline decoration-accent underline-offset-4" href={localePath(locale, `/debrief/${season.year}/temporada/`)} data-season-link>{t.season.link}</a>
           <ol class="race-list mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {season.cards.map((card) => (
               <li data-wet={String(card.wet)} data-neutralised={String(card.neutralised)} style={`view-transition-name: race-${card.slug}`}>

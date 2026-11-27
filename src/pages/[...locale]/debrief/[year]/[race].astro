@@ -1,4 +1,7 @@
 ---
+import { undercutValue } from '../../../../core/race/strategy.ts';
+import { trafficCost } from '../../../../core/race/traffic.ts';
+import { median } from '../../../../core/race/analysis.ts';
 import Base from '../../../../layouts/Base.astro';
 import Section from '../../../../components/ui/Section.astro';
 import RaceStrip from '../../../../components/RaceStrip.astro';
@@ -72,6 +75,9 @@ const paceText = (row: NonNullable<typeof pace>['rows'][number]): string => {
   return row.offsetSec < 0 ? t.debrief.tyreWear.pace.faster(sec, error) : t.debrief.tyreWear.pace.slower(sec, error);
 };
 const sectors = debrief.sectors;
+const undercut = undercutValue(debrief.pitBattles);
+const traffic = trafficCost(debrief);
+const trafficMedian = median(traffic.map((row) => row.costSec));
 const sectorFastest = (index: number, code: string): boolean => sectors?.fastest[index]?.drivers.includes(code) ?? false;
 const deltaCell = (value: number | null) => (value === null ? '—' : f.signed(value, 2));
 const deltaClass = (value: number | null) => (value === null || value === 0 ? '' : value < 0 ? 'text-good' : 'text-bad');
@@ -83,6 +89,7 @@ const sections = [
   { id: 'race-control', label: t.debrief.raceControl.nav },
   { id: 'strategy', label: t.debrief.strategy.title },
   ...(debrief.tyreWear !== null || debrief.compoundPace !== null ? [{ id: 'tyre-wear', label: t.debrief.tyreWear.nav }] : []),
+  ...(traffic.length >= 3 ? [{ id: 'traffic', label: t.debrief.traffic.nav }] : []),
   ...view.switches.map((s) => ({ id: `switch-${s.index}`, label: t.debrief.nav.switchWindow(t.tyres.family[s.window.toFamily]) })),
   { id: 'trace', label: t.debrief.trace.title },
   { id: 'duel', label: t.debrief.duel.heading },
@@ -138,7 +145,7 @@ const sections = [
             return (
               <tr data-driver={row.driver}>
                 <td class="num">{row.status === 'DNF' ? '—' : row.finalPosition}</td>
-                <td class="sticky-id whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td class="sticky-id whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
                 <td class="num">{view.gapText(row)}{row.postRacePenaltySec > 0 && <span class="block text-xs text-bad" data-post-race-penalty>{t.debrief.classification.postRacePenalty(row.postRacePenaltySec)}</span>}</td>
                 {qualifying !== null && <td class="num">{qualified === undefined ? '—' : `P${qualified}`}</td>}
                 <td class="num">{gain === null || gained === null ? '' : <><span class={gain.cls} aria-hidden="true">{gain.text}</span><span class="sr-only">{t.debrief.classification.placesChange(gained)}</span></>}</td>
@@ -185,6 +192,8 @@ const sections = [
     )}
     <h3 class="heading mt-8 text-lg">{t.debrief.strategy.battlesTitle}</h3>
     <p class="lede text-sm">{t.debrief.strategy.battlesLede}</p>
+    {undercut !== null && <p class="mt-2 text-sm font-semibold" data-undercut-value title={t.debrief.strategy.undercutHint}>{t.debrief.strategy.undercutValue(`${f.signed(undercut.medianGainSec, 1)} s`, undercut.battles, `${f.signed(undercut.minGainSec, 1)} s`, `${f.signed(undercut.maxGainSec, 1)} s`)}</p>}
+    {undercut !== null && <p class="note mt-1">{t.debrief.strategy.undercutHint}</p>}
     {view.battles.length === 0 ? <p class="note mt-2">{t.debrief.strategy.noBattles}</p> : (
       <ul class="mt-3 grid gap-2 md:grid-cols-2">
         {view.battles.map((b) => (
@@ -230,7 +239,7 @@ const sections = [
                 <tr><th colspan="4" scope="colgroup" class="pt-4 text-left"><span class="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={`background:${COMPOUND_COLOR[group.compound]}`}></span>{t.tyres.compound[group.compound]}</th></tr>
                 {group.stints.map((stint) => (
                   <tr data-driver={stint.driver}>
-                    <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(stint.driver)}`}></span>{name(stint.driver)} <span class="text-xs text-fog">{stint.driver}</span>{stint === group.least && <span class="ml-2 text-xs text-good">{t.debrief.tyreWear.least}</span>}{stint.dryingTrack && <span class="ml-2 text-xs text-fog">· {t.debrief.tyreWear.drying}</span>}</td>
+                    <td><span class="swatch" style={`background:${color(stint.driver)}`}></span>{name(stint.driver)} <span class="text-xs text-fog">{stint.driver}</span>{stint === group.least && <span class="ml-2 text-xs text-good">{t.debrief.tyreWear.least}</span>}{stint.dryingTrack && <span class="ml-2 text-xs text-fog">· {t.debrief.tyreWear.drying}</span>}</td>
                     <td class="num">{t.units.lap(stint.fromLap)}–{stint.toLap}</td>
                     <td class="num">{stint.laps}</td>
                     <td class="num">{f.signed(stint.wearSecPerLap, 3)} s</td>
@@ -242,6 +251,29 @@ const sections = [
         </div>
       )}
       {wear !== null && <p class="note mt-2">{t.debrief.tyreWear.note(`${f.num(wear.fuelCorrectionSecPerLap, 3)} s`)}</p>}
+    </Section>
+  )}
+
+  {traffic.length >= 3 && (
+    <Section id="traffic" locale={locale} terms={['stint', 'fuel-correction']} title={t.debrief.traffic.title} lede={t.debrief.traffic.lede}>
+      {trafficMedian !== null && <p class="font-semibold" data-traffic-median>{t.debrief.traffic.median(`${f.signed(trafficMedian, 2)} s`, traffic.length)}</p>}
+      <div class="table-scroll mt-3" tabindex="0">
+        <table class="data-table" data-traffic>
+          <thead><tr><th class="sticky-id">{t.debrief.traffic.driver}</th><th class="num">{t.debrief.traffic.cost}</th><th class="num">{t.debrief.traffic.inTraffic}</th><th class="num">{t.debrief.traffic.clear}</th></tr></thead>
+          <tbody>
+            {traffic.map((row) => (
+              <tr data-driver={row.driver} class:list={[row.trafficLaps < 5 && 'text-fog']} title={row.trafficLaps < 5 ? t.debrief.traffic.lowConfidence : undefined}>
+                <td class="sticky-id whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{name(row.driver)}{row.trafficLaps < 5 && <span class="ml-1">*</span>}</td>
+                <td class="num">{`${f.signed(row.costSec, 2)} s`}</td>
+                <td class="num">{row.trafficLaps}</td>
+                <td class="num">{row.clearLaps}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note mt-2">* {t.debrief.traffic.lowConfidence}</p>
+      <p class="note mt-1">{t.debrief.traffic.note}</p>
     </Section>
   )}
 
@@ -301,7 +333,7 @@ const sections = [
           <tbody>
             {setupRows.map((row) => (
               <tr data-driver={row.driver}>
-                <td><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td><span class="swatch" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
                 <td class="num">{row.topSpeedKmh} km/h <span class="text-xs text-fog">({f.signed(row.topSpeedVsMedianKmh, 0)})</span></td>
                 <td class="num">{row.fastCornerMinKmh === null ? '—' : <>{row.fastCornerMinKmh} km/h <span class="text-xs text-fog">({f.signed(row.fastCornerMinVsMedianKmh ?? 0, 0)})</span></>}</td>
                 {(['slow', 'medium', 'fast'] as const).map((key) => <td class={`num ${deltaClass(row.deltaSec[key])}`} title={row.deltaSec[key] === null ? t.debrief.setup.tooFew : undefined}>{deltaCell(row.deltaSec[key])}{row.deltaSec[key] === null ? '' : ' s'}</td>)}
@@ -325,7 +357,7 @@ const sections = [
           <tbody>
             {sectors.drivers.map((row) => (
               <tr data-driver={row.driver}>
-                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td class="whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
                 {row.bestSec.map((sec, index) => (
                   <td class:list={['num', sectorFastest(index, row.driver) && 'font-bold text-accent']} data-sector-best={sectorFastest(index, row.driver) ? 'true' : undefined}>
                     {sec === null ? '—' : f.num(sec, 3)}{sectorFastest(index, row.driver) && <span class="sr-only"> ({t.debrief.sectors.fastest})</span>}

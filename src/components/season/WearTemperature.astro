@@ -1,0 +1,43 @@
+---
+// Median tyre wear per compound and race against the race's median track temperature (ROADMAP 2.17).
+import type { Season } from '../../application/build-season.ts';
+import { SEASON_COMPOUNDS } from '../../application/build-season.ts';
+import { COMPOUND_COLOR } from '../charts/colors.ts';
+import { eventName } from '../../i18n/events.ts';
+import { i18n, type Locale } from '../../i18n/index.ts';
+
+interface Props { season: Season; locale: Locale }
+const { season, locale } = Astro.props;
+const { t, f } = i18n(locale);
+const w = t.season.wear;
+const points = season.races.flatMap((race) => race.trackTempC === null ? [] : SEASON_COMPOUNDS.flatMap((compound) => {
+  const wear = race.wear[compound];
+  return wear === undefined ? [] : [{ race, compound, temp: race.trackTempC as number, value: wear.medianSecPerLap, stints: wear.stints }];
+}));
+const W = 760, H = 356, left = 56, right = 16, top = 28, bottom = 40;
+const xs = points.map((p) => p.temp), ys = points.map((p) => p.value);
+const x0 = Math.floor(Math.min(...xs, 20) / 5) * 5, x1 = Math.ceil(Math.max(...xs, 40) / 5) * 5;
+const y0 = Math.min(0, Math.floor(Math.min(...ys) * 20) / 20), y1 = Math.ceil(Math.max(...ys, 0.1) * 20) / 20;
+const x = (v: number): number => left + ((v - x0) / (x1 - x0)) * (W - left - right);
+const y = (v: number): number => H - bottom - ((v - y0) / (y1 - y0)) * (H - top - bottom);
+const xt: number[] = []; for (let v = x0; v <= x1; v += 5) xt.push(v);
+const yt: number[] = []; for (let v = y0; v <= y1 + 1e-9; v += 0.05) yt.push(Math.round(v * 100) / 100);
+---
+{points.length > 0 && (
+  <>
+    <ul class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-legend>
+      {SEASON_COMPOUNDS.map((compound) => <li><span class="mr-1.5 inline-block h-3 w-3 rounded-full align-middle" style={`background:${COMPOUND_COLOR[compound]}`}></span>{t.tyres.compound[compound]}</li>)}
+    </ul>
+    <div class="chart-frame overflow-x-auto" tabindex="0" role="group" aria-label={w.title}>
+      <svg viewBox={`0 0 ${W} ${H}`} class="chart block w-full min-w-[560px]" role="img" aria-label={w.title} data-wear-temperature>
+        {yt.map((v) => <g><line class="grid" x1={left} x2={W - right} y1={y(v)} y2={y(v)} /><text x={left - 8} y={y(v) + 4} text-anchor="end">{v === 0 ? f.num(0, 2) : f.signed(v, 2)}</text></g>)}
+        {xt.map((v) => <text x={x(v)} y={H - bottom + 18} text-anchor="middle">{v}</text>)}
+        <text x={(left + W - right) / 2} y={H - 4} text-anchor="middle">{w.x}</text>
+        <text x={left} y={14} text-anchor="start">{w.y}</text>
+        {points.map((p) => (
+          <circle cx={x(p.temp)} cy={y(p.value)} r="6" fill={COMPOUND_COLOR[p.compound]} stroke="var(--color-surface)" stroke-width="2"><title>{w.point(eventName(locale, p.race.eventName).short, t.tyres.compound[p.compound], f.signed(p.value, 3), f.num(p.temp, 1), p.stints)}</title></circle>
+        ))}
+      </svg>
+    </div>
+  </>
+)}

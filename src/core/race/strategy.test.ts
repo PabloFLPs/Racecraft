@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'vitest';
-import { neutralisationOf, neutralisedLaps, pitBattles, pitStopCounts, pitStops, stintsByDriver } from './strategy.ts';
+import { describe, expect, it } from 'vitest';
+import { neutralisationOf, neutralisedLaps, pitBattles, pitStopCounts, pitStops, stintsByDriver, undercutValue } from './strategy.ts';
+import type { PitBattle } from './types.ts';
 import { buildSession, repeat } from './test-fixtures.ts';
 
 const medium = (n: number) => repeat(0, n).map(() => 'MEDIUM' as const);
@@ -91,5 +92,18 @@ describe('pitBattles', () => {
     ]);
     assert.equal(pitBattles(session, pitStops(session)).length, 0);
     assert.deepEqual(neutralisedLaps(session, 'AAA').map((entry) => entry.lap), [10, 11]);
+  });
+});
+
+describe('undercutValue', () => {
+  const battle = (gain: number, outcome: PitBattle['outcome'] = 'undercut'): PitBattle => ({
+    firstStopper: 'AAA', secondStopper: 'BBB', firstInLap: 20, secondInLap: 22, firstWasAhead: false,
+    gapBeforeSec: 1, gapAfterSec: 1 - gain, firstStopperGainSec: gain, outcome, comparedAtLap: 24,
+  });
+  it('is the median gain of whoever stopped first, same-lap stops left out', () => {
+    expect(undercutValue([battle(1.2), battle(-0.4, 'undercut-failed'), battle(2.0), battle(9, 'same-lap')])).toEqual({ battles: 3, medianGainSec: 1.2, minGainSec: -0.4, maxGainSec: 2 });
+  });
+  it('needs two duels', () => {
+    expect(undercutValue([battle(1.2)])).toBeNull();
   });
 });

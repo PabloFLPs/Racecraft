@@ -24,6 +24,9 @@ const { label, items } = Astro.props;
     current?.removeAttribute('aria-current');
     link.setAttribute('aria-current', 'true');
     current = link;
+    // The address follows the section (ROADMAP 2.3): a copied link opens where you were reading. replaceState
+    // keeps the query (?duel=, ?drivers=), adds no history entry and does not scroll.
+    if (location.hash !== `#${id}`) history.replaceState(history.state, '', `${location.pathname}${location.search}#${id}`);
     // Keep the active chip visible in the horizontal list (phones), without moving the page.
     const list = link.closest('ol');
     if (list !== null) list.scrollTo({ left: link.offsetLeft - list.clientWidth / 2 + link.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -36,7 +39,7 @@ const { label, items } = Astro.props;
     if (section !== null) observer.observe(section);
   }
 </script>
-<style>
+<style is:global>
   .section-link { transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
   .section-link[aria-current='true'] { color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); font-weight: 600; }
   .section-nav ol::-webkit-scrollbar { display: none; }

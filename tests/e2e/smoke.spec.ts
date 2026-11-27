@@ -62,6 +62,31 @@ test('race page: section nav marks where you are', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'On this page' });
   await nav.getByRole('link', { name: 'Strategy' }).click();
   await expect(nav.getByRole('link', { name: 'Strategy' })).toHaveAttribute('aria-current', 'true');
+  // The link in the address bar follows, so it can be shared from where you are.
+  await expect(page).toHaveURL(/#strategy$/);
+});
+
+test('strategy and traffic: what stopping first was worth, and the cost of running in traffic', async ({ page }) => {
+  await page.goto(`/en${RACE}`);
+  await expect(page.locator('[data-undercut-value]')).toContainText(/Stopping first was worth [+−]\d+\.\d s in this race \(median of \d+ duels/);
+  const traffic = page.locator('#traffic');
+  await expect(traffic.locator('[data-traffic-median]')).toContainText(/Median for this race: [+−]?\d+\.\d\d s per lap/);
+  expect(await traffic.locator('[data-traffic] tbody tr').count()).toBeGreaterThanOrEqual(3);
+});
+
+test('season view: duels per driver, race by race, and wear against track temperature', async ({ page }) => {
+  await page.goto('/en/debrief/');
+  await page.locator('#season-2026 [data-season-link]').click();
+  await expect(page).toHaveURL(/\/en\/debrief\/2026\/temporada\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('2026 season: strategy, traffic and tyres');
+  await expect(page.locator('[data-descriptive]')).toBeVisible();
+  expect(await page.locator('[data-season-duels] tbody tr').count()).toBeGreaterThan(5);
+  const races = page.locator('[data-season-races] tbody tr');
+  expect(await races.count()).toBeGreaterThan(5);
+  await expect(page.locator('[data-season-races] tbody tr[data-race="sao-paulo"]')).toContainText('°C');
+  expect(await page.locator('[data-wear-temperature] circle').count()).toBeGreaterThan(5);
+  await races.filter({ hasText: 'São Paulo' }).getByRole('link').click();
+  await expect(page).toHaveURL(/\/en\/debrief\/2026\/sao-paulo\/$/);
 });
 
 test('my driver: chosen once, highlighted in the table and kept on another race', async ({ page }) => {
@@ -137,7 +162,7 @@ test('race page: lapped cars and retirements are told apart', async ({ page }) =
 
 test.describe('accessibility (axe, serious and critical), both themes', () => {
   for (const scheme of ['light', 'dark'] as const) {
-    for (const path of ['/', '/debrief/', `/en${RACE}`, '/lab/', TRACK]) {
+    for (const path of ['/', '/debrief/', `/en${RACE}`, '/lab/', TRACK, '/en/debrief/2026/temporada/']) {
       test(`${scheme} ${path}`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
         await page.goto(path);
@@ -482,7 +507,7 @@ test('pace by compound: an estimate with its error, the reference compound named
 });
 
 test('link previews: every kind of page has an absolute og:url, title, description and a PNG card', async ({ page, request }) => {
-  for (const path of ['/', '/en/lab/', '/lab/2026/belgian/', '/en/glossary/', '/experimentos/']) {
+  for (const path of ['/', '/en/lab/', '/lab/2026/belgian/', '/en/glossary/', '/experimentos/', '/debrief/2026/temporada/']) {
     await page.goto(path);
     const meta = async (selector: string): Promise<string> => (await page.locator(selector).getAttribute('content')) ?? '';
     expect(await meta('meta[property="og:url"]')).toBe(`https://racecraft-page.vercel.app${path}`);

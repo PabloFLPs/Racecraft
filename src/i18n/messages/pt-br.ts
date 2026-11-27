@@ -126,12 +126,22 @@ export const ptBr = {
     lapTimes: { title: 'Tempos de volta', lede: 'Cada ponto é uma volta, na cor do composto. Voltas neutralizadas e com pit stop ficam de fora do gráfico.' },
     picker: { label: 'Pilotos no gráfico', top: (n: number) => `Top ${n}`, all: 'Todos', none: 'Limpar' },
     hover: { lap: (n: number) => `Volta ${n}`, leftOut: 'sem dado: volta fora do gráfico (largada, boxes, safety car provável ou abandono)', hint: 'Passe o mouse ou toque no gráfico, ou foque nele e use as setas, para ler cada volta.' },
+    traffic: {
+      title: 'Tráfego', nav: 'Tráfego',
+      lede: 'Quanto mais lento cada piloto andou colado em outro carro (menos de 1,0 s atrás no início da volta) do que em pista livre (mais de 2,0 s), no mesmo stint, com o desgaste e o combustível tirados por uma reta ajustada às voltas.',
+      median: (seconds: string, drivers: number) => `Mediana desta corrida: ${seconds} por volta (${plural(drivers, 'piloto', 'pilotos')} com voltas nos dois grupos).`,
+      driver: 'Piloto', cost: 'Perda por volta', inTraffic: 'Voltas no tráfego', clear: 'Voltas livres',
+      lowConfidence: 'Poucas voltas no tráfego (menos de 5): número frouxo.',
+      note: 'Ar sujo, ficar preso atrás de um carro mais lento, bandeira azul e defesa de posição entram todos como "tráfego". Valor negativo: andou mais rápido atrás (vácuo, ou poupando pneu na pista livre). Voltas 1, de boxes, de safety car e com chuva ficam de fora.',
+    },
     lapTable: { show: 'Ver como tabela', caption: (chart: string) => `${chart}: uma linha por volta, uma coluna por piloto escolhido`, lap: 'Volta', empty: 'Escolha pelo menos um piloto para ver a tabela.' },
     strategy: {
       title: 'Estratégia', lede: 'Stints de cada piloto na ordem de chegada. Cada barra é um jogo de pneus.',
       usedTyre: 'pneu usado', stopsNote: (groups: string) => `Paradas: ${groups}.`, stopsGroup: (drivers: number, stops: number) => `${plural(drivers, 'piloto', 'pilotos')} com ${plural(stops, 'parada', 'paradas')}`,
       anomaly: { long: 'tempo no pit lane muito longo (reparo na garagem ou erro de cronometragem)', short: 'tempo no pit lane curto demais (provável erro de cronometragem)' },
       battlesTitle: 'Duelos de pit stop', battlesLede: 'Carros a até 3 s um do outro, em que um parou e o rival respondeu em até 6 voltas.',
+      undercutValue: (median: string, duels: number, from: string, to: string) => `Parar primeiro valeu ${median} nesta corrida (mediana de ${plural(duels, 'duelo', 'duelos')}, de ${from} a ${to}).`,
+      undercutHint: 'Positivo: o undercut funcionou; negativo: ficar na pista rendeu mais. Uma corrida, poucos duelos: é uma medida desta prova, não da pista para sempre.',
       noBattles: 'Nenhum duelo de pit stop claro nesta corrida.',
       outcome: {
         undercut: (first: string, second: string) => `${first} fez undercut em ${second}`,
@@ -418,6 +428,15 @@ export const ptBr = {
   glossary: { button: 'Termos', open: 'Termos: o que significam nesta seção', all: 'Ver o glossário completo', title: 'Glossário', lede: 'Os termos usados no Racecraft, explicados para quem acompanha F1 sem ser engenheiro.' },
   search: { failed: 'Não foi possível carregar a busca. Tente de novo.', button: 'Buscar', open: 'Buscar corrida, pista ou página', label: 'Buscar', placeholder: 'GP, pista ou página…', empty: 'Nada encontrado.', hint: '↑ ↓ para escolher, Enter para abrir, Esc para fechar.', kind: { race: 'Corrida', track: 'Pista', page: 'Página' } },
   cars: { road: 'Carro de rua', gt3: 'GT3', f1: 'F1' },
+  season: {
+    title: (year: string) => `Temporada ${year}: estratégia, tráfego e pneus`,
+    link: 'Visão da temporada',
+    lede: 'A temporada inteira pelos mesmos números das páginas de corrida: quem saiu melhor dos duelos de pit stop, quanto valeu parar primeiro em cada pista, quanto custou o tráfego e como o desgaste dos pneus se comportou com a temperatura da pista.',
+    descriptive: 'Descritivo: uma temporada, poucos duelos por corrida. Nada aqui separa causa de coincidência.',
+    duels: { title: 'Quem saiu melhor dos duelos de pit stop', lede: 'Soma dos duelos de todas as corridas (carros a até 3 s, um parou e o rival respondeu em até 6 voltas). Saldo: segundos ganhos sobre os rivais nesses duelos. Posições: ganhas da classificação à chegada.', driver: 'Piloto', won: 'Vencidos', lost: 'Perdidos', net: 'Saldo', positions: 'Posições ganhas', races: 'Corridas' },
+    races: { title: 'Corrida a corrida', lede: 'Parar primeiro: mediana do que o primeiro a parar ganhou nos duelos (com o número de duelos). Tráfego: mediana da perda por volta atrás de outro carro. Pista: temperatura mediana do asfalto na corrida.', race: 'Corrida', undercut: 'Parar primeiro', traffic: 'Tráfego', track: 'Pista', none: '—' },
+    wear: { title: 'Desgaste dos pneus e temperatura da pista', lede: 'Cada ponto é uma corrida: a mediana do desgaste (s por volta, corrigido pelo combustível) dos stints de 8 voltas ou mais de cada composto, contra a temperatura mediana do asfalto. Muita coisa muda junto com a temperatura (pista, asfalto, carga): leia como descrição, não como causa.', x: 'Temperatura da pista (°C)', y: 'Desgaste (s/volta)', point: (race: string, compound: string, wear: string, temp: string, stints: number) => `${race}, ${compound}: ${wear} s/volta a ${temp} °C (${plural(stints, 'stint', 'stints')})` },
+  },
   notSoStock: {
     badge: 'Experimental',
     index: {

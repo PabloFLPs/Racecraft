@@ -3,6 +3,21 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-27 (3) — ROADMAP 2.x analyses: traffic, undercut value, weather, season view
+
+- **Pablo:** "implement all of the still-left list except Pablo's review decisions".
+- **Done (ADR 0022, proposed):** active section in the URL hash (2.3); traffic cost per driver and race
+  median (2.14); undercut value per race (2.15); race weather in the dataset, schema 17 (2.17); season
+  page `/debrief/<year>/temporada/` with duels per driver, race by race, wear vs track temperature (2.9).
+- **Found on real data:** Italy 2026 traffic median was −14 s/lap — the restart behind the safety car after
+  the red flag is not flagged in the timing (laps of 158–198 s). Laps over 7 % slower than the stint
+  median are now left out (test added). Madrid 2026 still reads +1.37 s/lap: traffic laps all early in
+  the stint; logged in ROADMAP 2.14 as the open confounder.
+- **Golden test:** schema 16 → 17; the São Paulo hash is unchanged with `weather` set aside, and the
+  weather medians are asserted (24.8 °C track, zeros dropped).
+- **Size:** race page back to the 50 KB budget without raising it (global styles, rounded coordinates).
+- **Not done:** 2.16 clipping (no labelled cases to validate against); 2.8 LLM rephrasing (paid API, Pablo's call).
+
 ## 2026-11-27 (2) — link previews; Not So Stock demo
 
 - **Pablo:** previews for WhatsApp/LinkedIn on every page; Not So Stock "demo with the 2024 session only"

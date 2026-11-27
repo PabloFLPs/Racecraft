@@ -155,3 +155,20 @@ export function pitBattles(session: RaceSession, stops: readonly PitStop[], opti
   }
   return battles.sort((a, b) => a.firstInLap - b.firstInLap);
 }
+
+/** What stopping first was worth in this race (ROADMAP 2.15): the pit duels where the two stopped on different laps. */
+export interface UndercutValue {
+  readonly battles: number;
+  /** Median seconds gained by whoever stopped first (+ = the undercut worked, − = staying out did). */
+  readonly medianGainSec: number;
+  readonly minGainSec: number;
+  readonly maxGainSec: number;
+}
+
+/** Null under two duels: one duel is an anecdote, not a value for the track. */
+export function undercutValue(battles: readonly PitBattle[]): UndercutValue | null {
+  const gains = battles.filter((battle) => battle.outcome !== 'same-lap').map((battle) => battle.firstStopperGainSec).sort((a, b) => a - b);
+  if (gains.length < 2) return null;
+  const middle = median(gains) ?? 0;
+  return { battles: gains.length, medianGainSec: Math.round(middle * 100) / 100, minGainSec: gains[0] as number, maxGainSec: gains.at(-1) as number };
+}

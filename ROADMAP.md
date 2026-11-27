@@ -44,7 +44,8 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
     classification; grid penalties still unknown (no source).
 2.2 ✅ (2026-11-24) Duel on any lap — Pablo: best lap per stint. A lap picker per driver; stint laps
     fetched per driver on demand; `?duel=NOR.30-VER` links a lap.
-2.3 Shareable deep links: ✅ `?duel=NOR-VER`; ✅ drivers per lap chart (2.6b); still to do: active section.
+2.3 ✅ Shareable deep links: `?duel=NOR-VER`; drivers per lap chart (2.6b); ✅ (2026-11-27) the active
+    section follows in the URL hash (replaceState, no history entries).
 2.4 ✅ (2026-11-24) Tyre wear per slick stint (fuel-corrected slope), grouped by compound, least wear
     marked; drying-track stints flagged. Method and confidence in docs/methods.md.
 2.5 ✅ (2026-11-24) Race-control timeline: track and stewards lanes on the race strip's lap grid,
@@ -62,20 +63,26 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 2.12 ✅ (2026-11-24) Pace by compound: new-tyre offset vs the hardest compound and wear per lap, one fit
     per race with driver and race-trend terms; shown only when the data pins it (± standard error).
 2.13 ✅ (2026-11-24) Sectors: best per sector, theoretical lap vs best lap, fastest per sector marked.
-2.14 Traffic cost: gap to the car ahead (session times) against lap time → time lost in dirty air per
-     driver and stint. Blue flags and DRS-style trains mix in. Proposed confidence ~70%.
-2.15 Undercut value per track: the first 1–2 laps on new tyres against a rival on old ones, measured
-     from the race, as "the undercut was worth X s here". ~75%.
+2.14 ✅ (2026-11-27, ADR 0022 proposed) Traffic cost per driver (per-stint fit with a wear/fuel trend),
+     race median on the page. Still open: traffic laps that all come first in a stint (the opening
+     train) are confounded with early-race effects (Madrid 2026 +1.37 s/lap) — candidate: require the
+     two groups to interleave in time.
+2.15 ✅ (2026-11-27, ADR 0022 proposed) Undercut value: median gain of the first to stop over the race's
+     pit duels (≥ 2), with the range, under the battles; per race in the season view.
 2.16 2026 energy "clipping": full throttle with falling speed on a straight = out of deployable energy;
-     map where each car clips. Needs validation against known cases first. ~55%.
-2.17 Season view: tyre-wear slope against track temperature (laps carry weather). Many factors move
-     with temperature; descriptive only. ~50%.
+     map where each car clips. Needs validation against known cases first. ~55%. Not started
+     (2026-11-27): no labelled cases to validate against yet — needs a list of laps where teams or
+     broadcasters confirmed clipping before it can be built honestly.
+2.17 ✅ (2026-11-27, ADR 0022 proposed) Race weather in the dataset (schema 17) and, in the season view,
+     median wear per compound against track temperature (scatter + table). Descriptive only.
 2.11 ✅ Setup fingerprint (2026-11-23, v0.16): top speed vs minimum speed in fast corners, and time
     vs the field median in slow / medium / fast corners. Effects of setup and driving; corner bands
     in ADR 0009 (proposed).
-2.8 Optional LLM pass that only rephrases insight facts, never computes numbers (ADR 0004).
+2.8 Optional LLM pass that only rephrases insight facts, never computes numbers (ADR 0004). Not done
+    (2026-11-27): needs a paid LLM API at build time — Pablo's call.
 2.9 ✅ (2026-11-24) 2025 season (Pablo: 2025 only): 24 debriefs, one list per season on the index;
-    lab pages stay on 2026 (proposed). Still to do: season-level views (who gained most from strategy).
+    lab pages stay on 2026 (proposed). ✅ (2026-11-27) Season view `/debrief/<year>/temporada/`: pit
+    duels per driver, race by race (undercut, traffic, track temperature, wear).
 
 ## 3. Lab — next features
 
@@ -203,6 +210,10 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
   final height before hydration (360 → 360 px measured). Lint: 0 warnings (helpers hoisted; the
   function-scoping style rule is off in `*.test.ts` only).
   Open: the heaviest page is at 49.7 KB gz of 50 KB (São Paulo: CSP hashes and preview tags added ~1.6 KB).
+  2026-11-27: the traffic table took it to 51.9 KB; back to 50.0 KB by making five scoped `<style>`
+  blocks global (no `data-astro-cid` on every element) and rounding chart coordinates. Zero headroom:
+  the next race-page section needs a trim first (candidates: island payload floats, repeated glossary
+  popovers per section).
 
 5.0b ✅ (2026-11-24) Tables: `.table-scroll` is positioned, so an `.sr-only` cell off the right edge of a phone
     no longer widens the page (seen on the Stock Car table).

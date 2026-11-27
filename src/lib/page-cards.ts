@@ -8,7 +8,7 @@ import { circuitName, eventName } from '../i18n/events.ts';
 import type { Locale } from '../i18n/locales.ts';
 import type { Debrief } from '../core/race/types.ts';
 import type { CardImageInput } from './share-image.ts';
-import { tracks } from './data.ts';
+import { races, tracks } from './data.ts';
 import { reliefPages, stockCarRaces } from './experiments.ts';
 import { notSoStockSessions } from './not-so-stock.ts';
 
@@ -54,6 +54,9 @@ export async function pageCards(locale: Locale): Promise<PageCard[]> {
     card('experimentos', k.experiments, t.experiments.title, t.experiments.lede),
     card('stock-car', k.stockCar, t.stockCar.index.title, t.stockCar.index.lede),
   ];
+  for (const year of new Set((await races()).map((entry) => entry.year))) {
+    cards.push(card(`debrief/${year}/temporada`, k.debrief, t.season.title(year), t.season.lede));
+  }
   for (const { year, slug, track } of await tracks()) {
     const { meta, profile } = track;
     cards.push(card(`lab/${year}/${slug}`, k.lab, circuitName(locale, meta.circuitName), t.lab.subtitle(eventName(locale, meta.eventName).full, meta.session), { x: profile.mapX, y: profile.mapY }));

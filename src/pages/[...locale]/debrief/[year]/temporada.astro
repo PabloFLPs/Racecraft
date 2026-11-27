@@ -1,0 +1,93 @@
+---
+// Season view (ROADMAP 2.9, 2.14, 2.15, 2.17; proposed in ADR 0022): pit-stop duels per driver, and per race
+// what stopping first was worth, the traffic cost, the track temperature and the tyre wear.
+import Base from '../../../../layouts/Base.astro';
+import Section from '../../../../components/ui/Section.astro';
+import WearTemperature from '../../../../components/season/WearTemperature.astro';
+import { buildSeason, SEASON_COMPOUNDS } from '../../../../application/build-season.ts';
+import { races, teamColor } from '../../../../lib/data.ts';
+import { eventName } from '../../../../i18n/events.ts';
+import { i18n } from '../../../../i18n/index.ts';
+import { localeFromParam, localeParam, localePath, LOCALES } from '../../../../i18n/locales.ts';
+import type { Driver } from '../../../../core/race/types.ts';
+
+export async function getStaticPaths() {
+  const years = [...new Set((await races()).map((entry) => entry.year))];
+  return LOCALES.flatMap((locale) => years.map((year) => ({ params: { locale: localeParam(locale), year } })));
+}
+
+const locale = localeFromParam(Astro.params.locale);
+const { t, f } = i18n(locale);
+const s = t.season;
+const year = String(Astro.params.year);
+const entries = (await races()).filter((entry) => entry.year === year);
+const season = buildSeason(entries);
+// Latest race wins: a driver who changed team shows the last team's colour.
+const people = new Map<string, Driver>();
+for (const entry of entries) for (const driver of entry.debrief.drivers) people.set(driver.code, driver);
+const name = (code: string): string => people.get(code)?.lastName ?? code;
+const color = (code: string): string => teamColor(people.get(code));
+const duelists = season.drivers.filter((row) => row.duelsWon + row.duelsLost > 0);
+const signedSec = (value: number, digits: number): string => `${f.signed(value, digits)} s`;
+---
+<Base locale={locale} title={s.title(year)} description={s.lede}>
+  <p class="mt-8 text-sm"><a class="underline decoration-accent underline-offset-4" href={localePath(locale, '/debrief/')}>{t.debriefIndex.title}</a></p>
+  <h1 class="display mt-2 text-4xl md:text-5xl">{s.title(year)}</h1>
+  <p class="lede mt-3">{s.lede}</p>
+  <p class="note mt-3" data-descriptive>{s.descriptive}</p>
+
+  {duelists.length > 0 && (
+    <Section id="duels" locale={locale} terms={['undercut', 'overcut']} title={s.duels.title} lede={s.duels.lede}>
+      <div class="table-scroll" tabindex="0">
+        <table class="data-table" data-season-duels>
+          <thead><tr><th class="sticky-id">{s.duels.driver}</th><th class="num">{s.duels.won}</th><th class="num">{s.duels.lost}</th><th class="num">{s.duels.net}</th><th class="num">{s.duels.positions}</th><th class="num">{s.duels.races}</th></tr></thead>
+          <tbody>
+            {duelists.map((row) => (
+              <tr data-driver={row.driver}>
+                <td class="sticky-id whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td class="num">{row.duelsWon}</td>
+                <td class="num">{row.duelsLost}</td>
+                <td class:list={['num', row.duelNetSec > 0 && 'text-good', row.duelNetSec < 0 && 'text-bad']}>{signedSec(row.duelNetSec, 1)}</td>
+                <td class="num">{f.signed(row.positionsGained, 0)}</td>
+                <td class="num">{row.races}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  )}
+
+  <Section id="races" locale={locale} terms={['undercut']} title={s.races.title} lede={s.races.lede}>
+    <div class="table-scroll" tabindex="0">
+      <table class="data-table" data-season-races>
+        <thead>
+          <tr>
+            <th class="sticky-id">{s.races.race}</th><th class="num">{s.races.undercut}</th><th class="num">{s.races.traffic}</th><th class="num">{s.races.track}</th>
+            {SEASON_COMPOUNDS.map((compound) => <th class="num">{t.tyres.compound[compound]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {season.races.map((race) => (
+            <tr data-race={race.slug}>
+              <td class="sticky-id whitespace-nowrap"><a href={localePath(locale, `/debrief/${year}/${race.slug}/`)}>{eventName(locale, race.eventName).short}</a></td>
+              <td class="num">{race.undercut === null ? s.races.none : `${signedSec(race.undercut.medianGainSec, 1)} (${race.undercut.battles})`}</td>
+              <td class="num">{race.trafficMedianSec === null ? s.races.none : signedSec(race.trafficMedianSec, 2)}</td>
+              <td class="num">{race.trackTempC === null ? s.races.none : `${f.num(race.trackTempC, 1)} °C`}</td>
+              {SEASON_COMPOUNDS.map((compound) => {
+                const wear = race.wear[compound];
+                return <td class="num">{wear === undefined ? s.races.none : f.signed(wear.medianSecPerLap, 3)}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </Section>
+
+  {season.races.some((race) => race.trackTempC !== null && Object.keys(race.wear).length > 0) && (
+    <Section id="wear" locale={locale} terms={['fuel-correction', 'stint']} title={s.wear.title} lede={s.wear.lede}>
+      <WearTemperature season={season} locale={locale} />
+    </Section>
+  )}
+</Base>

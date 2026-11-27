@@ -122,12 +122,22 @@ export const en: Messages = {
     lapTimes: { title: 'Lap times', lede: 'Each dot is a lap, coloured by compound. Neutralised laps and pit laps are left out of the chart.' },
     picker: { label: 'Drivers on the chart', top: (n: number) => `Top ${n}`, all: 'All', none: 'Clear' },
     hover: { lap: (n: number) => `Lap ${n}`, leftOut: 'no data: lap left out of the chart (start, pits, likely safety car or retirement)', hint: 'Hover or tap the chart, or focus it and use the arrow keys, to read each lap.' },
+    traffic: {
+      title: 'Traffic', nav: 'Traffic',
+      lede: 'How much slower each driver lapped close behind another car (under 1.0 s behind at the start of the lap) than in clear air (over 2.0 s), within the same stint, with wear and fuel taken out by a line fitted to the laps.',
+      median: (seconds: string, drivers: number) => `Median for this race: ${seconds} per lap (${drivers} ${drivers === 1 ? 'driver' : 'drivers'} with laps in both groups).`,
+      driver: 'Driver', cost: 'Lost per lap', inTraffic: 'Laps in traffic', clear: 'Clear laps',
+      lowConfidence: 'Few laps in traffic (under 5): a loose number.',
+      note: 'Dirty air, being held up by a slower car, blue flags and defending all count as "traffic". A negative value: faster behind (slipstream, or saving tyres in clear air). Lap 1, pit, safety-car and rain laps are left out.',
+    },
     lapTable: { show: 'Show as a table', caption: (chart: string) => `${chart}: one row per lap, one column per chosen driver`, lap: 'Lap', empty: 'Pick at least one driver to see the table.' },
     strategy: {
       title: 'Strategy', lede: 'Each driver’s stints in finishing order. Each bar is one set of tyres.',
       usedTyre: 'used set', stopsNote: (groups: string) => `Stops: ${groups}.`, stopsGroup: (drivers: number, stops: number) => `${plural(drivers, 'driver', 'drivers')} with ${plural(stops, 'stop', 'stops')}`,
       anomaly: { long: 'very long pit time (garage repair or a timing glitch)', short: 'pit time too short (likely a timing glitch)' },
       battlesTitle: 'Pit-stop battles', battlesLede: 'Cars within 3 s of each other where one stopped and the rival answered within 6 laps.',
+      undercutValue: (median: string, duels: number, from: string, to: string) => `Stopping first was worth ${median} in this race (median of ${duels} ${duels === 1 ? 'duel' : 'duels'}, from ${from} to ${to}).`,
+      undercutHint: 'Positive: the undercut worked; negative: staying out paid more. One race, few duels: a measure of this race, not of the track for ever.',
       noBattles: 'No clear pit-stop battle in this race.',
       outcome: {
         undercut: (first: string, second: string) => `${first} undercut ${second}`,
@@ -414,6 +424,15 @@ export const en: Messages = {
   glossary: { button: 'Terms', open: 'Terms: what they mean in this section', all: 'See the full glossary', title: 'Glossary', lede: 'The terms Racecraft uses, explained for fans who are not engineers.' },
   search: { failed: 'Could not load search. Try again.', button: 'Search', open: 'Search a race, track or page', label: 'Search', placeholder: 'Grand Prix, track or page…', empty: 'Nothing found.', hint: '↑ ↓ to choose, Enter to open, Esc to close.', kind: { race: 'Race', track: 'Track', page: 'Page' } },
   cars: { road: 'Road car', gt3: 'GT3', f1: 'F1' },
+  season: {
+    title: (year: string) => `${year} season: strategy, traffic and tyres`,
+    link: 'Season view',
+    lede: 'The whole season through the same numbers as the race pages: who came out of pit-stop duels better, what stopping first was worth at each track, what traffic cost, and how tyre wear behaved with track temperature.',
+    descriptive: 'Descriptive: one season, few duels per race. Nothing here tells cause from coincidence.',
+    duels: { title: 'Who came out of pit-stop duels better', lede: 'All races’ duels added up (cars within 3 s, one stopped and the rival answered within 6 laps). Net: seconds gained over rivals in those duels. Positions: gained from qualifying to the finish.', driver: 'Driver', won: 'Won', lost: 'Lost', net: 'Net', positions: 'Positions gained', races: 'Races' },
+    races: { title: 'Race by race', lede: 'Stopping first: median of what the first to stop gained in the duels (with the number of duels). Traffic: median time lost per lap behind another car. Track: the race’s median track temperature.', race: 'Race', undercut: 'Stopping first', traffic: 'Traffic', track: 'Track', none: '—' },
+    wear: { title: 'Tyre wear and track temperature', lede: 'Each dot is a race: the median wear (s per lap, fuel-corrected) of each compound’s stints of 8 laps or more, against the median track temperature. Much changes with temperature (track, surface, downforce): read it as a description, not a cause.', x: 'Track temperature (°C)', y: 'Wear (s/lap)', point: (race: string, compound: string, wear: string, temp: string, stints: number) => `${race}, ${compound}: ${wear} s/lap at ${temp} °C (${stints} ${stints === 1 ? 'stint' : 'stints'})` },
+  },
   notSoStock: {
     badge: 'Experimental',
     index: {
