@@ -3,6 +3,18 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.49.0 — 2026-11-27
+
+### Features
+
+- **experiments:** a Circuito dos Cristais page (2973ad8)
+
+## 0.48.0 — 2026-11-27
+
+### Features
+
+- **experiments:** weather during a track-day session, from two open models (3ddc536)
+
 ## 0.47.0 — 2026-11-27
 
 ### Features
