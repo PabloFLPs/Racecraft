@@ -76,4 +76,10 @@ are in `.cache/` (with `--offline` it only reports what is missing; missing file
 - Copernicus GLO-30: the crop around the circuit → `.cache/dem/<circuit>-crop.json`, read by HTTP range
   from the public AWS bucket (only the COG tiles under the crop) unless the full tile is in `.cache/dem/`.
 
-These hosts answer from a Mac or CI, not from the cloud sandboxes (stage the files there).
+- MYLAPS Speedhive (ADR 0020), for each session in `src/pipeline/source/speedhive.ts`: the event, the
+  classification and every car's laps, as JSON (`Accept: application/json`), one request at a time →
+  `.cache/speedhive/event-<id>.json`, `.cache/speedhive/<session>/classification.json`, `laps-<position>.json`.
+  Adapter: `src/pipeline/adapters/speedhive-session.ts` (loose times such as "2:1.036" = 2:01.036).
+
+These hosts answer from CI; the cloud sandboxes reach none of them, and the Mac VM shell not Speedhive
+(stage the files, or copy them through a browser).

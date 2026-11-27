@@ -88,6 +88,16 @@ only closed `highway=raceway` loop within 3% of 3,330 m: 3,304.5 m resampled (�
 | Summary | Min, max and total climb (sum of rises along the smoothed lap) | Total climb grows with noise; reported to 0.1 m but meaningful to a few metres |
 | Estimated corners | Heading change over ±30 m; a corner is a run turning ≥ 0.25°/m (radius ≤ ~230 m) with ≥ 25° in total, placed at its sharpest point; labelled "curvas estimadas" | Fast sweepers above ~230 m radius are not counted; no official numbering is claimed |
 
+## Track-day sessions (`src/core/track-day/session.ts`, ADR 0020, proposed)
+
+| Measure | Rule | Limits |
+| --- | --- | --- |
+| Lap kind | Against the car's own best lap: over 1.5× = a lap with a stop (pits, paddock, red flag); up to 1.05× = fast; between = slow (out-lap, traffic, cooling) | No pit-lane flag or flags in the data: a slow lap is not explained |
+| Runs | A lap with a stop opens a new run; only its last 1.25× best counts as time on track (an out-lap estimate) | The out-lap length is a guess; time on track is approximate |
+| Spread | Standard deviation of the fast laps, from 4 of them | Few laps, few drivers: a ranking of spreads is loose |
+| Gain | Best of the first run minus the session best | Track and air temperature change through the morning; a gain is not only the driver |
+| Cars on track | Every run, minute by minute | Built from the estimated run starts |
+
 ## Elevation lab (`src/core/track/`)
 
 **Profile** (`profile.ts`): the z coordinate of the cars' position telemetry, from up to 6 laps by

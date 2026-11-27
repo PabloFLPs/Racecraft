@@ -61,6 +61,7 @@ docs/              architecture, data pipeline, methods, design, ADRs
 | Chronon timing PDFs (Stock Car) | Stock Car debriefs | `.cache/stockcar/<year>/` (never committed or served) |
 | OpenStreetMap API (ODbL) | Curvelo centreline | `.cache/osm/curvelo.osm` |
 | Copernicus DEM GLO-30, AWS Open Data | Curvelo altitude (HTTP range reads, only the tiles needed) | `.cache/dem/curvelo-crop.json` |
+| MYLAPS Speedhive results API | Not So Stock Challenge (one 2024 session, ADR 0020) | `.cache/speedhive/` (JSON; no transponder ids kept) |
 
 `--offline` uses only `.cache/`. A missing file or a failed download is listed in `data/report.json`
 and makes `npm run data` exit non-zero, locally and in CI. CI (`.github/workflows/ci.yml`) runs on every

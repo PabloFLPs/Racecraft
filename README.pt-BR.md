@@ -42,6 +42,7 @@ Bugs, ideias ou pedidos de remoção: [Pablo FELPs no GitHub](https://github.com
 | PDFs de cronometragem da Chronon (Stock Car) | Debriefs da Stock Car | `.cache/stockcar/<ano>/` (nunca vão para o git nem para o site) |
 | API do OpenStreetMap (ODbL) | Traçado de Curvelo | `.cache/osm/curvelo.osm` |
 | Copernicus DEM GLO-30, AWS Open Data | Altitude de Curvelo (leitura por partes, só os blocos necessários) | `.cache/dem/curvelo-crop.json` |
+| API de resultados do MYLAPS Speedhive | Not So Stock Challenge (uma sessão de 2024, ADR 0020) | `.cache/speedhive/` (JSON; sem ids de transponder) |
 
 Com `--offline`, só o que já está em `.cache/`. Um arquivo faltando ou um download que falhou entra em
 `data/report.json` e faz `npm run data` terminar com erro, no seu computador e no CI. O CI

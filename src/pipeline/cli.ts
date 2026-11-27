@@ -18,6 +18,8 @@ import { DataSourceError, TracingInsightsClient, type SessionRef } from './sourc
 import { CHRONON_RACES, ensureChrononFiles } from './source/chronon.ts';
 import { generateStockCarDebrief, roundTeamOrder, stockCarDatasetPath } from './generate-stock-car.ts';
 import { CURVELO, generateRelief, reliefDatasetPath } from './generate-relief.ts';
+import { generateNotSoStockSession, notSoStockDatasetPath } from './generate-not-so-stock.ts';
+import { SPEEDHIVE_SESSIONS } from './source/speedhive.ts';
 
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
@@ -134,6 +136,18 @@ async function main(): Promise<void> {
     console.info(`experiments: ${CURVELO.slug} relief ok (${page.relief.lengthM} m, ${page.relief.stats.minM}–${page.relief.stats.maxM} m)`);
   } catch (error: unknown) {
     failures.push(`experiments: relief ${CURVELO.slug}: ${describeError(error)}`);
+  }
+
+  // Not So Stock Challenge (ADR 0020): track-day sessions from MYLAPS Speedhive.
+  for (const session of SPEEDHIVE_SESSIONS) {
+    try {
+      const page = await generateNotSoStockSession(session, cacheDir, generatedAt, values.offline);
+      await writeDataset(notSoStockDatasetPath(dataDir, session), page);
+      builtExperiments.push(`not-so-stock/${page.meta.slug}`);
+      console.info(`experiments: Not So Stock ${page.meta.slug} ok (${page.entries.length} cars)`);
+    } catch (error: unknown) {
+      failures.push(`experiments: not-so-stock ${session.year}/${session.slug}: ${describeError(error)}`);
+    }
   }
 
   const report: BuildReport = { generatedAtIso: generatedAt.toISOString(), years: [...years], races: builtRaces.sort(), tracks: builtTracks.sort((a, b) => a.year - b.year || a.eventName.localeCompare(b.eventName)), experiments: builtExperiments.sort(), failures };

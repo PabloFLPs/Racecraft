@@ -21,6 +21,7 @@
 | [0017](0017-stock-car-source-and-licence.md) | Stock Car timing from Chronon PDFs; local-only until permission | proposed (D3, D4 defaults) |
 | [0018](0018-terrain-relief-low-precision.md) | Curvelo relief from OSM + Copernicus DEM, low precision, no braking model | proposed (D5 default) |
 | [0019](0019-gtwc-spike-scope.md) | GT World Challenge: feasibility spike only | proposed |
+| [0020](0020-not-so-stock-speedhive.md) | Not So Stock track-day demo from MYLAPS Speedhive | accepted (scope: Pablo); rules, names proposed |
 
 "proposed" = implemented this way at v0.7, waiting for the owner's review. Changing one means a new
 ADR that supersedes it, not an edit. Template: Context · Options · Decision · Consequences.
