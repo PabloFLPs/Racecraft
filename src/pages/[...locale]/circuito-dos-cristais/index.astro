@@ -20,7 +20,7 @@ export function getStaticPaths() {
 const AUTHOR_URL = 'https://github.com/PabloFLPs';
 // The radar talks to RainViewer from the visitor's browser (after a click): only this page allows it.
 Astro.csp?.insertDirective("connect-src 'self' https://api.rainviewer.com");
-Astro.csp?.insertDirective("img-src 'self' data: blob: https://tilecache.rainviewer.com");
+Astro.csp?.insertDirective("img-src 'self' data: blob: https://tilecache.rainviewer.com https://tile.openstreetmap.org");
 const locale = localeFromParam(Astro.params.locale);
 const lang = i18n(locale);
 const { t, f } = lang;
@@ -31,6 +31,10 @@ const sessions = (await notSoStockSessions()).filter((entry) => entry.session.me
 const session = sessions.at(-1);
 const weather = session?.session.weather ?? null;
 const metres = (value: number, digits = 1): string => `${f.num(value, digits)} m`;
+// The full layout's centreline for the radar, every 4th point (443 → ~111): plenty at map zooms ≤ 10.
+const fullRelief = layouts.find(({ slug }) => slug === 'curvelo-completo')?.page.relief;
+const every4 = (values: readonly number[]): number[] => values.filter((_, i) => i % 4 === 0).map((value) => Math.round(value * 1e5) / 1e5);
+const radarTrack = { latitude: every4(fullRelief?.latitude ?? []), longitude: every4(fullRelief?.longitude ?? []) };
 const card = 'block h-full border-l-2 border-line py-1 pl-4 no-underline hover:border-accent group';
 ---
 <Base locale={locale} title={c.title} description={c.lede} dataCredit={c.footer} image={cardImagePath(locale, 'circuito-dos-cristais')}>
@@ -100,9 +104,9 @@ const card = 'block h-full border-l-2 border-line py-1 pl-4 no-underline hover:b
   </Section>
 
   <Section id="radar" title={c.radar.title} lede={c.radar.lede}>
-    <RainRadar client:visible locale={locale} latitude={CRISTAIS.latitude} longitude={CRISTAIS.longitude} places={CRISTAIS.radarPlaces} />
+    <RainRadar client:visible locale={locale} latitude={CRISTAIS.latitude} longitude={CRISTAIS.longitude} track={radarTrack} />
     <ul class="note mt-3 list-disc space-y-1 pl-5">{c.radar.notes.map((note) => <li>{note}</li>)}</ul>
-    <p class="mt-2 text-sm font-semibold" data-radar-credit>{c.radar.credit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.rainviewer.com/" rel="noopener">{c.radar.creditLink}</a></p>
+    <p class="mt-2 text-sm font-semibold" data-radar-credit>{c.radar.credit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.rainviewer.com/" rel="noopener">{c.radar.creditLink}</a> · {c.radar.mapCredit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.openstreetmap.org/copyright" rel="noopener">{c.radar.mapCreditLink}</a></p>
   </Section>
 
   <Section id="more" title={c.more.title} lede={c.more.lede}>

@@ -139,19 +139,56 @@
   /* The identifying cell (driver) stays put while a wide table scrolls sideways on a phone; the columns to
      its left slide under it. Opaque so they don't show through. */
   .data-table .sticky-id { position: sticky; left: 0; z-index: 1; background: var(--color-asphalt); box-shadow: 1px 0 0 var(--color-line); }
-  /* Rain radar (ADR 0024): a dark scope in both themes, sizes in the SVG's own units (~1.16 km each). */
-  .radar-screen { display: block; width: 100%; max-width: 36rem; aspect-ratio: 1; }
-  .radar-bg { fill: #0a1218; }
-  .radar-tile { opacity: 0.95; }
-  .radar-ring { fill: none; stroke: #4fd1c5; stroke-opacity: 0.35; stroke-width: 0.6; }
-  .radar-axis { stroke: #4fd1c5; stroke-opacity: 0.18; stroke-width: 0.5; }
-  .radar-ring-label, .radar-north { fill: #8fe3da; font-size: 6px; }
-  .radar-north { font-weight: 700; }
-  .radar-place { fill: #e6edf3; }
-  .radar-place-label { fill: #e6edf3; font-size: 6px; paint-order: stroke; stroke: #0a1218; stroke-width: 1.5px; }
-  .radar-circuit { fill: #f6c445; stroke: #0a1218; stroke-width: 1; }
-  .radar-circuit-label { fill: #f6c445; font-size: 7px; font-weight: 700; paint-order: stroke; stroke: #0a1218; stroke-width: 1.5px; }
+  /* Rain radar (ADR 0024): a map screen with an engineer's overlay. SVG sizes are in the view's own
+     units (800 × 500, ~0.29 km each at the default zoom). */
+  .radar-panel { max-width: 60rem; }
+  .radar-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .radar-zooms { display: inline-flex; border: 1px solid var(--color-line); border-radius: 999px; overflow: hidden; }
+  .radar-zooms button { min-height: 2.25rem; padding: 0 0.9rem; font-size: 0.875rem; color: var(--color-fog); }
+  .radar-zooms button[aria-pressed='true'] { background: var(--color-accent); color: var(--color-surface); font-weight: 700; }
+  .radar-live { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-fog); }
+  .radar-live.is-live { color: #ff5a5f; }
+  .radar-live.is-live::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; animation: radar-pulse 1.6s ease-in-out infinite; }
+  @keyframes radar-pulse { 50% { opacity: 0.25; } }
+  .radar-map { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0.75rem; border: 1px solid var(--color-line); background: #0d1117; box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); }
+  .radar-map:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+  .radar-map svg { display: block; width: 100%; height: 100%; }
+  :root:not([data-theme='light']) .radar-base { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.5); }
+  :root[data-theme='light'] .radar-base { filter: saturate(0.55) contrast(0.95); }
+  .radar-frame { opacity: 0; transition: opacity 0.35s ease; }
+  .radar-frame[data-current] { opacity: 0.88; }
+  .radar-axis { stroke: #0d1117; stroke-opacity: 0.35; stroke-width: 1; }
+  .radar-ring { fill: none; stroke: #0d1117; stroke-opacity: 0.55; stroke-width: 1.4; }
+  :root:not([data-theme='light']) .radar-axis, :root:not([data-theme='light']) .radar-ring { stroke: #cfd8e3; }
+  .radar-ring-label { font-size: 13px; font-weight: 600; fill: #0d1117; paint-order: stroke; stroke: rgb(255 255 255 / 0.85); stroke-width: 3px; }
+  :root:not([data-theme='light']) .radar-ring-label { fill: #e6edf3; stroke: rgb(13 17 23 / 0.85); }
+  .radar-track-halo { fill: none; stroke: #0d1117; stroke-width: 6; stroke-linejoin: round; }
+  .radar-track { fill: none; stroke: #ff8a1f; stroke-width: 3; stroke-linejoin: round; }
+  .radar-circuit { fill: #ff8a1f; stroke: #0d1117; stroke-width: 2; }
+  .radar-circuit-label { font-size: 15px; font-weight: 800; fill: #ff8a1f; paint-order: stroke; stroke: #0d1117; stroke-width: 3.5px; }
+  .radar-chip { position: absolute; top: 0.75rem; left: 50%; transform: translateX(-50%); padding: 0.25rem 0.75rem; border-radius: 0.4rem; background: rgb(13 17 23 / 0.82); color: #f0f4f8; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.02em; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); }
+  .radar-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 0.75rem; }
+  .radar-buttons { display: inline-flex; gap: 0.25rem; }
+  .radar-buttons button { display: inline-grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; border: 1px solid var(--color-line); border-radius: 0.5rem; font-size: 0.85rem; }
+  .radar-buttons button:hover:not(:disabled) { border-color: var(--color-accent); }
+  .radar-buttons button:disabled { opacity: 0.4; }
+  .radar-buttons .radar-play { min-width: 3rem; border-color: var(--color-accent); color: var(--color-accent); }
+  .radar-timeline { flex: 1 1 14rem; min-width: 12rem; }
+  .radar-timeline input { width: 100%; accent-color: var(--color-accent); }
+  .radar-ticks { display: flex; justify-content: space-between; padding: 0 0.4rem; margin-top: 0.15rem; }
+  .radar-ticks span { width: 2px; height: 0.45rem; border-radius: 1px; background: var(--color-line); }
+  .radar-ticks span[data-on] { background: var(--color-accent); }
+  @media (max-width: 40rem) {
+    .radar-map { aspect-ratio: 1; }
+    .radar-ring-label { font-size: 19px; }
+    .radar-circuit-label { font-size: 22px; }
+  }
+  .radar-timeline-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--color-fog); font-variant-numeric: tabular-nums; }
   .radar-legend { display: inline-block; width: 8rem; height: 0.6rem; border-radius: 0.3rem; background: linear-gradient(90deg, #a5e3f7, #3aa0e0, #1452b8, #0b2a6e); }
+  @media (prefers-reduced-motion: reduce) {
+    .radar-frame { transition: none; }
+    .radar-live.is-live::before { animation: none; }
+  }
   /* Team-colour tick before a driver's name (colour set inline). */
   .swatch { display: inline-block; width: 0.25rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 0.125rem; vertical-align: middle; }
   .data-table tbody tr.is-mine .sticky-id { background: color-mix(in srgb, var(--color-accent) 12%, var(--color-asphalt)); }

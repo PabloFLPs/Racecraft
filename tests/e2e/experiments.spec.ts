@@ -232,17 +232,20 @@ test.describe('Circuito dos Cristais', () => {
     await expect(page.locator('footer')).not.toContainText('Not So Stock');
   });
 
-  test('rain radar: nothing fetched before the click; then the frames, a slider, the time and the credit', async ({ page }) => {
+  test('rain radar: nothing fetched before the click; then map, frames, transport controls, zoom and keys', async ({ page }) => {
     const requested: string[] = [];
-    const now = Math.floor(Date.UTC(2026, 10, 28, 15, 0) / 1000);
+    const now = Math.floor(Date.now() / 1000 / 600) * 600;
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
     await page.route('https://api.rainviewer.com/**', (route) => {
       requested.push(route.request().url());
       return route.fulfill({ json: { version: '2.0', host: 'https://tilecache.rainviewer.com', radar: { past: [0, 1, 2].map((i) => ({ time: now - (2 - i) * 600, path: `/v2/radar/frame${i}` })), nowcast: [] } } });
     });
-    await page.route('https://tilecache.rainviewer.com/**', (route) => {
-      requested.push(route.request().url());
-      return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') });
-    });
+    for (const host of ['https://tilecache.rainviewer.com/**', 'https://tile.openstreetmap.org/**']) {
+      await page.route(host, (route) => {
+        requested.push(route.request().url());
+        return route.fulfill({ contentType: 'image/png', body: png });
+      });
+    }
     const violations: string[] = [];
     page.on('console', (message) => { if (/Content Security Policy/i.test(message.text())) violations.push(message.text()); });
     await openOrSkip(page, HUB);
@@ -251,14 +254,28 @@ test.describe('Circuito dos Cristais', () => {
     await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
     await expect(radar).toHaveAttribute('data-radar-state', 'idle');
     expect(requested).toEqual([]);
+
     await page.locator('[data-radar-start]').click();
     await expect(radar).toHaveAttribute('data-radar-state', 'ready');
     await expect(page.locator('[data-radar-frames]')).toHaveAttribute('data-radar-frames', '3');
-    await expect(page.locator('[data-radar-time]')).toHaveText('Radar às 12:00');
-    await page.locator('[data-radar-slider]').fill('0');
-    await expect(page.locator('[data-radar-time]')).toHaveText('Radar às 11:40');
-    await expect.poll(() => requested.filter((url) => url.includes('/v2/radar/frame0/256/7/')).length).toBe(4);
-    await expect(page.locator('[data-radar-credit] a')).toHaveAttribute('href', 'https://www.rainviewer.com/');
+    await expect(page.locator('[data-radar-age]')).toHaveText(/Ao vivo|há \d+ min/);
+    await expect.poll(() => requested.filter((url) => url.startsWith('https://tile.openstreetmap.org/9/')).length).toBeGreaterThanOrEqual(12);
+    await expect.poll(() => requested.filter((url) => url.includes('/v2/radar/frame0/256/7/')).length).toBeGreaterThan(0);
+
+    const time = page.locator('[data-radar-time]');
+    const latest = await time.textContent();
+    await page.locator('.radar-map').press('ArrowLeft');
+    await expect(time).not.toHaveText(latest ?? '');
+    await expect(page.locator('[data-radar-latest]')).toBeEnabled();
+    await page.locator('.radar-map').press('End');
+    await expect(time).toHaveText(latest ?? '');
+    await expect(page.locator('[data-radar-latest]')).toBeDisabled();
+
+    await page.locator('[data-radar-zoom="12"]').click();
+    await expect(page.locator('[data-radar-view]')).toHaveAttribute('data-radar-view', '12');
+    await expect.poll(() => requested.filter((url) => url.startsWith('https://tile.openstreetmap.org/12/')).length).toBeGreaterThan(0);
+    await expect(page.locator('[data-radar-credit] a').first()).toHaveAttribute('href', 'https://www.rainviewer.com/');
+    await expect(page.locator('[data-radar-credit] a').nth(1)).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
     expect(violations).toEqual([]);
   });
 

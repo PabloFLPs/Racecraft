@@ -26,3 +26,19 @@ Status: proposed (2026-11-27; Pablo asked for an F1/GT7-style weather radar, the
   terms again; the island then shows its "didn't answer" state.
 - Confidence that Racecraft's use fits "personal / small-scale community": ~75 % (free, no ads, one page,
   loaded on demand). Not legal advice.
+
+## Revision (2026-11-27, after Pablo's review: "we can do better")
+
+- **A map screen, not a scope:** OpenStreetMap standard tiles under the radar (dark theme: the tiles are
+  inverted and desaturated by CSS; light theme: muted), 16:10 (square on phones), distance rings and a
+  crosshair from the track's centre, the track itself drawn in orange at the closest zoom.
+- **Three zooms:** Region (z8, ±230 km, 50 km rings), Surroundings (z9, ±115 km, 25 km rings, default),
+  Track (z12, ±14 km, 5 km rings). The radar stays at z7 (the free limit) and is scaled ×2 to ×32.
+- **Broadcast controls:** frame-time chip on the map, "Live" / "n min ago", first / previous / play /
+  next / latest, a scrubber with a tick per frame, ← → Home End and space on the focused map; every
+  frame is preloaded and cross-faded (no flicker; no fade with reduced motion); playback holds the
+  latest frame 1.6 s; the frame list refreshes every 5 minutes while open.
+- OSM's tile policy allows this light use from browsers (referer sent, no heavy use, attribution
+  "© OpenStreetMap contributors" linked). CARTO's dark tiles were the alternative; their raster tiles now
+  need a registered API key, so not without Pablo's account. CSP for the page adds `tile.openstreetmap.org`.
+- Pages that don't use the radar are unchanged.
