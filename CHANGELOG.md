@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.40.2 — 2026-11-27
+
+### Fixes
+
+- **web:** theme switch as one cross-fade instead of per-element transitions (7a72faf)
+
 ## 0.40.1 — 2026-11-26
 
 ### Fixes
