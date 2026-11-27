@@ -3,8 +3,9 @@
 
 import { column, DataSourceError, rawUrl, type SessionRef, type TracingInsightsClient } from '../source/client.ts';
 import { isRecord, toBoolean, toNumber, toText, type Columnar } from '../source/coerce.ts';
-import type { Compound, Corner, Driver, Lap, RaceControlMessage, RaceSession, TelemetrySample } from '../../core/race/types.ts';
+import type { Compound, Corner, Driver, Lap, RaceControlMessage, RaceSession, RaceWeather, TelemetrySample } from '../../core/race/types.ts';
 import type { QualifyingLap, QualifyingSegment } from '../../core/race/qualifying.ts';
+import { median } from '../../core/race/analysis.ts';
 
 export { DataSourceError, type SessionRef };
 
@@ -129,6 +130,27 @@ async function loadQualifying(client: TracingInsightsClient, ref: SessionRef): P
   }
 }
 
+const tenth = (values: readonly number[]): number => Math.round((median(values) ?? 0) * 10) / 10;
+
+/** weather.json → medians; null when the file is absent or has no temperatures. Exact zeros are sensor
+ * dropouts (São Paulo 2026 reads 0 °C track mid-race) and are skipped. */
+export function parseWeather(raw: unknown): RaceWeather | null {
+  if (!isRecord(raw)) return null;
+  const numbers = (key: string): number[] => (Array.isArray(raw[key]) ? raw[key].filter((value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value !== 0) : []);
+  const track = numbers('wTT'), air = numbers('wAT');
+  if (track.length === 0 || air.length === 0) return null;
+  return { trackTempC: tenth(track), airTempC: tenth(air), trackTempMinC: Math.min(...track), trackTempMaxC: Math.max(...track), samples: track.length };
+}
+
+async function loadWeather(client: TracingInsightsClient, ref: SessionRef): Promise<RaceWeather | null> {
+  try {
+    return parseWeather(await client.json(ref, 'weather.json'));
+  } catch (error: unknown) {
+    if (error instanceof DataSourceError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export async function loadRaceSession(client: TracingInsightsClient, ref: SessionRef): Promise<RaceSession> {
   const [driversRaw, lapsRaw, cornersRaw, rcmRaw, infoRaw, qualifying] = await Promise.all([
     client.json(ref, 'drivers.json'),
@@ -138,6 +160,7 @@ export async function loadRaceSession(client: TracingInsightsClient, ref: Sessio
     client.json(ref, 'session_info.json'),
     loadQualifying(client, ref),
   ]);
+  const weather = await loadWeather(client, ref);
   const cornerData = parseCorners(cornersRaw, rawUrl(ref, 'corners.json'));
   const info = isRecord(infoRaw) ? infoRaw : {};
   const sessionInfo = isRecord(info['session_info']) ? info['session_info'] : {};
@@ -155,6 +178,7 @@ export async function loadRaceSession(client: TracingInsightsClient, ref: Sessio
     corners: cornerData.corners,
     raceControl: parseRaceControl(rcmRaw, rawUrl(ref, 'rcm.json')),
     qualifying,
+    weather,
   };
 }
 

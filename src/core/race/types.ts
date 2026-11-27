@@ -59,6 +59,15 @@ export interface RaceControlMessage {
   readonly message: string;
 }
 
+/** Medians over the race session's weather samples (about one a minute). */
+export interface RaceWeather {
+  readonly trackTempC: number;
+  readonly airTempC: number;
+  readonly trackTempMinC: number;
+  readonly trackTempMaxC: number;
+  readonly samples: number;
+}
+
 export interface RaceSession {
   readonly year: number;
   readonly eventName: string;
@@ -74,6 +83,8 @@ export interface RaceSession {
   readonly raceControl: readonly RaceControlMessage[];
   /** The Grand Prix's qualifying laps; null when the session is not available. */
   readonly qualifying: readonly QualifyingLap[] | null;
+  /** Race-session weather from the timing feed; null when the source has none. */
+  readonly weather: RaceWeather | null;
 }
 
 // ---------- Analysis output (what the web page consumes) ----------
@@ -296,7 +307,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 16; // 16: timingOnly.stewardsNotes; 15: timingOnly.race, startOrder, lapCountMismatches; 14: series, optional timingOnly (ADR 0016); 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 17; // 17: weather (track/air temperature medians); 16: timingOnly.stewardsNotes; 15: timingOnly.race, startOrder, lapCountMismatches; 14: series, optional timingOnly (ADR 0016); 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 /** A fact about the series' rules that changes how a race reads. A code, not prose (src/i18n words it). */
 export type SeriesNote =
@@ -365,6 +376,7 @@ export interface Debrief {
   readonly qualifying: readonly QualifyingRow[] | null;
   /** Fuel-corrected wear per slick stint; null when the season's fuel allowance is not known. */
   readonly tyreWear: TyreWear | null;
+  readonly weather: RaceWeather | null;
   /** Race-control messages that shaped the race (SC/VSC, investigations, penalties), per lap. */
   readonly raceControl: readonly RaceControlEvent[];
   /** New-tyre pace and wear per slick compound, net of drivers and fuel; null with < 2 fit compounds. */

@@ -195,6 +195,7 @@ export function buildTimingDebrief(input: TimingRaceInput, generatedAt: Date): D
     setupFingerprint: null,
     qualifying: null,
     tyreWear: null,
+    weather: null,
     raceControl: [],
     compoundPace: null,
     sectors: sectorAnalysis({ laps: session.laps.map((lap) => ({ driver: lap.driver, timeSec: lap.timeSec, deleted: false, sectorsSec: lap.sectorsSec ?? [null, null, null] })) }),

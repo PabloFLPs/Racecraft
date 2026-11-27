@@ -172,5 +172,6 @@ export async function buildDebrief(session: RaceSession, telemetry: TelemetryPor
     compoundPace: RACE_FUEL_KG[session.year] === undefined ? null : compoundPace(session, fuelCorrectionPerLap(SECONDS_PER_KG, RACE_FUEL_KG[session.year] ?? 0, totalLaps)),
     sectors: sectorAnalysis(session),
     tyreWear: RACE_FUEL_KG[session.year] === undefined ? null : tyreWear(session, phases, fuelCorrectionPerLap(SECONDS_PER_KG, RACE_FUEL_KG[session.year] ?? 0, totalLaps)),
+    weather: session.weather,
   };
 }
