@@ -2,6 +2,7 @@
 //   npm run data                         download what is missing, reuse .cache/
 //   npm run data -- --offline            cache only (fails loudly on anything not cached)
 //   npm run data -- --refresh            download everything again (upstream fixes data after races)
+//   npm run data -- --refresh-days 10    download again only races that started in the last 10 days (CI)
 //   npm run data -- --only races|tracks --year 2025 --event "São Paulo Grand Prix" --generated-at 2026-01-01T00:00:00Z
 // Every season in calendar.ts by default (races); track pages only for TRACK_SEASONS.
 
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
       year: { type: 'string' },
       offline: { type: 'boolean', default: false },
       refresh: { type: 'boolean', default: false },
+      'refresh-days': { type: 'string' },
       only: { type: 'string' },
       event: { type: 'string' },
       concurrency: { type: 'string', default: '4' },
@@ -40,8 +42,17 @@ async function main(): Promise<void> {
   const concurrency = Number(values.concurrency);
   if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error(`--concurrency must be a positive integer, got "${values.concurrency}"`);
   if (values.offline && values.refresh) throw new Error('--offline and --refresh cannot be combined');
+  const refreshDays = values['refresh-days'] === undefined ? undefined : Number(values['refresh-days']);
+  if (refreshDays !== undefined && (!Number.isFinite(refreshDays) || refreshDays <= 0)) throw new Error(`--refresh-days must be a positive number, got "${values['refresh-days']}"`);
+  if (refreshDays !== undefined && values.offline) throw new Error('--offline and --refresh-days cannot be combined');
+  const refreshSince = refreshDays === undefined ? undefined : new Date(generatedAt.getTime() - refreshDays * 86_400_000);
   const dataDir = join(repoRoot, 'data');
-  const client = new TracingInsightsClient({ cacheDir: join(repoRoot, '.cache'), offline: values.offline, refresh: values.refresh });
+  const client = new TracingInsightsClient({
+    cacheDir: join(repoRoot, '.cache'),
+    offline: values.offline,
+    refresh: values.refresh,
+    ...(refreshSince === undefined ? {} : { refreshSince }),
+  });
   const startedAt = performance.now();
   const failures: string[] = [];
   const builtRaces: string[] = [];

@@ -21,6 +21,20 @@ export interface ClientOptions {
   readonly offline: boolean;
   /** Ignore cached files and download again (upstream data is sometimes corrected after a race). */
   readonly refresh?: boolean;
+  /**
+   * Ignore cached files only for events whose cached race started on or after this instant (its
+   * `session_info.json` `t0_date`). TracingInsights re-publishes a race in the days after it ("full"
+   * telemetry, fixes); older races stay cached. Events with nothing cached download anyway.
+   */
+  readonly refreshSince?: Date;
+}
+
+/** `t0_date` is written without a zone ("2026-03-08T03:01:06.623000") and is UTC. Null when unreadable. */
+export function raceStart(sessionInfo: unknown): Date | null {
+  const value = isRecord(sessionInfo) ? sessionInfo['t0_date'] : undefined;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) return null;
+  const date = new Date(`${value.slice(0, 19)}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 export interface SessionRef {
@@ -38,9 +52,38 @@ export function rawUrl(ref: SessionRef, relativePath: string): string {
 
 export class TracingInsightsClient {
   readonly options: ClientOptions;
+  /** Files already downloaded in this run: a refresh fetches each file once, then reads the cache. */
+  private readonly fetched = new Set<string>();
+  private readonly recent = new Map<string, Promise<boolean>>();
 
   constructor(options: ClientOptions) {
+    if (options.offline && (options.refresh === true || options.refreshSince !== undefined)) {
+      throw new DataSourceError('refresh and offline cannot be combined', options.cacheDir);
+    }
     this.options = options;
+  }
+
+  /** Whether this event's cached files should be downloaded again (refreshSince). */
+  private isRecent(ref: SessionRef): Promise<boolean> {
+    const since = this.options.refreshSince;
+    if (since === undefined) return Promise.resolve(false);
+    const key = `${ref.year}/${ref.eventName}`;
+    let pending = this.recent.get(key);
+    if (pending === undefined) {
+      const infoPath = this.cachePath({ ...ref, sessionName: 'Race' }, 'session_info.json');
+      pending = readFile(infoPath, 'utf8').then(
+        (text) => {
+          const start = raceStart(JSON.parse(text) as unknown);
+          return start !== null && start.getTime() >= since.getTime();
+        },
+        (error: unknown) => {
+          if (isRecord(error) && error['code'] === 'ENOENT') return false;
+          throw error;
+        },
+      );
+      this.recent.set(key, pending);
+    }
+    return pending;
   }
 
   private cachePath(ref: SessionRef, relativePath: string): string {
@@ -51,8 +94,8 @@ export class TracingInsightsClient {
   async json(ref: SessionRef, relativePath: string): Promise<unknown> {
     const url = rawUrl(ref, relativePath);
     const cachePath = this.cachePath(ref, relativePath);
-    if (this.options.refresh === true && this.options.offline) throw new DataSourceError('refresh and offline cannot be combined', url);
-    if (this.options.refresh !== true) {
+    const refresh = !this.fetched.has(cachePath) && (this.options.refresh === true || (await this.isRecent(ref)));
+    if (!refresh) {
       try {
         return JSON.parse(await readFile(cachePath, 'utf8')) as unknown;
       } catch (error: unknown) {
@@ -66,6 +109,7 @@ export class TracingInsightsClient {
     const parsed = JSON.parse(text) as unknown;
     await mkdir(dirname(cachePath), { recursive: true });
     await writeFile(cachePath, text, 'utf8');
+    this.fetched.add(cachePath);
     return parsed;
   }
 

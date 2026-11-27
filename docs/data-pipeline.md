@@ -23,6 +23,9 @@ Missing values arrive as `null` or `"None"`; `src/pipeline/source/coerce.ts` tur
 - `--offline`: cache only. A race whose `session_info.json` is not cached is listed as "Not in the cache"
   and skipped; any other missing file of a cached race is a `DataSourceError`. No race at all → error.
 - `--refresh`: download everything again (TracingInsights sometimes fixes data after a race). Cannot be combined with `--offline`.
+- `--refresh-days <n>`: download again only the events whose cached race started in the last `n` days
+  (`t0_date` in the cached `Race/session_info.json`, read as UTC), every session of the event; once per
+  file per run. CI uses 10. Cannot be combined with `--offline`.
 - `--concurrency` must be a positive integer.
 - Behind an HTTP proxy, Node's `fetch` needs `NODE_USE_ENV_PROXY=1`.
 
