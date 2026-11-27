@@ -1,0 +1,45 @@
+---
+// Weather over a session from model data (ADR 0023): a two-line reading, the hours as a table, the
+// second model as a cross-check, and the caveats beside the numbers.
+import { isDry, type SessionWeather } from '../../core/weather/session-weather.ts';
+import { clockText } from '../../lib/not-so-stock.ts';
+import { i18n, type Locale } from '../../i18n/index.ts';
+
+interface Props { weather: SessionWeather; locale: Locale }
+const { weather, locale } = Astro.props;
+const { t, f } = i18n(locale);
+const w = t.weather;
+const s = weather.summary;
+const from = clockText(weather.fromS).slice(0, 5), to = clockText(weather.toS).slice(0, 5);
+const modelName = (model: string): string => (w.models as Record<string, string>)[model] ?? model;
+const compass = (deg: number): string => w.compass[Math.round((((deg % 360) + 360) % 360) / 45) % 8] ?? '';
+const hourText = (hourS: number): string => `${String(Math.floor(hourS / 3600)).padStart(2, '0')}:00`;
+---
+<p class="measure" data-weather-reading>
+  {isDry(s) ? w.dry(from, to) : w.wet(f.num(s.rainMm, 1), from, to)} {w.range(f.num(s.airMinC, 1), f.num(s.airMaxC, 1), f.num(s.windMeanKmh, 1))} {w.clouds(String(s.cloudMinPct), String(s.cloudMaxPct))}
+</p>
+<div class="table-scroll mt-3" tabindex="0">
+  <table class="data-table" data-weather-hours>
+    <thead><tr><th class="sticky-id">{w.table.hour}</th><th class="num">{w.table.air}</th><th class="num">{w.table.humidity}</th><th class="num">{w.table.clouds}</th><th class="num">{w.table.rain}</th><th class="num">{w.table.wind}</th><th class="num">{w.table.sun}</th></tr></thead>
+    <tbody>
+      {weather.hours.map((hour) => (
+        <tr>
+          <td class="sticky-id num">{hourText(hour.hourS)}</td>
+          <td class="num">{f.num(hour.airTempC, 1)}</td>
+          <td class="num">{hour.humidityPct}</td>
+          <td class="num">{hour.cloudCoverPct}</td>
+          <td class="num">{f.num(hour.precipitationMm, 1)}</td>
+          <td class="num">{f.num(hour.windKmh, 1)} {compass(hour.windFromDeg)}</td>
+          <td class="num">{Math.round(hour.radiationWm2)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+{weather.crossCheck.map((other) => (
+  <p class="note mt-3" data-weather-crosscheck>{w.crossCheck(modelName(other.model), other.gridKm, f.num(other.summary.airMinC, 1), f.num(other.summary.airMaxC, 1), f.num(other.summary.rainMm, 1), String(other.summary.cloudMinPct), String(other.summary.cloudMaxPct))}</p>
+))}
+<ul class="note mt-3 list-disc space-y-1 pl-5">
+  {w.notes(modelName(weather.model), weather.gridKm, f.num(weather.latitude, 3), f.num(weather.longitude, 3)).map((note) => <li>{note}</li>)}
+</ul>
+<p class="mt-2 text-sm font-semibold" data-weather-source>{w.source} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://open-meteo.com/" rel="noopener">{w.sourceLink}</a> · {modelName(weather.model)}{weather.crossCheck.map((other) => `, ${modelName(other.model)}`).join('')}</p>

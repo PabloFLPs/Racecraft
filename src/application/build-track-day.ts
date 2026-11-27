@@ -1,9 +1,11 @@
 // Page model of a track-day session (Not So Stock, ADR 0020): every car's laps with their kind, runs and
-// stats, class bests, cars on track over time, and the highlights the page leads with.
+// stats, class bests, cars on track over time, the highlights the page leads with, and the weather (ADR 0023).
 
+import { sessionWeather, type SessionWeather, type WeatherSeries } from '../core/weather/session-weather.ts';
 import { classBests, entryStats, lapKind, occupancy, runsOf, TRACK_DAY_RULES, type ClassBest, type EntryStats, type LapKind, type TrackDayEntry } from '../core/track-day/session.ts';
 
-export const TRACK_DAY_SCHEMA_VERSION = 1;
+/** 2: `weather` (ADR 0023). */
+export const TRACK_DAY_SCHEMA_VERSION = 2;
 
 export interface TrackDayMeta {
   readonly slug: string;
@@ -41,6 +43,8 @@ export interface TrackDayPage {
   readonly classBests: readonly ClassBest[];
   readonly occupancy: { readonly fromS: number; readonly stepS: number; readonly counts: readonly number[] };
   readonly highlights: TrackDayHighlights;
+  /** Model weather over the session, the first series hour by hour; null when there is none. */
+  readonly weather: SessionWeather | null;
   readonly rules: typeof TRACK_DAY_RULES;
 }
 
@@ -52,7 +56,8 @@ function pick<T>(items: readonly T[], better: (a: T, b: T) => boolean): T | null
   return found;
 }
 
-export function buildTrackDayPage(meta: TrackDayMeta, classes: readonly string[], entries: readonly TrackDayEntry[]): TrackDayPage {
+/** `weather`: model series for the session day, the preferred one first (none → no weather section). */
+export function buildTrackDayPage(meta: TrackDayMeta, classes: readonly string[], entries: readonly TrackDayEntry[], weather: readonly WeatherSeries[] = []): TrackDayPage {
   const views: TrackDayEntryView[] = entries.map((entry) => {
     const stats = entryStats(entry);
     const bestS = stats.best?.timeS;
@@ -67,6 +72,9 @@ export function buildTrackDayPage(meta: TrackDayMeta, classes: readonly string[]
   const peak = busy.counts.length === 0 ? -1 : busy.counts.indexOf(Math.max(...busy.counts));
   const withBest = views.flatMap((view) => (view.stats.best === null ? [] : [{ key: view.key, timeS: view.stats.best.timeS, lap: view.stats.best.lap }]));
   const consistent = views.flatMap((view) => (view.stats.spreadS === null ? [] : [{ key: view.key, spreadS: view.stats.spreadS, pushLaps: view.stats.pushLaps }]));
+  const runs = views.flatMap((view) => view.runs);
+  const [primary, ...others] = weather;
+  const window = runs.length === 0 ? null : { fromS: Math.min(...runs.map((run) => run.startS)), toS: Math.max(...runs.map((run) => run.endS)) };
   const gains = views.flatMap((view) => (view.stats.gainS === null || view.stats.gainS <= 0 ? [] : [{ key: view.key, gainS: view.stats.gainS }]));
   return {
     schemaVersion: TRACK_DAY_SCHEMA_VERSION,
@@ -82,6 +90,7 @@ export function buildTrackDayPage(meta: TrackDayMeta, classes: readonly string[]
       mostConsistent: pick(consistent, (a, b) => a.spreadS < b.spreadS),
       biggestGain: pick(gains, (a, b) => a.gainS > b.gainS),
     },
+    weather: primary === undefined || window === null ? null : sessionWeather(primary, others, window.fromS, window.toS),
     rules: TRACK_DAY_RULES,
   };
 }

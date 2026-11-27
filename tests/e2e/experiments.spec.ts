@@ -156,6 +156,17 @@ test.describe('Not So Stock (experimental)', () => {
     await expect(page.locator('footer')).toContainText('MYLAPS Speedhive');
   });
 
+  test('weather during the session: dry, hour by hour, a second model, the caveats and the source', async ({ page }) => {
+    await openOrSkip(page, SESSION);
+    const weather = page.locator('#weather');
+    await expect(weather.locator('[data-weather-reading]')).toContainText('Seco: o modelo não tem chuva entre 09:00 e 11:44.');
+    await expect(weather.locator('[data-weather-reading]')).toContainText('Ar de 23,1 a 26,0 °C');
+    await expect(weather.locator('[data-weather-hours] tbody tr')).toHaveCount(4);
+    await expect(weather.locator('[data-weather-crosscheck]')).toContainText('ERA5');
+    await expect(weather.locator('[data-weather-source] a')).toHaveAttribute('href', 'https://open-meteo.com/');
+    await expect(weather).toContainText('Sem temperatura do asfalto');
+  });
+
   test('the index and the hub lead to it; the header marks the section', async ({ page }) => {
     await openOrSkip(page, '/en/experimentos/');
     await expect(page.locator('[data-experiment="not-so-stock"] a')).toHaveAttribute('href', '/en/not-so-stock/');
@@ -195,4 +206,45 @@ test.describe('Curvelo layouts', () => {
     await page.goto('/not-so-stock/2024/2-etapa/');
     await expect(page.locator('a[href="/circuitos/curvelo-completo/"]')).toHaveCount(1);
   });
+});
+
+test.describe('Circuito dos Cristais', () => {
+  const HUB = '/circuito-dos-cristais/';
+
+  test('both layouts, what exists today, what more data unlocks, and how to get in touch; no event named', async ({ page }) => {
+    await openOrSkip(page, HUB);
+    await expect(page.locator('h1')).toHaveText('Circuito dos Cristais');
+    await expect(page.locator('[data-cristais-layouts] tbody tr')).toHaveCount(2);
+    await expect(page.locator('[data-cristais-layouts] tr[data-layout="curvelo-completo"]')).toContainText('4,42 km');
+    await expect(page.locator('[data-cristais-races] a')).toHaveCount(2);
+    await expect(page.locator('[data-cristais-weather]')).toContainText('Ar de 23,1 a 26,0 °C');
+    await expect(page.locator('[data-cristais-more] tbody tr')).toHaveCount(4);
+    await expect(page.locator('[data-cristais-contact]')).toHaveAttribute('href', 'https://github.com/PabloFLPs');
+    await expect(page.locator('main')).not.toContainText('Not So Stock');
+    await expect(page.locator('footer')).not.toContainText('Not So Stock');
+  });
+
+  test('the experiments hub leads to it; the layout links open the relief pages', async ({ page }) => {
+    await openOrSkip(page, '/en/experimentos/');
+    await page.locator('[data-experiment="cristais"] a').click();
+    await expect(page).toHaveURL(/\/en\/circuito-dos-cristais\/$/);
+    await page.locator('[data-cristais-layouts] tr[data-layout="curvelo"] a').click();
+    await expect(page).toHaveURL(/\/en\/circuitos\/curvelo\/$/);
+  });
+
+  test('phones: no sideways scroll', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone layout');
+    await openOrSkip(page, HUB);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`axe (serious, critical) ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openOrSkip(page, `/en${HUB}`);
+      const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+      const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(blocking.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+    });
+  }
 });

@@ -143,7 +143,7 @@ async function main(): Promise<void> {
   // Not So Stock Challenge (ADR 0020): track-day sessions from MYLAPS Speedhive.
   for (const session of SPEEDHIVE_SESSIONS) {
     try {
-      const page = await generateNotSoStockSession(session, cacheDir, generatedAt, values.offline);
+      const page = await generateNotSoStockSession(session, cacheDir, generatedAt, values.offline, (message) => console.warn(`experiments: ${message}`));
       await writeDataset(notSoStockDatasetPath(dataDir, session), page);
       builtExperiments.push(`not-so-stock/${page.meta.slug}`);
       console.info(`experiments: Not So Stock ${page.meta.slug} ok (${page.entries.length} cars)`);

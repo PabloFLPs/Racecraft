@@ -101,6 +101,7 @@ only closed `highway=raceway` loop within 3% of 3,330 m: 3,304.5 m resampled (âˆ
 | Spread | Standard deviation of the fast laps, from 4 of them | Few laps, few drivers: a ranking of spreads is loose |
 | Gain | Best of the first run minus the session best | Track and air temperature change through the morning; a gain is not only the driver |
 | Cars on track | Every run, minute by minute | Built from the estimated run starts |
+| Weather (`core/weather/session-weather.ts`, ADR 0023) | Open-Meteo hourly values for the circuit's centre: ECMWF IFS (~9 km) hour by hour over the session's hours, ERA5 (~25 km) as a summary beside it; dry = < 0.2 mm in the window; rain is the total of the hour before each mark | A model for a grid cell, not a reading at the track: a lone shower can be missed. No asphalt temperature. Cloud cover disagrees between models (Curvelo 2024: 100 % vs 47â€“81 %). Confidence ~80 % on dry/wet and air range, ~50 % on cloud |
 
 ## Elevation lab (`src/core/track/`)
 
