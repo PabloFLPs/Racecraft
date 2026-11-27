@@ -291,6 +291,8 @@ function findSwitchOutLap(laps: readonly Lap[], previous: Phase, next: Phase, wi
  * The result still mixes the call, the stop, the out-lap and traffic — so pit-lane and out-lap deltas are
  * reported separately to show where the time went.
  */
+const valueAt = (series: readonly (number | null)[] | undefined, lap: number): number | null => series?.[lap - 1] ?? null;
+const nonNull = (values: readonly (number | null)[]): number[] => values.filter((value): value is number => value !== null);
 export function analyseSwitchWindow(
   session: RaceSession,
   previous: Phase,
@@ -324,7 +326,6 @@ export function analyseSwitchWindow(
     const reference = fieldMedian[lap - 1] ?? null;
     return value === null || reference === null ? null : value - reference;
   };
-  const valueAt = (series: readonly (number | null)[] | undefined, lap: number): number | null => series?.[lap - 1] ?? null;
 
   const raw = switches.map(({ driver, switchOutLap }) => {
     const laps = byDriver.get(driver) ?? [];
@@ -358,7 +359,6 @@ export function analyseSwitchWindow(
     };
   });
 
-  const nonNull = (values: readonly (number | null)[]): number[] => values.filter((value): value is number => value !== null);
   const surprise = (entry: (typeof raw)[number]): number | null =>
     entry.gapChangeSec === null || entry.expectedGapChangeSec === null ? null : entry.gapChangeSec - entry.expectedGapChangeSec;
   const medianSurprise = median(nonNull(raw.map(surprise)));

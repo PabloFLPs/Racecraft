@@ -15,6 +15,7 @@ export interface Format {
   shortDate(iso: string): string;
 }
 
+const toDate = (iso: string): Date => new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
 export function createFormat(locale: Locale): Format {
   const tag = LANGUAGE_TAG[locale];
   const cache = new Map<number, Intl.NumberFormat>();
@@ -26,7 +27,6 @@ export function createFormat(locale: Locale): Format {
     return created;
   };
   const num = (value: number, digits = 1): string => numberFormat(digits).format(value);
-  const toDate = (iso: string): Date => new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
   return {
     locale,
     num,

@@ -76,7 +76,7 @@ const sections = [
     <div class="table-scroll" tabindex="0">
       <table class="data-table" data-classification>
         <thead><tr>
-          <th class="num">{n.classification.position}</th><th class="num">{n.classification.car}</th><th>{n.classification.driver}</th><th>{n.classification.carClass}</th>
+          <th class="num">{n.classification.position}</th><th class="num">{n.classification.car}</th><th class="sticky-id">{n.classification.driver}</th><th>{n.classification.carClass}</th>
           <th class="num">{n.classification.best}</th><th class="num">{n.classification.gap}</th><th class="num">{n.classification.onLap}</th>
           <th class="num"><abbr title={n.classification.timedHint}>{n.classification.timed}</abbr></th><th class="num"><abbr title={n.classification.pushHint}>{n.classification.push}</abbr></th>
           <th class="num"><abbr title={n.classification.medianHint}>{n.classification.median}</abbr></th><th class="num"><abbr title={n.classification.spreadHint}>{n.classification.spread}</abbr></th>
@@ -89,7 +89,7 @@ const sections = [
               <tr data-car={e.number}>
                 <td class="num">{s.best === null ? '—' : e.position}</td>
                 <td class="num">{e.number}</td>
-                <td class="whitespace-nowrap">{e.name}</td>
+                <td class="sticky-id whitespace-nowrap">{e.name}</td>
                 <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${classColor(page.classes, e.carClass)}`}></span>{e.carClass} <span class="text-xs text-fog">{e.classPosition}º</span></td>
                 {s.best === null ? <td class="num" colspan="9">{n.classification.noLap}</td> : (
                   <>
@@ -130,10 +130,10 @@ const sections = [
       <summary class="cursor-pointer py-2 font-semibold">{n.laps.tableTitle}</summary>
       <div class="table-scroll mt-2" tabindex="0">
         <table class="data-table" data-every-lap>
-          <thead><tr><th class="num">{n.classification.car}</th><th>{n.classification.driver}</th><th class="num">{n.laps.lap}</th><th class="num">{n.laps.time}</th><th class="num">{n.laps.clock}</th><th>{n.laps.kindLabel}</th></tr></thead>
+          <thead><tr><th class="num">{n.classification.car}</th><th class="sticky-id">{n.classification.driver}</th><th class="num">{n.laps.lap}</th><th class="num">{n.laps.time}</th><th class="num">{n.laps.clock}</th><th>{n.laps.kindLabel}</th></tr></thead>
           <tbody>
             {page.entries.flatMap((e) => e.laps.map((lap, i) => (
-              <tr><td class="num">{e.number}</td><td class="whitespace-nowrap">{e.name}</td><td class="num">{lap.lap}</td><td class="num">{f.lapTime(lap.timeS)}</td><td class="num">{clockText(lap.clockS)}</td><td>{n.laps.kind[e.kinds[i] ?? 'steady']}</td></tr>
+              <tr><td class="num">{e.number}</td><td class="sticky-id whitespace-nowrap">{e.name}</td><td class="num">{lap.lap}</td><td class="num">{f.lapTime(lap.timeS)}</td><td class="num">{clockText(lap.clockS)}</td><td>{n.laps.kind[e.kinds[i] ?? 'steady']}</td></tr>
             )))}
           </tbody>
         </table>

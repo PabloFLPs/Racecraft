@@ -46,7 +46,7 @@ export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutral
     <g aria-hidden="true">
       <defs>
         <pattern id="hatch-flag" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="3" height="6" fill="var(--color-flag)" fillOpacity="0.16" />
+          <rect width="3" height="6" fill="var(--color-flag)" style={{ fillOpacity: 'var(--hatch-flag-opacity)' }} />
         </pattern>
         <pattern id="hatch-red" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="3" height="6" fill="var(--color-soft)" fillOpacity="0.3" />

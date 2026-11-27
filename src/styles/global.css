@@ -9,6 +9,8 @@
   --font-sans: 'Archivo Variable', system-ui, sans-serif;
 
   --color-asphalt: #1c2026;
+  /* Safety-car hatch: yellow on dark carries at 16%; on the light theme it needs twice that. */
+  --hatch-flag-opacity: 0.16;
   --color-surface: #242a31;
   --color-raised: #2d343c;
   --color-line: #3b434d;
@@ -35,6 +37,7 @@
 /* Light theme: cool paper, not cream; same compound hues, darkened where they carry text. */
 :root[data-theme='light'] {
   --color-asphalt: #f3f4f6;
+  --hatch-flag-opacity: 0.34;
   --color-surface: #ffffff;
   --color-raised: #e9ecef;
   --color-line: #d3d8de;
@@ -111,6 +114,9 @@
      the wide chart is kept invisible (its box keeps the space), so there is no sideways flash. */
   @media (max-width: 639px) {
     [data-chart-width='760'] > svg, svg[data-chart-width='760'] { visibility: hidden; }
+    /* ...and it holds the height the phone chart will have (--chart-height, set by the island), not the
+       wide chart's scaled box (303 px for a 360 px chart), so nothing grows on hydration. */
+    [data-chart-width='760'] { min-width: 0 !important; height: var(--chart-height, auto); }
     .data-table th, .data-table td { padding-inline: 6px; }
     /* Lesson diagrams are server SVG scaled to the phone: bigger text units keep them readable. */
     [id^='lesson-'] svg.chart text { font-size: 19px; }
@@ -125,6 +131,15 @@
   .data-table .num { text-align: right; white-space: nowrap; }
   /* relative: absolutely positioned cell content (.sr-only) is clipped by the scroller, not the page. */
   .table-scroll { position: relative; overflow-x: auto; }
+  /* Stint chart: the pinned label column sits over the chart in the same grid cell (StintChart.tsx). */
+  .stint-chart { display: grid; }
+  .stint-chart > * { grid-area: 1 / 1; }
+  /* left: -12px reaches past .chart-frame's padding, so no bars show to the left of the pinned labels. */
+  .stint-labels { position: sticky; left: -12px; z-index: 1; align-self: start; }
+  /* The identifying cell (driver) stays put while a wide table scrolls sideways on a phone; the columns to
+     its left slide under it. Opaque so they don't show through. */
+  .data-table .sticky-id { position: sticky; left: 0; z-index: 1; background: var(--color-asphalt); box-shadow: 1px 0 0 var(--color-line); }
+  .data-table tbody tr.is-mine .sticky-id { background: color-mix(in srgb, var(--color-accent) 12%, var(--color-asphalt)); }
 
   .note { font-size: 0.875rem; color: var(--color-fog); max-width: 72ch; }
   .callout { border-left: 3px solid var(--color-flag); padding: 8px 12px; background: color-mix(in srgb, var(--color-flag) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 0.9rem; }

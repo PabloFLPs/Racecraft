@@ -121,7 +121,7 @@ export const en: Messages = {
     },
     lapTimes: { title: 'Lap times', lede: 'Each dot is a lap, coloured by compound. Neutralised laps and pit laps are left out of the chart.' },
     picker: { label: 'Drivers on the chart', top: (n: number) => `Top ${n}`, all: 'All', none: 'Clear' },
-    hover: { lap: (n: number) => `Lap ${n}`, hint: 'Hover or tap the chart, or focus it and use the arrow keys, to read each lap.' },
+    hover: { lap: (n: number) => `Lap ${n}`, leftOut: 'no data: lap left out of the chart (start, pits, likely safety car or retirement)', hint: 'Hover or tap the chart, or focus it and use the arrow keys, to read each lap.' },
     lapTable: { show: 'Show as a table', caption: (chart: string) => `${chart}: one row per lap, one column per chosen driver`, lap: 'Lap', empty: 'Pick at least one driver to see the table.' },
     strategy: {
       title: 'Strategy', lede: 'Each driver’s stints in finishing order. Each bar is one set of tyres.',

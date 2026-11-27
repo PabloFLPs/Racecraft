@@ -6,6 +6,7 @@ import { i18n } from '../i18n/index.ts';
 import type { Locale } from '../i18n/locales.ts';
 import { CarPicker } from './CarPicker.tsx';
 
+const field = (label: string, value: string, input: React.ReactNode) => <label className="field">{label} <output>{value}</output>{input}</label>;
 export default function SlopeLesson({ locale, airDensity }: { readonly locale: Locale; readonly airDensity: number }) {
   const { t, f } = i18n(locale);
   const copy = t.lab.slope;
@@ -29,7 +30,6 @@ export default function SlopeLesson({ locale, airDensity }: { readonly locale: L
     return { x: left + (width - left - right) * fraction, y: yAt(fraction) };
   };
   const slopedPoint = at(sloped), flatPoint = at(flat);
-  const field = (label: string, value: string, input: React.ReactNode) => <label className="field">{label} <output>{value}</output>{input}</label>;
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="grid content-start gap-4">

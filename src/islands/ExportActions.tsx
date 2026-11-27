@@ -68,8 +68,8 @@ const ignore = (node: HTMLElement): boolean => !(node instanceof HTMLElement && 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Chart image failed to decode'));
+    image.addEventListener('load', () => resolve(image), { once: true });
+    image.addEventListener('error', () => reject(new Error('Chart image failed to decode')), { once: true });
     image.src = src;
   });
 }

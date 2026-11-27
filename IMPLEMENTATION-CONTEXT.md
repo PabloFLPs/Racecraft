@@ -23,6 +23,8 @@ Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the age
 - **Relief:** distance 0 now beside the middle of the pit lane (OSM way 677318164; estimated, stated);
   a full 4.42 km layout page spliced from OSM (4,420.9 m vs 4,420 published); wording no longer assumes
   Stock Car. ADR 0018 addendum (proposed).
+- **QA 5.B + lint (proposed fixes):** all seven 5.B items fixed (see ROADMAP); lint at 0 warnings, with
+  `unicorn/consistent-function-scoping` off for `*.test.ts` only (test helpers stay beside their test).
 - **Proposed:** thresholds 1.5× / 1.05× / 1.25× best; names exactly as published with removal on request;
   class colours from the team palette; the local cache was filled through Pablo's browser (sandbox and
   Mac VM shell cannot reach Speedhive; CI can).

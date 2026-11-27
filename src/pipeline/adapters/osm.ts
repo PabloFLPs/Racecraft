@@ -108,7 +108,7 @@ export function circuitWithDetour(data: OsmData, loopWayId: string, detourWayId:
   };
   const inner = detour.nodeIds.slice(1, -1);
   // A: the loop from `to` round to `from`, then the detour forward. B: the loop from `from` to `to`, then the detour backwards.
-  const candidates = [[...arc(j, i), ...inner], [...arc(i, j), ...[...inner].reverse()]].map((ids) => {
+  const candidates = [[...arc(j, i), ...inner], [...arc(i, j), ...inner.toReversed()]].map((ids) => {
     const points = [...ids, ids[0] as string].map((id) => {
       const point = data.nodes.get(id);
       if (point === undefined) throw new OsmError(`Node ${id} is not in the export`);

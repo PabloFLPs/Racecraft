@@ -72,7 +72,7 @@ const paceText = (row: NonNullable<typeof pace>['rows'][number]): string => {
   return row.offsetSec < 0 ? t.debrief.tyreWear.pace.faster(sec, error) : t.debrief.tyreWear.pace.slower(sec, error);
 };
 const sectors = debrief.sectors;
-const sectorFastest = (index: number, driver: string): boolean => sectors?.fastest[index]?.drivers.includes(driver) ?? false;
+const sectorFastest = (index: number, code: string): boolean => sectors?.fastest[index]?.drivers.includes(code) ?? false;
 const deltaCell = (value: number | null) => (value === null ? '—' : f.signed(value, 2));
 const deltaClass = (value: number | null) => (value === null || value === 0 ? '' : value < 0 ? 'text-good' : 'text-bad');
 const sections = [
@@ -124,7 +124,7 @@ const sections = [
     <div class="table-scroll" tabindex="0">
       <table class="data-table">
         <thead><tr>
-          <th class="num">{t.debrief.classification.position}</th><th>{t.debrief.classification.driver}</th><th class="num">{t.debrief.classification.gap}</th>
+          <th class="num">{t.debrief.classification.position}</th><th class="sticky-id">{t.debrief.classification.driver}</th><th class="num">{t.debrief.classification.gap}</th>
           {qualifying === null
             ? <th class="num" title={t.debrief.classification.gainedHint}><abbr title={t.debrief.classification.gainedHint}>{t.debrief.classification.gained}</abbr></th>
             : <><th class="num"><abbr title={t.debrief.classification.qualifyingHint}>{t.debrief.classification.qualifying}</abbr></th><th class="num"><abbr title={t.debrief.classification.gainedQualifyingHint}>{t.debrief.classification.gainedQualifying}</abbr></th></>}
@@ -138,7 +138,7 @@ const sections = [
             return (
               <tr data-driver={row.driver}>
                 <td class="num">{row.status === 'DNF' ? '—' : row.finalPosition}</td>
-                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
+                <td class="sticky-id whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{name(row.driver)} <span class="text-xs text-fog">{row.driver}</span></td>
                 <td class="num">{view.gapText(row)}{row.postRacePenaltySec > 0 && <span class="block text-xs text-bad" data-post-race-penalty>{t.debrief.classification.postRacePenalty(row.postRacePenaltySec)}</span>}</td>
                 {qualifying !== null && <td class="num">{qualified === undefined ? '—' : `P${qualified}`}</td>}
                 <td class="num">{gain === null || gained === null ? '' : <><span class={gain.cls} aria-hidden="true">{gain.text}</span><span class="sr-only">{t.debrief.classification.placesChange(gained)}</span></>}</td>

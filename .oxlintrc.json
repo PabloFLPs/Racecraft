@@ -29,12 +29,30 @@
       }
     ],
     "unicorn/no-array-sort": "off",
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": [
+          "**/*.css"
+        ]
+      }
+    ]
   },
   "ignorePatterns": [
     "dist",
     "data",
     ".astro",
     "node_modules"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.ts"
+      ],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
   ]
 }

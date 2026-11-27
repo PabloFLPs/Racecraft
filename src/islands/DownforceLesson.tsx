@@ -12,6 +12,7 @@ const RADIUS = { min: 20, max: 400, step: 5 } as const;
 
 const kmh = (speedMs: number): number => speedMs * 3.6;
 
+const field = (label: string, value: string, control: React.ReactNode) => <label className="field">{label} <output>{value}</output>{control}</label>;
 export default function DownforceLesson({ locale, airDensity }: { readonly locale: Locale; readonly airDensity: number }) {
   const { t, f } = i18n(locale);
   const copy = t.lab.downforce;
@@ -41,7 +42,6 @@ export default function DownforceLesson({ locale, airDensity }: { readonly local
   };
   const critical = withAero.kind === 'no-grip-limit' ? withAero.criticalRadiusM : liftArea > 0 ? (2 * MASS_KG) / (mu * rho * liftArea) : null;
 
-  const field = (label: string, value: string, control: React.ReactNode) => <label className="field">{label} <output>{value}</output>{control}</label>;
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="grid content-start gap-4">

@@ -2,6 +2,7 @@ import type { Insight } from '../../core/race/insights.ts';
 import { strong, type RichText } from '../rich.ts';
 import { penaltyLength, penaltyReason, type WriterContext } from './context.ts';
 
+const span = (from: number, to: number): string => (to > from ? `L${from}–${to}` : `L${from}`);
 export function writeInsightEn(insight: Insight, { name, f, t }: WriterContext): RichText {
   switch (insight.kind) {
     case 'win': {
@@ -44,7 +45,6 @@ export function writeInsightEn(insight: Insight, { name, f, t }: WriterContext):
     }
     case 'red-flag':
       return insight.incidents.flatMap((incident, index) => {
-        const span = (from: number, to: number): string => (to > from ? `L${from}–${to}` : `L${from}`);
         const lead = [
           incident.before === null ? '' : `${incident.before.kind === 'SC' ? 'Safety car' : 'VSC'} on ${span(incident.before.fromLap, incident.before.toLap)}, then `,
           `${incident.before === null ? 'Red' : 'red'} flag on ${span(incident.redFromLap, incident.redToLap)}`,

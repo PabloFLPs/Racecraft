@@ -12,7 +12,7 @@ export function getStaticPaths() {
 }
 const locale = localeFromParam(Astro.params.locale);
 const { t, f } = i18n(locale);
-const entries = (await races()).reverse();
+const entries = (await races()).toReversed();
 const cards = entries.map((entry) => {
   const d = entry.debrief;
   const { name, color } = driverLookup(d);

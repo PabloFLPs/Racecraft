@@ -40,8 +40,8 @@ describe('classify', () => {
       { driver: 'AAA', lapTimes: repeat(80, 10) },
       { driver: 'ZZZ', lapTimes: [80] }, // out on lap 1: the lap exists but has no time
     ]);
-    const session = { ...base, laps: base.laps.map((lap) => (lap.driver === 'ZZZ' ? { ...lap, timeSec: null, sessionTimeEndSec: null } : lap)) };
-    const zzz = classify(session).find((row) => row.driver === 'ZZZ');
+    const withoutTime = { ...base, laps: base.laps.map((lap) => (lap.driver === 'ZZZ' ? { ...lap, timeSec: null, sessionTimeEndSec: null } : lap)) };
+    const zzz = classify(withoutTime).find((row) => row.driver === 'ZZZ');
     assert.equal(zzz?.status, 'DNF');
     assert.equal(zzz?.lapsCompleted, 0);
   });
@@ -51,18 +51,18 @@ describe('classify', () => {
       { driver: 'BBB', lapTimes: repeat(81, 10) }, // slower, but completes all 10 laps
       { driver: 'CCC', lapTimes: repeat(80.5, 10) }, // retires during lap 10 (no time on it)
     ]);
-    const session = { ...base, laps: base.laps.map((lap) => (lap.driver === 'CCC' && lap.lap === 10 ? { ...lap, timeSec: null } : lap)) };
-    const rows = classify(session);
-    const ccc = rows.find((row) => row.driver === 'CCC')!;
+    const retired = { ...base, laps: base.laps.map((lap) => (lap.driver === 'CCC' && lap.lap === 10 ? { ...lap, timeSec: null } : lap)) };
+    const order = classify(retired);
+    const ccc = order.find((row) => row.driver === 'CCC')!;
     assert.equal(ccc.lapsCompleted, 9);
     assert.equal(ccc.status, 'DNF');
-    assert.ok(rows.findIndex((row) => row.driver === 'BBB') < rows.findIndex((row) => row.driver === 'CCC'));
+    assert.ok(order.findIndex((row) => row.driver === 'BBB') < order.findIndex((row) => row.driver === 'CCC'));
   });
   it('does not count red-flag tyre changes as pit stops', () => {
     const status = repeat(0, 10).map((_, index) => (index === 2 ? '5' : '1'));
     const compounds = repeat(0, 10).map((_, index) => (index < 3 ? 'MEDIUM' as const : 'HARD' as const));
-    const rows = classify(buildSession([{ driver: 'AAA', lapTimes: repeat(80, 10), compounds, trackStatus: status }]));
-    assert.equal(rows[0]!.pitStops, 0);
+    const redFlag = classify(buildSession([{ driver: 'AAA', lapTimes: repeat(80, 10), compounds, trackStatus: status }]));
+    assert.equal(redFlag[0]!.pitStops, 0);
   });
   it('tells a lapped car from a retirement', () => {
     assert.equal(rows[2]!.status, '+1 Lap');
@@ -168,7 +168,7 @@ describe('buildTelemetrySet', () => {
   it('drops a lap whose elapsed-time profile is warped, and flags a race where nobody is consistent', () => {
     // Same length and lap time, but the time is spent in a different place: a warped distance channel.
     const warped = lap(50).map((sample) => ({ ...sample, timeSec: 20 * (sample.distanceM / 1000) ** 2 }));
-    const set = buildTelemetrySet(
+    const warpedSet = buildTelemetrySet(
       [
         { driver: 'AAA', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
         { driver: 'BBB', lap: 1, lapTimeSec: 21.3, compound: 'SOFT', samples: lap(47) },
@@ -177,12 +177,12 @@ describe('buildTelemetrySet', () => {
       null,
       [],
     );
-    assert.equal(set!.drivers['CCC'], undefined);
-    assert.equal(set!.missing[0]!.reason.code, 'warped-profile');
-    assert.equal(set!.unreliable, false);
+    assert.equal(warpedSet!.drivers['CCC'], undefined);
+    assert.equal(warpedSet!.missing[0]!.reason.code, 'warped-profile');
+    assert.equal(warpedSet!.unreliable, false);
   });
   it('excludes a best lap set in other conditions (slower than 107%)', () => {
-    const set = buildTelemetrySet(
+    const wetSet = buildTelemetrySet(
       [
         { driver: 'AAA', lap: 1, lapTimeSec: 20, compound: 'SOFT', samples: lap(50) },
         { driver: 'BBB', lap: 1, lapTimeSec: 21, compound: 'SOFT', samples: lap(47.6) },
@@ -191,8 +191,8 @@ describe('buildTelemetrySet', () => {
       null,
       [],
     );
-    assert.equal(set!.drivers['WET'], undefined);
-    assert.equal(set!.missing[0]!.reason.code, 'slower-than-107');
+    assert.equal(wetSet!.drivers['WET'], undefined);
+    assert.equal(wetSet!.missing[0]!.reason.code, 'slower-than-107');
   });
   it('keeps the default pair only when both drivers are present, and reports missing drivers', () => {
     assert.deepEqual(set!.defaultPair, ['AAA', 'BBB']);

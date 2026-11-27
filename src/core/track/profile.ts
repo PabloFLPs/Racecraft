@@ -154,6 +154,7 @@ export function verticalLoadFactor(speedKmh: number, verticalCurvature: number):
   return 1 + (speed * speed * verticalCurvature) / GRAVITY;
 }
 
+const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
 export function buildProfile(laps: readonly LapTrace[], corners: readonly CornerMarker[], rotationDeg: number, stepM = 5): TrackProfile {
   const reference = laps[0];
   if (reference === undefined) throw new TrackDataError('buildProfile needs at least one lap');
@@ -218,7 +219,6 @@ export function buildProfile(laps: readonly LapTrace[], corners: readonly Corner
     });
   });
 
-  const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
   const loads = referenceSpeedKmh.map((speed, index) => verticalLoadFactor(speed, curvature[index]!));
   const summary: TrackSummary = {
     elevationRangeM: round(Math.max(...smoothHeight) - baseAltitudeM, 1),

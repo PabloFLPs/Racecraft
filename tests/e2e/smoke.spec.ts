@@ -1,5 +1,5 @@
 // Smoke + accessibility over the built site. Needs `npm run data` and `npm run build` first.
-import AxeBuilder from '@axe-core/playwright';
+import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const RACE = '/debrief/2026/sao-paulo/';

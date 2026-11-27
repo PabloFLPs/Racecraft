@@ -88,7 +88,7 @@ function render(releases: readonly Release[]): string {
     'write a good commit message instead, then run `npm run changelog`.',
     '',
   ];
-  for (const release of [...releases].reverse()) {
+  for (const release of releases.toReversed()) {
     lines.push(`## ${release.version} — ${release.date}`, '');
     for (const [type, title] of Object.entries(SECTION)) {
       const entries = release.entries.filter((entry) => entry.type === type);

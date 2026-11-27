@@ -90,6 +90,8 @@ export function decisiveBattles(battles: readonly PitBattle[], classification: r
     .sort((a, b) => Number(atFront(b)) - Number(atFront(a)) || Math.abs(b.firstStopperGainSec) - Math.abs(a.firstStopperGainSec));
 }
 
+const touches = (period: NeutralPeriod, red: NeutralPeriod): boolean => period.toLap >= red.fromLap - 1 && period.fromLap <= red.toLap + 1;
+const notable = (value: number | null): number | null => (value !== null && value > INSIGHT_THRESHOLDS.notableLossSec ? value : null);
 export function insightsOf(debrief: Debrief): Insight[] {
   const insights: Insight[] = [];
   const { classification } = debrief;
@@ -139,7 +141,6 @@ export function insightsOf(debrief: Debrief): Insight[] {
     const best = valid[0];
     const worst = valid[valid.length - 1];
     if (valid.length < 2 || best === undefined || worst === undefined) return; // one driver: no "best vs worst" story
-    const notable = (value: number | null): number | null => (value !== null && value > INSIGHT_THRESHOLDS.notableLossSec ? value : null);
     insights.push({
       kind: 'switch-window',
       windowIndex,
@@ -159,7 +160,6 @@ export function insightsOf(debrief: Debrief): Insight[] {
   const lapsDown = new Map(classification.map((row) => [row.driver, row.status === 'DNF' ? 0 : Math.max(0, winner.lapsCompleted - row.lapsCompleted)]));
   // SC/VSC periods touching a red flag belong to that red flag's story (one incident, not three).
   const redPeriods = periods.filter((p) => p.kind === 'RED');
-  const touches = (period: NeutralPeriod, red: NeutralPeriod): boolean => period.toLap >= red.fromLap - 1 && period.fromLap <= red.toLap + 1;
   // Only stops whose pit entry (the in-lap) was under that SC/VSC: a green in-lap just before it is not one.
   const stoppedUnder = (period: NeutralPeriod): number => new Set(
     debrief.pitStops

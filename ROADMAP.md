@@ -195,20 +195,14 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     the lap readout during a full run (hydration under load); passed on rerun (4/4). Seen again on
     `[desktop]` in the unflagged full run of 2026-11-24 (late); 16/16 on `--repeat-each 4`.
 
-5.B From the QA pass of 2026-11-24 (late, Stock Car + relief pages, 3 agents), not fixed (shared F1 design
-    or larger than a fix):
-  - Tables lose the driver when scrolled sideways on phones: make the identifying cell sticky
-    (classification: Pos + car + driver). Same on F1 pages.
-  - Stint bar chart: its car labels scroll away with the bars on phones, and the 1.5-unit gap between
-    stints is hard to see; measure the container like the lap charts, or a fixed label column.
-  - Driver picker: one Tab stop per chip (33 on Stock Car pages ×3 charts = 142 Tab presses to the sectors
-    table); a roving tabindex would make it one.
-  - Lap-time chart: arrow keys landing on an excluded lap (lap 1, pit laps, likely SC) fall back to the
-    hint text; say "no data (left out)". Small ranges (Stock Car: 1:22–1:24) get two ticks and empty
-    space: add 0.5 s ticks or tighter padding.
-  - Neutral hatch is faint in the light theme (flag colour at 16%).
-  - Team-colour line labels: 3.07–3.94:1 on white (light theme), F1 and Stock Car alike.
-  - Charts grow from 303 to 360 px when they hydrate on phones (wide-then-narrow mechanism).
+5.B From the QA pass of 2026-11-24 (late, Stock Car + relief pages, 3 agents). ✅ all fixed 2026-11-27:
+  sticky driver cell in the classification tables (F1, Stock Car, Not So Stock); stint chart with a pinned
+  label column and a 2 px gap between stints; driver chips as one Tab stop (roving tabindex, arrows/Home/End);
+  lap-time chart says "no data (left out)" on excluded laps and uses 0.5 s ticks on narrow ranges; safety-car
+  hatch at 34% in the light theme; line-end labels in ink with a coloured dash; phone charts reserve their
+  final height before hydration (360 → 360 px measured). Lint: 0 warnings (helpers hoisted; the
+  function-scoping style rule is off in `*.test.ts` only).
+  Open: the heaviest page is at 49.7 KB gz of 50 KB (São Paulo: CSP hashes and preview tags added ~1.6 KB).
 
 5.0b ✅ (2026-11-24) Tables: `.table-scroll` is positioned, so an `.sr-only` cell off the right edge of a phone
     no longer widens the page (seen on the Stock Car table).

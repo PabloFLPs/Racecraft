@@ -1,7 +1,7 @@
 // Interactive lap chart: pick drivers, hover a lap. Hydrated with client:visible.
 // The same LapChart renders the static version of every other lap-based chart.
 
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent, type CSSProperties } from 'react';
 import type { NeutralPeriod } from '../core/race/insights.ts';
 import type { Phase } from '../core/race/types.ts';
 import { COMPOUND_COLOR, dashedTeammates } from '../components/charts/colors.ts';
@@ -89,9 +89,11 @@ export default function LapExplorer(props: Props) {
     }
     const low = quantile(all, 0.02) - 0.5;
     const high = quantile(all, 0.97) + 0.5;
-    const step = high - low > 8 ? 2 : 1;
+    // A narrow range (Stock Car: 1:22–1:24) gets half-second ticks, labelled with their tenth.
+    const step = high - low > 8 ? 2 : high - low < 3.5 ? 0.5 : 1;
     const first = Math.ceil(low / step) * step;
-    return { domain: [low, high] as const, ticks: Array.from({ length: Math.floor((high - first) / step) + 1 }, (_, i) => first + i * step), label: (v: number) => f.lapTime(v).replace(/\.\d+$/, ''), invert: false };
+    const label = step < 1 ? (v: number) => f.lapTime(v).replace(/(\.\d)\d+$/, '$1') : (v: number) => f.lapTime(v).replace(/\.\d+$/, '');
+    return { domain: [low, high] as const, ticks: Array.from({ length: Math.floor((high - first) / step) + 1 }, (_, i) => first + i * step), label, invert: false };
   })();
 
   const onPointer = (event: PointerEvent<HTMLDivElement>): void => {
@@ -130,7 +132,7 @@ export default function LapExplorer(props: Props) {
           } else if (event.key === 'Escape') setHoverLap(null);
         }}
       >
-        <div ref={svgHost} className={narrowWidth === null ? 'min-w-[640px] touch-pan-y' : 'touch-pan-y'} data-chart-width={chartWidth} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHoverLap(null); /* a finger lifting keeps the lap it tapped */ }}>
+        <div ref={svgHost} className={narrowWidth === null ? 'min-w-[640px] touch-pan-y' : 'touch-pan-y'} data-chart-width={chartWidth} style={{ '--chart-height': '360px' } as CSSProperties} onPointerMove={onPointer} onPointerDown={onPointer} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHoverLap(null); /* a finger lifting keeps the lap it tapped */ }}>
           <LapChart
             totalLaps={props.totalLaps} phases={props.phases} neutral={props.neutral} series={series}
             yDomain={scale.domain} invert={scale.invert} yTicks={scale.ticks} yTickLabel={scale.label}
@@ -141,8 +143,10 @@ export default function LapExplorer(props: Props) {
       </div>
       {/* The readout sits under the chart, never over its labels, and lists every selected driver. */}
       <div aria-live="polite" className="mt-2 flex min-h-6 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
-        {hoverLap === null || readout.length === 0 ? (
+        {hoverLap === null ? (
           <span className="text-fog">{t.debrief.hover.hint}</span>
+        ) : readout.length === 0 ? (
+          <><span className="font-semibold">{t.debrief.hover.lap(hoverLap)}</span> <span className="text-fog" data-left-out>{t.debrief.hover.leftOut}</span></>
         ) : (
           <>
             <span className="font-semibold">{t.debrief.hover.lap(hoverLap)}</span>

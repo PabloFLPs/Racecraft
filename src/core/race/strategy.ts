@@ -94,6 +94,8 @@ const DEFAULT_BATTLE_OPTIONS: BattleOptions = { maxGapSec: 3, maxResponseLaps: 6
  * Stops under neutralisation are skipped: the gain comes from the SC/VSC, not from the strategy call.
  * Stops that change tyre family (inters <-> slicks) are skipped too: those are weather calls, scored by the switch-window analysis.
  */
+const isWeatherCall = (stop: PitStop): boolean => tyreFamilyOf(stop.fromCompound) !== tyreFamilyOf(stop.toCompound);
+const isUsable = (stop: PitStop): boolean => stop.underNeutralisation === null && !isWeatherCall(stop) && stop.anomaly === null;
 export function pitBattles(session: RaceSession, stops: readonly PitStop[], options: BattleOptions = DEFAULT_BATTLE_OPTIONS): PitBattle[] {
   const laps = byDriver(session.laps);
   const crossing = (driver: string, lapNumber: number): number | null =>
@@ -102,9 +104,7 @@ export function pitBattles(session: RaceSession, stops: readonly PitStop[], opti
 
   const battles: PitBattle[] = [];
   const seen = new Set<string>();
-  const isWeatherCall = (stop: PitStop): boolean => tyreFamilyOf(stop.fromCompound) !== tyreFamilyOf(stop.toCompound);
   // Garage repairs / timing glitches are not strategy calls.
-  const isUsable = (stop: PitStop): boolean => stop.underNeutralisation === null && !isWeatherCall(stop) && stop.anomaly === null;
   for (const stop of stops) {
     if (!isUsable(stop)) continue;
     const before = stop.inLap - 1;

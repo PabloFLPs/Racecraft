@@ -1,6 +1,6 @@
 // "Where would you brake?": drive a real braking zone of this track, metre by metre, then compare
 // with the ideal point and with what a flat track would ask for. Personal bests stay in this browser.
-import { useId, useState, useSyncExternalStore } from 'react';
+import { useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { APPROACH_M, elevationAt, judgeAttempt, mergeBest, zoneScenario, type AttemptJudgement, type CarKey } from '../core/track/braking.ts';
 import { CARS, realisticTerms } from '../core/track/physics.ts';
 import { i18n } from '../i18n/index.ts';
@@ -130,7 +130,7 @@ export default function BrakingChallenge({ locale, profileJson, zones, storageKe
       {realistic && <p className="mt-2 text-xs text-fog" data-model-hint>{copy.model.hint}</p>}
       <p className="mt-2 text-sm text-fog">{copy.scenario(scenario.entryKmh, scenario.targetKmh)}</p>
       <div ref={setChartHost} className="chart-frame mt-3 overflow-x-auto" tabIndex={0}>
-        <svg viewBox={`0 0 ${width} ${height}`} className={narrowWidth === null ? 'chart min-w-[560px]' : 'chart'} data-chart-width={width} aria-hidden="true">
+        <svg viewBox={`0 0 ${width} ${height}`} className={narrowWidth === null ? 'chart min-w-[560px]' : 'chart'} data-chart-width={width} style={{ '--chart-height': `${height}px` } as CSSProperties} aria-hidden="true">
           <polygon points={`${x(APPROACH_M)},${height - bottom} ${line} ${x(0)},${height - bottom}`} fill="color-mix(in srgb, var(--color-wet) 18%, transparent)" />
           <polyline points={line} fill="none" stroke="var(--color-wet)" strokeWidth={3} />
           <circle cx={x(0)} cy={yAtDistance(0)} r={6} fill="var(--color-chalk)" />

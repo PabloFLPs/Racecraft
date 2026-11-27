@@ -9,7 +9,7 @@ import { races, tracks } from './data.ts';
 export async function searchIndex(locale: Locale): Promise<SearchItem[]> {
   const { t } = i18n(locale);
   return [
-  ...(await races()).reverse().map((entry) => {
+  ...(await races()).toReversed().map((entry) => {
     const name = eventName(locale, entry.debrief.meta.eventName);
     return { kind: 'race' as const, title: name.full, detail: `${entry.year}`, href: localePath(locale, `/debrief/${entry.year}/${entry.slug}/`), keywords: `${name.short} ${entry.debrief.meta.eventName} ${entry.debrief.meta.circuitName} ${circuitName(locale, entry.debrief.meta.circuitName)} debrief` };
   }),

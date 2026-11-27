@@ -18,4 +18,4 @@ const heads = SEASONS.map((year) => {
 });
 
 const hash = createHash('sha256').update(heads.join('\n')).digest('hex').slice(0, 16);
-console.log(`key=tracinginsights-${hash}`);
+process.stdout.write(`key=tracinginsights-${hash}\n`);

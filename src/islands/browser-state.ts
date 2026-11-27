@@ -19,12 +19,13 @@ function probeWebGl(): boolean {
 }
 
 /** 'unknown' on the server and during hydration, then the real answer. */
+function webGlSnapshot(): 'yes' | 'no' {
+  webGlProbe ??= probeWebGl();
+  return webGlProbe ? 'yes' : 'no';
+}
+
 export function useWebGl(): 'unknown' | 'yes' | 'no' {
-  const snapshot = (): 'yes' | 'no' => {
-    webGlProbe ??= probeWebGl();
-    return webGlProbe ? 'yes' : 'no';
-  };
-  return useSyncExternalStore(never, snapshot, () => 'unknown');
+  return useSyncExternalStore(never, webGlSnapshot, () => 'unknown');
 }
 
 const listeners = new Map<string, Set<() => void>>();

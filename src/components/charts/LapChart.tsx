@@ -42,7 +42,7 @@ export interface LapChartProps {
 export function LapChart(props: LapChartProps) {
   const { totalLaps, series, yDomain, invert = false, mode, height = 360, endLabels = mode === 'line', highlightLap = null, width = CHART_WIDTH } = props;
   // Top margin holds the phase labels, so lines and dots never run over them.
-  const box = makeFrame(height, { top: 24, right: endLabels ? 56 : 16 }, width);
+  const box = makeFrame(height, { top: 24, right: endLabels ? 64 : 16 }, width);
   const x = lapScale(totalLaps, box);
   const y = scaleLinear().domain(invert ? [yDomain[1], yDomain[0]] : [yDomain[0], yDomain[1]]).range([box.height - box.bottom, box.top]);
   const anyEmphasis = series.some((s) => s.emphasis === true);
@@ -50,7 +50,7 @@ export function LapChart(props: LapChartProps) {
   // Line-end labels: pushed apart (≥ 13 units) so two drivers ending close together stay readable.
   const labelY = new Map<string, number>();
   const ends = series.flatMap((s) => {
-    const last = [...s.values].reverse().find((value) => value !== null);
+    const last = s.values.toReversed().find((value) => value !== null);
     return last === undefined || last === null ? [] : [{ id: s.id, y: clampY(last) }];
   }).sort((a, b) => a.y - b.y);
   // Kept inside the plot: with many drivers the spacing shrinks, and a stack that would run past the
@@ -104,9 +104,15 @@ function EndLabel({ series, x, y }: { readonly series: LapSeries; readonly x: (l
   while (last >= 0 && series.values[last] === null) last--;
   const value = series.values[last];
   if (value === undefined || value === null) return null;
+  // Text in the ink colour (team colours read 3.1–3.9:1 on white); a short dash in the series colour
+  // carries the identity.
+  const left = round(x(last + 1)), mid = round(y(value));
   return (
-    <text x={round(x(last + 1)) + 5} y={round(y(value)) + 4} fill={series.color} style={{ fill: series.color }} fontWeight={650}>
-      {series.label}
-    </text>
+    <g>
+      <line x1={left + 3} x2={left + 9} y1={mid} y2={mid} stroke={series.color} strokeWidth={3} strokeLinecap="round" />
+      <text x={left + 12} y={mid + 4} fill="var(--color-chalk)" style={{ fill: 'var(--color-chalk)' }} fontWeight={650}>
+        {series.label}
+      </text>
+    </g>
   );
 }

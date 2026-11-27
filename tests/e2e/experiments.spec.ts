@@ -1,6 +1,6 @@
 // Experiment pages (ADR 0017, 0018): in every build whose data step produced their datasets. Every test
 // skips when the page is not in the build (a data step without the Chronon/OSM/DEM files).
-import AxeBuilder from '@axe-core/playwright';
+import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const SPRINT = '/stock-car/2026/curvelo-1/corrida-1/';

@@ -125,7 +125,7 @@ export const ptBr = {
     },
     lapTimes: { title: 'Tempos de volta', lede: 'Cada ponto é uma volta, na cor do composto. Voltas neutralizadas e com pit stop ficam de fora do gráfico.' },
     picker: { label: 'Pilotos no gráfico', top: (n: number) => `Top ${n}`, all: 'Todos', none: 'Limpar' },
-    hover: { lap: (n: number) => `Volta ${n}`, hint: 'Passe o mouse ou toque no gráfico, ou foque nele e use as setas, para ler cada volta.' },
+    hover: { lap: (n: number) => `Volta ${n}`, leftOut: 'sem dado: volta fora do gráfico (largada, boxes, safety car provável ou abandono)', hint: 'Passe o mouse ou toque no gráfico, ou foque nele e use as setas, para ler cada volta.' },
     lapTable: { show: 'Ver como tabela', caption: (chart: string) => `${chart}: uma linha por volta, uma coluna por piloto escolhido`, lap: 'Volta', empty: 'Escolha pelo menos um piloto para ver a tabela.' },
     strategy: {
       title: 'Estratégia', lede: 'Stints de cada piloto na ordem de chegada. Cada barra é um jogo de pneus.',

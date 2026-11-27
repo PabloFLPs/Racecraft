@@ -1,7 +1,7 @@
 // Any two drivers' fastest race laps. Telemetry is fetched from a static JSON endpoint when the card
 // becomes visible, so the race page itself stays small.
 import { scaleLinear } from 'd3-scale';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { brakeRuns, compareLaps } from '../core/race/duel.ts';
 import type { Compound, Corner, DriverLapTrace, StintLapTrace, TrackPath } from '../core/race/types.ts';
 import { GhostDuel } from './GhostDuel.tsx';
@@ -316,7 +316,7 @@ function DuelChart({ data, a, b, traceA, traceB, bestLaps, corners, t, f }: {
         ))}
       </p>
       <div ref={setHost} className="chart-frame overflow-x-auto" tabIndex={0}>
-        <svg viewBox={`0 0 ${box.width} ${box.height}`} className={narrowWidth === null ? 'chart min-w-[640px]' : 'chart'} data-chart-width={box.width} role="img" aria-label={summary}
+        <svg viewBox={`0 0 ${box.width} ${box.height}`} className={narrowWidth === null ? 'chart min-w-[640px]' : 'chart'} data-chart-width={box.width} style={{ '--chart-height': `${box.height}px` } as CSSProperties} role="img" aria-label={summary}
           onPointerMove={(event) => {
             // Hovering the chart moves the shared cursor (the ghost lap follows).
             const bounds = event.currentTarget.getBoundingClientRect();
