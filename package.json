@@ -14,7 +14,7 @@
     "preview": "astro preview",
     "data": "node src/pipeline/cli.ts",
     "data:offline": "node src/pipeline/cli.ts --offline",
-    "typecheck": "tsc --noEmit && astro check",
+    "typecheck": "astro sync && tsc --noEmit && astro check",
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
