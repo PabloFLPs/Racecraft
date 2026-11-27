@@ -3,6 +3,20 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-27 (4) — Circuito dos Cristais: session weather, a circuit page, a partnership proposal
+
+- **Pablo:** Racecraft stays free, no ads, non-commercial; weather for the 2024 session; a page about
+  what Racecraft offers for Circuito dos Cristais that names no event; the partnership pitch as a document.
+- **Done (ADR 0023, proposed):** core `weather/session-weather.ts`, pipeline Open-Meteo source + adapter
+  (ECMWF IFS hour by hour, ERA5 as a cross-check; schema TRACK_DAY 2), a weather section on the session
+  page, `/circuito-dos-cristais/` (+ `/en/`) with its share card, linked from the Experimentos hub.
+- **Found:** the 2024 session (09:00–11:44) was dry at 23–26 °C in IFS, 23–28 °C in ERA5; the two disagree
+  on cloud (100 % vs 47–81 %). The archive's default model for that date equals ECMWF IFS.
+- **Fetched through Pablo's built-in browser** (the sandbox and the Mac VM shell cannot reach Open-Meteo;
+  CI can and fetches on its own).
+- **Proposal doc** (PT-BR, Claude Docs): what exists, what their data unlocks, staged asks, consent/LGPD,
+  commitments. Not a site page: pitching on a public page before they agree reads presumptuous.
+
 ## 2026-11-27 (3) — ROADMAP 2.x analyses: traffic, undercut value, weather, season view
 
 - **Pablo:** "implement all of the still-left list except Pablo's review decisions".

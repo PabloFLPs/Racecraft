@@ -20,6 +20,7 @@ const races = await stockCarRaces();
 const reliefs = await reliefPages();
 const sessions = await notSoStockSessions();
 const entries = [
+  ...(reliefs.some(({ slug }) => slug.startsWith('curvelo')) ? [{ href: localePath(locale, '/circuito-dos-cristais/'), title: t.cristais.hub.title, lede: t.cristais.hub.lede, detail: '', source: t.cristais.subtitle, id: 'cristais' }] : []),
   ...(races.length > 0 ? [{ href: localePath(locale, '/stock-car/'), title: e.stockCar.title, lede: e.stockCar.lede, detail: e.stockCar.count(races.length), source: t.stockCar.source, id: 'stock-car' }] : []),
   ...(sessions.length > 0 ? [{ href: localePath(locale, '/not-so-stock/'), title: e.notSoStock.title, lede: e.notSoStock.lede, detail: e.notSoStock.count(sessions.length), source: t.notSoStock.source, id: 'not-so-stock' }] : []),
   ...reliefs.map(({ slug, page }) => ({ href: localePath(locale, `/circuitos/${slug}/`), title: t.relief.title(page.meta.circuitName), lede: e.relief.lede, detail: '', source: t.relief.source, id: `relief-${slug}` })),

@@ -146,6 +146,17 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     send the courtesy e-mail once a contact is found. GTWC: nothing to publish (8.5).
 8.7 Curvelo round 8 (September 2026): only if Chronon's files are found (`2026/09/SP26_8_*` did not
     resolve on 2026-11-24).
+8.8 ✅ (2026-11-27, ADR 0023 proposed) Session weather on track-day pages (Open-Meteo, ECMWF IFS + ERA5
+    cross-check) and the `/circuito-dos-cristais/` page (event-neutral). Partnership proposal: a separate
+    doc (PT-BR), not a site page.
+8.9 Track-day telemetry, if drivers opt in: read AiM / RaceChrono / VBOX exports into the F1 duel, ghost
+    lap and corner tools; private per-driver pages (none exist yet) and a one-page consent/LGPD note first.
+8.10 Live rain radar for an event weekend (RainViewer tiles: personal/educational use, zoom ≤ 7, check its
+     coverage over Curvelo first); a replay of past sessions only from satellite (GOES cloud images, GPM
+     rain estimates), labelled as such. CSP would need the tile host in `img-src`.
+8.11 Relief precision: try ANADEM (bare-earth DTM for South America, vegetation removed from GLO-30;
+     OpenTopography, free API key needed) and show where 3–4 DEMs agree along the lap; ask the circuit for
+     a topographic survey (centimetre-level). Pablo has not decided yet.
 
 ## 7. Before publishing (owner decisions)
 

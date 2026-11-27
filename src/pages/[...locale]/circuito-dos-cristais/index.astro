@@ -1,0 +1,111 @@
+---
+// Circuito dos Cristais hub (ADR 0023, proposed): what Racecraft shows about the Curvelo circuit today
+// (relief of both layouts, races, a timed session with its weather) and what more data would unlock.
+// Event-neutral on purpose: it speaks to whoever runs or races at the circuit.
+import Base from '../../../layouts/Base.astro';
+import Section from '../../../components/ui/Section.astro';
+import { reliefPages, stockCarRaces } from '../../../lib/experiments.ts';
+import { notSoStockSessions } from '../../../lib/not-so-stock.ts';
+import { cardImagePath, stockCarHeading } from '../../../lib/page-cards.ts';
+import { isDry } from '../../../core/weather/session-weather.ts';
+import { i18n } from '../../../i18n/index.ts';
+import { localeFromParam, localeParam, localePath, LOCALES } from '../../../i18n/locales.ts';
+
+export function getStaticPaths() {
+  return LOCALES.map((locale) => ({ params: { locale: localeParam(locale) } }));
+}
+
+const AUTHOR_URL = 'https://github.com/PabloFLPs';
+const locale = localeFromParam(Astro.params.locale);
+const lang = i18n(locale);
+const { t, f } = lang;
+const c = t.cristais;
+const layouts = (await reliefPages()).filter(({ slug }) => slug === 'curvelo' || slug === 'curvelo-completo').sort((a, b) => a.page.relief.lengthM - b.page.relief.lengthM);
+const races = (await stockCarRaces()).filter((race) => /^curvelo-\d+$/.test(race.round));
+const sessions = (await notSoStockSessions()).filter((entry) => entry.session.meta.circuitName.includes('Cristais'));
+const session = sessions.at(-1);
+const weather = session?.session.weather ?? null;
+const metres = (value: number, digits = 1): string => `${f.num(value, digits)} m`;
+const card = 'block h-full border-l-2 border-line py-1 pl-4 no-underline hover:border-accent group';
+---
+<Base locale={locale} title={c.title} description={c.lede} dataCredit={c.footer} image={cardImagePath(locale, 'circuito-dos-cristais')}>
+  <header class="pt-6">
+    <p class="text-sm text-fog"><a class="underline decoration-line underline-offset-4 hover:text-chalk" href={localePath(locale, '/experimentos/')}>{t.experiments.title}</a> / {c.title}</p>
+    <p class="mt-3"><span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent" data-experimental-badge>{t.experiments.badge}</span></p>
+    <h1 class="display mt-2 text-4xl sm:text-5xl md:text-7xl">{c.title}</h1>
+    <p class="mt-3 text-fog">{c.subtitle}</p>
+    <p class="measure mt-3">{c.lede}</p>
+  </header>
+
+  {layouts.length > 0 && (
+    <Section id="layouts" title={c.layouts.title} lede={c.layouts.lede}>
+      <div class="table-scroll" tabindex="0">
+        <table class="data-table" data-cristais-layouts>
+          <thead><tr><th class="sticky-id">{c.layouts.layout}</th><th class="num">{c.layouts.length}</th><th class="num">{c.layouts.altitude}</th><th class="num">{c.layouts.range}</th><th class="num">{c.layouts.climb}</th><th class="num">{c.layouts.corners}</th><th>{c.layouts.open}</th></tr></thead>
+          <tbody>
+            {layouts.map(({ slug, page }) => {
+              const s = page.relief.stats;
+              return (
+                <tr data-layout={slug}>
+                  <td class="sticky-id">{c.layouts.name[slug] ?? slug}</td>
+                  <td class="num">{f.num(page.meta.publishedLengthM / 1000, 2)} km</td>
+                  <td class="num">{f.num(s.minM, 0)}–{f.num(s.maxM, 0)}</td>
+                  <td class="num">{metres(s.maxM - s.minM)}</td>
+                  <td class="num">{metres(s.totalClimbM)}</td>
+                  <td class="num">{page.relief.corners.length}</td>
+                  <td><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/circuitos/${slug}/`)}>{c.layouts.open}: {c.layouts.name[slug] ?? slug}</a></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p class="note mt-2">{t.relief.precision}</p>
+    </Section>
+  )}
+
+  <Section id="today" title={c.today.title} lede={c.today.lede}>
+    <ul class="grid gap-6 md:grid-cols-2" data-cristais-today>
+      {layouts.length > 0 && (
+        <li><a class={card} href={localePath(locale, `/circuitos/${layouts[0]?.slug ?? 'curvelo'}/`)}>
+          <span class="heading block text-2xl decoration-accent decoration-2 group-hover:underline">{c.today.relief.title}</span>
+          <span class="measure mt-2 block text-fog">{c.today.relief.body}</span>
+        </a></li>
+      )}
+      {races.length > 0 && (
+        <li class="border-l-2 border-line py-1 pl-4" data-cristais-races>
+          <span class="heading block text-2xl">{c.today.races.title}</span>
+          <span class="measure mt-2 block text-fog">{c.today.races.body(races.length)}</span>
+          <ul class="mt-1">{races.map((race) => <li><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={localePath(locale, `/stock-car/${race.id}/`)}>{stockCarHeading(race.debrief, lang).title} · {f.date(race.debrief.meta.dateIso)}</a></li>)}</ul>
+        </li>
+      )}
+      {session !== undefined && (
+        <li><a class={card} href={localePath(locale, `/not-so-stock/${session.id}/`)}>
+          <span class="heading block text-2xl decoration-accent decoration-2 group-hover:underline">{c.today.session.title}</span>
+          <span class="measure mt-2 block text-fog">{c.today.session.body(f.date(session.session.meta.dateIso), session.session.entries.length)}</span>
+        </a></li>
+      )}
+      {session !== undefined && weather !== null && (
+        <li><a class={card} href={localePath(locale, `/not-so-stock/${session.id}/#weather`)} data-cristais-weather>
+          <span class="heading block text-2xl decoration-accent decoration-2 group-hover:underline">{c.today.weather.title}</span>
+          <span class="measure mt-2 block text-fog">{c.today.weather.body} {c.today.weather.on(f.date(session.session.meta.dateIso))} {isDry(weather.summary) ? t.weather.dry(`${String(Math.floor(weather.fromS / 3600)).padStart(2, '0')}h`, `${String(Math.ceil(weather.toS / 3600)).padStart(2, '0')}h`) : ''} {t.weather.range(f.num(weather.summary.airMinC, 1), f.num(weather.summary.airMaxC, 1), f.num(weather.summary.windMeanKmh, 1))}</span>
+        </a></li>
+      )}
+    </ul>
+  </Section>
+
+  <Section id="more" title={c.more.title} lede={c.more.lede}>
+    <div class="table-scroll" tabindex="0">
+      <table class="data-table" data-cristais-more>
+        <thead><tr><th class="sticky-id">{c.more.data}</th><th>{c.more.shows}</th><th>{c.more.status}</th></tr></thead>
+        <tbody>{c.more.rows.map((row) => <tr><td class="sticky-id">{row.data}</td><td>{row.shows}</td><td>{row.status}</td></tr>)}</tbody>
+      </table>
+    </div>
+  </Section>
+
+  <Section id="contact" title={c.contact.title}>
+    <p class="measure">{c.contact.body}</p>
+    <p class="mt-2"><a class="inline-block py-2 underline decoration-accent decoration-2 underline-offset-4" href={AUTHOR_URL} rel="noopener" data-cristais-contact>{c.contact.link}</a></p>
+    <p class="note mt-4">{c.disclaimer}</p>
+  </Section>
+</Base>

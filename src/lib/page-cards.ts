@@ -71,6 +71,12 @@ export async function pageCards(locale: Locale): Promise<PageCard[]> {
     const cos = Math.cos((lat0 * Math.PI) / 180);
     cards.push(card(`circuitos/${slug}`, k.relief, t.relief.title(page.meta.circuitName), t.relief.card(lang.f.num(relief.lengthM / 1000, 2), lang.f.num(relief.stats.minM, 0), lang.f.num(relief.stats.maxM, 0)), { x: relief.longitude.map((lon) => lon * cos), y: relief.latitude }));
   }
+  const cristais = (await reliefPages()).find(({ slug }) => slug === 'curvelo-completo');
+  if (cristais !== undefined) {
+    const { relief } = cristais.page;
+    const cos = Math.cos(((relief.latitude[0] ?? 0) * Math.PI) / 180);
+    cards.push(card('circuito-dos-cristais', k.relief, t.cristais.title, t.cristais.subtitle, { x: relief.longitude.map((lon) => lon * cos), y: relief.latitude }));
+  }
   const sessions = await notSoStockSessions();
   if (sessions.length > 0) cards.push(card('not-so-stock', k.notSoStock, t.notSoStock.index.title, t.notSoStock.index.lede));
   for (const entry of sessions) {

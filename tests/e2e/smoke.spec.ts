@@ -538,7 +538,7 @@ test('no Content Security Policy violations while using the site (export, search
   await page.keyboard.type('2025');
   await expect(page.locator('[role="option"]').first()).toBeVisible();
   expect(await violations()).toEqual([]);
-  for (const path of ['/lab/2026/belgian/', '/circuitos/curvelo/', '/not-so-stock/2024/2-etapa/', '/']) {
+  for (const path of ['/lab/2026/belgian/', '/circuitos/curvelo/', '/not-so-stock/2024/2-etapa/', '/circuito-dos-cristais/', '/']) {
     const response = await page.goto(path);
     if (response?.status() === 404) continue;
     await page.waitForLoadState('networkidle');
