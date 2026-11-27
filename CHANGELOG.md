@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.52.0 — 2026-11-27
+
+### Features
+
+- **experiments:** the rain radar becomes a map screen with broadcast controls (eb39a38)
+
 ## 0.51.0 — 2026-11-27
 
 ### Features
