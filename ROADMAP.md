@@ -21,10 +21,11 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 
 1.0 Done on 2026-11-23: light theme, quality-of-life motion, PT-BR pass, play/recenter fixes (see IMPLEMENTATION-CONTEXT).
 
-1.1 Qatar and Abu Dhabi: `npm run data` as soon as TracingInsights publishes; check the report.
+1.1 Qatar and Abu Dhabi: automatic since 2026-11-27 (CI probe); check the first runs' reports.
 1.2 ✅ workflow written (`.github/workflows/ci.yml`); first run on GitHub still to confirm. CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
 1.3 Deploy (static): ✅ (2026-11-26) Vercel, https://racecraft-page.vercel.app; ✅ data step: CI builds
-    data + site, tests it and deploys prebuilt on `main` and twice a week (docs/deploy.md). Needs the
+    data + site, tests it and deploys prebuilt on `main`, on Thursdays and within ~1–3 h of new
+    TracingInsights data (hourly probe Fri–Tue; recent races re-downloaded) (docs/deploy.md). Needs the
     three Vercel secrets in GitHub. Still open: CSP + security headers (`vercel.json` `headers`).
 1.4 ✅ (2026-11-24) Interlagos corner names checked against Mercedes-AMG F1 ("How the Interlagos Corners
     Got Their Names", 2025): T7 is Ferradura, T8 Laranjinha, T9 Pinheirinho (was T8), T13 Café (was

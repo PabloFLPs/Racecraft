@@ -64,9 +64,10 @@ docs/              architecture, data pipeline, methods, design, ADRs
 
 `--offline` uses only `.cache/`. A missing file or a failed download is listed in `data/report.json`
 and makes `npm run data` exit non-zero, locally and in CI. CI (`.github/workflows/ci.yml`) runs on every
-push and pull request, on Mondays and Thursdays and by hand; it restores `.cache/` from its cache, runs
-`npm run data` online, checks and tests the build, and on `main` deploys that build to Vercel
-(setup and limits: [docs/deploy.md](docs/deploy.md)). Licences, credits and limits: [docs/data-sources.md](docs/data-sources.md); how each
+push and pull request, every Thursday, by hand, and when an hourly check (Friday to Tuesday) sees new
+TracingInsights commits; it restores `.cache/`, runs `npm run data` online (races of the last 10 days
+downloaded again), checks and tests the build, and on `main` deploys that build to Vercel (setup and
+limits: [docs/deploy.md](docs/deploy.md)). Licences, credits and limits: [docs/data-sources.md](docs/data-sources.md); how each
 step works: [docs/data-pipeline.md](docs/data-pipeline.md).
 
 ## Documentation

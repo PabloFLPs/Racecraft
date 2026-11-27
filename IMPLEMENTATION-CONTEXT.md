@@ -3,6 +3,20 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-27 — Racecraft updates itself after each race
+
+- **Pablo's choices:** an hourly probe rather than fixed weekend runs; re-download recent races so the
+  later upstream versions land.
+- **Evidence:** TracingInsights' 2026 commit log: the race lands ~1–2 h after the flag (Brazil, Mexico,
+  USA, Las Vegas), a "full" commit 10–15 h later, fixes up to days later (Mexico).
+- **Done:** `scripts/upstream-head.ts` (hash of each season repo's HEAD via `git ls-remote`); CI job
+  `probe` hourly Fri–Tue looks the key up in the Actions cache, saved after each deploy; Thursday full
+  run kept. `npm run data -- --refresh-days 10` (client option `refreshSince`, keyed on the cached
+  `t0_date`; each file once per run). Tests in `client.test.ts`.
+- **Proposed:** 10 days (two races of a triple-header; ~50–85 files, 6–10 MB per race); probe minute
+  :17 (off the hour's queue); the Thursday run replaces the Monday one (the probe covers Monday).
+- **Stock Car:** unchanged, by hand (ADR 0017 forbids guessed URLs).
+
 ## 2026-11-26 — on Vercel; CI deploys the data
 
 - **Pablo:** deployed to https://racecraft-page.vercel.app; the live site had no data (Vercel only runs

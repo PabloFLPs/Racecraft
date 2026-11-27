@@ -6,20 +6,42 @@ Actions builds it instead and uploads the result.
 
 ## How it works
 
-`.github/workflows/ci.yml`, one job:
+`.github/workflows/ci.yml`, two jobs. `check` does the work:
 
-1. Restore `.cache/` from the Actions cache, then `npm run data` (downloads only what is missing).
+1. Restore `.cache/` from the Actions cache, then `npm run data -- --refresh-days 10`: downloads what is
+   missing, and downloads again the races that started in the last 10 days (TracingInsights publishes a
+   race about 1–2 h after the flag and re-publishes it later: full telemetry 10–15 h after, fixes days
+   after). Older races come from the cache.
 2. `npm run check`, `changelog:check`.
 3. Build. On `main`, with the three secrets set, the build runs through the Vercel CLI
    (`vercel pull` + `vercel build --prod`): the same `astro build`, with the project's settings, and the
    output copied to `.vercel/output/`. Elsewhere it is a plain `npm run build`.
 4. `npm run size`, Playwright e2e + axe against that `dist/`.
 5. On `main` only: `vercel deploy --prebuilt --prod`. Any earlier failure stops the job, so nothing
-   untested ships. The deployment URL goes to the run's summary.
+   untested ships. The deployment URL goes to the run's summary. Then the upstream key (below) is saved
+   as a small Actions cache entry: "this upstream state is deployed".
 
-When it runs: every push to `main` (deploys), every pull request (checks only), Mondays and Thursdays
-at 09:23 UTC (deploys; picks up new race weekends and keeps the `.cache/` entry inside GitHub's
-7-day eviction window), and by hand from the Actions tab ("Run workflow").
+`probe` decides whether a scheduled run needs `check`: `scripts/upstream-head.ts` hashes the latest
+commit of each TracingInsights season repo (`git ls-remote`, no API rate limit) and looks the key up
+in the Actions cache. A hit means nothing new upstream since the last deploy, and `check` is skipped.
+
+When it runs:
+
+| Trigger | What happens |
+| --- | --- |
+| Push to `main` | `check`, deploys |
+| Pull request | `check`, no deploy |
+| Hourly at :17, Friday to Tuesday (UTC) | `probe`; `check` + deploy only if TracingInsights changed. A race shows up about 1–3 h after the flag |
+| Thursday 09:23 UTC | `check`, deploys (keeps the `.cache/` entry inside GitHub's 7-day eviction window) |
+| By hand (Actions → CI → Run workflow) | `check`, deploys |
+
+GitHub's scheduled runs can start late at busy times (often 5–30 min). Stock Car stays by hand: new
+rounds are added to `src/pipeline/source/chronon.ts` once their PDFs are checked (ADR 0017: no
+crawling, no guessed URLs), then a push deploys them.
+
+Cost: on a private repository GitHub bills each job by the minute, rounded up: about 120 probes a week
+at 1 minute each (~520 a month) plus ~8 minutes per full run, inside the 2,000 free minutes a month of
+a personal account. Public repositories are free.
 
 `vercel.json` turns off Vercel's own Git deployments (`git.deploymentEnabled: false`): those builds
 have no `data/` and would publish an empty site.
@@ -57,5 +79,5 @@ as a plain check, so pushing before the setup is safe.
   success the cache carries the files.
 - GitHub turns off scheduled workflows after 60 days without activity in the repository; a push or a
   manual run turns them back on.
-- New Stock Car rounds are not automatic: their PDFs are listed by hand in
-  `src/pipeline/source/chronon.ts`.
+- If a source keeps failing (a site down for a day), every changed-upstream probe starts a full run
+  that fails, and GitHub e-mails each failure.

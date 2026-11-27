@@ -1,9 +1,10 @@
-# Lint, types, unit tests, build and e2e; on main it also deploys the tested build to Vercel.
-# Runs on every push and pull request, on Mondays and Thursdays (new race weekends) and by hand.
-# `npm run data` downloads what .cache/ lacks: TracingInsights (F1), Chronon timing PDFs (Stock Car),
-# the OpenStreetMap export and the Copernicus DEM crop (Curvelo relief). .cache/ is cached between
-# runs, so a run with nothing new downloads nothing. A failed download fails the job (data/report.json)
-# and nothing is deployed. Vercel's own Git builds are off (vercel.json): they have no data/.
+# Lint, types, unit tests, build and e2e; on main it also deploys the tested build to Vercel (docs/deploy.md).
+# Runs on every push and pull request, by hand, every Thursday, and from an hourly probe Fri–Tue: the probe
+# reads the latest TracingInsights commits (scripts/upstream-head.ts, ~30 s) and starts the full job only
+# when they changed since the last deploy. `npm run data` downloads what .cache/ lacks (TracingInsights,
+# Chronon PDFs, the OpenStreetMap export, the Copernicus DEM crop) and downloads again the races of the last
+# 10 days, which TracingInsights re-publishes after the weekend. A failed download fails the job
+# (data/report.json) and nothing is deployed. Vercel's own Git builds are off (vercel.json): they have no data/.
 name: CI
 
 on:
@@ -11,9 +12,8 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Twice a week: picks up a weekend's races and keeps the .cache/ entry warm
-    # (GitHub evicts caches unused for 7 days).
-    - cron: '23 9 * * 1,4'
+    - cron: '17 * * * 0,1,2,5,6' # hourly probe, Fri–Tue (UTC): race weekends and the corrections after them
+    - cron: '23 9 * * 4' # full run every Thursday: keeps the .cache/ entry inside GitHub's 7-day eviction
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,30 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  probe:
+    if: github.event_name == 'schedule' && github.event.schedule != '23 9 * * 4'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.deployed.outputs.cache-hit != 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - id: upstream
+        run: node scripts/upstream-head.ts >> "$GITHUB_OUTPUT"
+      # A cache entry with this key is saved after each deploy (below); a hit means nothing new upstream.
+      - id: deployed
+        uses: actions/cache/restore@v4
+        with:
+          path: .upstream-deployed
+          key: ${{ steps.upstream.outputs.key }}
+          lookup-only: true
+
   check:
+    needs: probe
+    if: ${{ !cancelled() && (needs.probe.result == 'skipped' || needs.probe.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -39,13 +62,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Read before the downloads: if upstream moves during the run, the next probe rebuilds.
+      - id: upstream
+        run: node scripts/upstream-head.ts >> "$GITHUB_OUTPUT"
       - name: Restore upstream cache
         uses: actions/cache@v4
         with:
           path: .cache
           key: tracinginsights-${{ hashFiles('src/pipeline/source/calendar.ts') }}-${{ github.run_id }}
           restore-keys: tracinginsights-${{ hashFiles('src/pipeline/source/calendar.ts') }}-
-      - run: npm run data
+      - run: npm run data -- --refresh-days 10
       - run: npm run check
       - run: npm run changelog:check
       - name: Build
@@ -82,3 +108,11 @@ jobs:
         run: |
           url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
           echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remember the deployed upstream commits
+        if: env.DEPLOY == 'true'
+        run: echo "${{ steps.upstream.outputs.key }}" > .upstream-deployed
+      - if: env.DEPLOY == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .upstream-deployed
+          key: ${{ steps.upstream.outputs.key }}
