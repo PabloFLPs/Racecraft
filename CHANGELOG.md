@@ -3,6 +3,24 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.51.0 — 2026-11-27
+
+### Features
+
+- **stock-car:** the 2026 season, rounds 1 to 11 (ee1715f)
+
+## 0.50.0 — 2026-11-27
+
+### Features
+
+- **experiments:** live rain radar around Circuito dos Cristais (6597a28)
+
+## 0.49.1 — 2026-11-27
+
+### Fixes
+
+- **experiments:** the full layout's description names no event (7946ea0)
+
 ## 0.49.0 — 2026-11-27
 
 ### Features
