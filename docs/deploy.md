@@ -38,6 +38,17 @@ secret):
 `.vercel/` and `.env*` (the link also writes `.env.local`) are gitignored. Until all three secrets exist the workflow skips the Vercel steps and runs
 as a plain check, so pushing before the setup is safe.
 
+## Redoing it
+
+- **Lost local copy:** nothing to redo for the deploy. The secrets live in GitHub, `vercel.json` and
+  the workflow live in the repository. Clone, `npm ci`, `npm run data` (needs the network; `.cache/`
+  starts empty) to work locally.
+- **Expired or leaked token:** create a new one in Vercel, replace `VERCEL_TOKEN` in GitHub, revoke the old.
+- **New Vercel project** (deleted, or moved to another account): Vercel → Add New → Project → import the
+  GitHub repository (the Astro preset and its defaults are enough; the Git builds stay off because of
+  `vercel.json`). Replace `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, then Actions → CI → Run workflow.
+  If the address changes, change `site` in `astro.config.ts` too (share images, canonical links).
+
 ## Limits
 
 - First run: `.cache/` is empty, so every source is downloaded from GitHub's runners (TracingInsights,
