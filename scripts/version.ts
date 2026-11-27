@@ -1,8 +1,8 @@
 // Version and CHANGELOG from git history (Conventional Commits). The history is the source of truth;
 // package.json "version" and CHANGELOG.md are derived from it.
-//   node scripts/version.ts            rewrite CHANGELOG.md and package.json version
+//   node scripts/version.ts            rewrite CHANGELOG.md and the version in package.json and package-lock.json
 //   node scripts/version.ts --next     print the version the current HEAD has
-//   node scripts/version.ts --check    fail if CHANGELOG.md or package.json are out of date (CI)
+//   node scripts/version.ts --check    fail if CHANGELOG.md, package.json or package-lock.json are out of date (CI)
 //
 // Bump rules: feat → minor · fix/perf → patch · anything else → no release.
 // A "!" after the type (feat!:) or a "BREAKING CHANGE:" footer → major once 1.0.0 is reached;
@@ -113,10 +113,16 @@ function main(): void {
   const packagePath = join(root, 'package.json');
   const changelog = render(releases);
   const pkg = JSON.parse(readFileSync(packagePath, 'utf8')) as { version?: unknown };
+  // npm stamps package.json's version into the lock (root and packages[""]) on every install, so the lock
+  // carries the same version; otherwise every install leaves package-lock.json modified.
+  const lockPath = join(root, 'package-lock.json');
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8')) as { version?: unknown; packages?: Record<string, { version?: unknown }> };
+  const lockVersions = [lock.version, lock.packages?.['']?.version];
   if (args.has('--check')) {
     const problems = [
       readFileSync(changelogPath, 'utf8') === changelog ? null : 'CHANGELOG.md is out of date',
       pkg.version === next ? null : `package.json version is ${String(pkg.version)}, history says ${next}`,
+      lockVersions.every((version) => version === next) ? null : `package-lock.json version is ${lockVersions.map(String).join(' / ')}, history says ${next}`,
     ].filter((problem): problem is string => problem !== null);
     if (problems.length > 0) {
       console.error(`${problems.join('\n')}\nRun: npm run changelog`);
@@ -126,6 +132,9 @@ function main(): void {
   }
   writeFileSync(changelogPath, changelog, 'utf8');
   writeFileSync(packagePath, `${JSON.stringify({ ...pkg, version: next }, null, 2)}\n`, 'utf8');
+  const root0 = lock.packages?.[''];
+  const packages = lock.packages === undefined ? undefined : { ...lock.packages, ...(root0 === undefined ? {} : { '': { ...root0, version: next } }) };
+  writeFileSync(lockPath, `${JSON.stringify({ ...lock, version: next, ...(packages === undefined ? {} : { packages }) }, null, 2)}\n`, 'utf8');
   console.info(`v${next} · ${releases.length} release(s) → CHANGELOG.md`);
 }
 
