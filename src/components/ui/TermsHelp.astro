@@ -27,7 +27,7 @@ const popoverId = `terms-${id}`;
   </dl>
   <a class="mt-3 inline-block text-xs" href={localePath(locale, `/glossary/#${terms[0] ?? ''}`)}>{t.glossary.all}</a>
 </div>
-<style>
+<style is:global>
   .terms-popover {
     max-width: min(26rem, calc(100vw - 2rem)); margin: auto; padding: 16px; border: 1px solid var(--color-line); border-radius: 12px;
     background: var(--color-surface); color: var(--color-chalk); box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);

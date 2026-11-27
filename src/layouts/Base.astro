@@ -184,10 +184,11 @@ const OG_LOCALE = { 'pt-br': 'pt_BR', en: 'en_US' } as const;
       .finally(() => root.classList.remove('theme-switching'));
   });
 </script>
-<style>
-  :global(.theme-switching) .theme-icon-sun, :global(.theme-switching) .theme-icon-moon { animation: spin-in 260ms var(--ease-spring) both; }
+<style is:global>
+  /* Global on purpose: a scoped style stamps an attribute on every element of every page (scripts/size-budget.ts). */
+  .theme-switching .theme-icon-sun, .theme-switching .theme-icon-moon { animation: spin-in 260ms var(--ease-spring) both; }
   .theme-icon-sun, .theme-icon-moon { transition: transform 200ms var(--ease-spring); }
-  :global(:root[data-theme='light']) .theme-icon-sun,
-  :global(:root:not([data-theme='light'])) .theme-icon-moon { display: none; }
+  :root[data-theme='light'] .theme-icon-sun,
+  :root:not([data-theme='light']) .theme-icon-moon { display: none; }
   #theme-toggle:active svg { transform: rotate(-30deg) scale(0.9); }
 </style>

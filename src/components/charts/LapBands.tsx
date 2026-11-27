@@ -23,7 +23,9 @@ interface Props {
 }
 
 /** Tyre-phase backgrounds and SC/VSC/red-flag hatching behind any lap-based chart. */
-export function LapBands({ x, top, bottom, phases, neutral, familyLabel, neutralLabel, layer = 'bands' }: Props) {
+export function LapBands({ x: scale, top, bottom, phases, neutral, familyLabel, neutralLabel, layer = 'bands' }: Props) {
+  // A tenth of a unit is below a pixel; fewer digits keep the server-rendered page light.
+  const x = (lap: number): number => Math.round(scale(lap) * 10) / 10;
   const showPhaseLabels = familyLabel !== undefined && phases.length > 1;
   // Neutral labels stack upwards while they would overlap the previous one (SC → red flag → SC).
   const labelRows: number[] = [];

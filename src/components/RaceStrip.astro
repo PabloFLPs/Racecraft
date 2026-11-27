@@ -32,14 +32,14 @@ const description = [
     {winnerStints.map((stint) => <div style={`${span(stint.fromLap, Math.min(stint.toLap, totalLaps))}; background: ${COMPOUND_COLOR[stint.compound]}`}></div>)}
   </div>
   <div class="relative mt-1 h-4 text-[11px] text-fog" aria-hidden="true">
-    {markers.map((lap) => <span class="absolute -translate-x-1/2" style={`left: ${((lap - 0.5) / totalLaps) * 100}%`}>{lap}</span>)}
+    {markers.map((lap) => <span class="absolute -translate-x-1/2" style={`left: ${Math.round(((lap - 0.5) / totalLaps) * 10_000) / 100}%`}>{lap}</span>)}
   </div>
   <figcaption class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fog">
     <span>{t.debrief.strip.legend}</span>
     <span>{winnerName}: {winnerStints.map((s) => t.tyres.compound[s.compound]).join(' → ')}</span>
   </figcaption>
 </figure>
-<style>
+<style is:global>
   .strip-flag { background: repeating-linear-gradient(135deg, var(--color-flag) 0 3px, transparent 3px 7px); opacity: 0.85; }
   .strip-red { background: repeating-linear-gradient(135deg, var(--color-soft) 0 3px, transparent 3px 7px); }
 </style>

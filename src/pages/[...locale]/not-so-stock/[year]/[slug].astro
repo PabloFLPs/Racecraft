@@ -90,7 +90,7 @@ const sections = [
                 <td class="num">{s.best === null ? '—' : e.position}</td>
                 <td class="num">{e.number}</td>
                 <td class="sticky-id whitespace-nowrap">{e.name}</td>
-                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${classColor(page.classes, e.carClass)}`}></span>{e.carClass} <span class="text-xs text-fog">{e.classPosition}º</span></td>
+                <td class="whitespace-nowrap"><span class="swatch" style={`background:${classColor(page.classes, e.carClass)}`}></span>{e.carClass} <span class="text-xs text-fog">{e.classPosition}º</span></td>
                 {s.best === null ? <td class="num" colspan="9">{n.classification.noLap}</td> : (
                   <>
                     <td class="num">{f.lapTime(s.best.timeS)}</td>

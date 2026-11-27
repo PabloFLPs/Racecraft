@@ -143,7 +143,7 @@ const sections = [
               <tr data-driver={row.driver}>
                 <td class="num">{row.status === 'NC' ? '—' : row.finalPosition}</td>
                 <td class="num">{row.driver}</td>
-                <td class="sticky-id whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">{driver(row.driver)?.team}</span></td>
+                <td class="sticky-id whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">{driver(row.driver)?.team}</span></td>
                 <td class="num">{start === undefined ? '—' : start}</td>
                 <td class="num">{gain === null || row.positionsGained === null ? '' : <><span class={gain.cls} aria-hidden="true">{gain.text}</span><span class="sr-only">{t.debrief.classification.placesChange(row.positionsGained)}</span></>}</td>
                 <td class="num" title={row.status === 'NC' ? s.classification.notClassifiedHint(row.lapsCompleted) : undefined}>{gapText(row)}{row.status === 'NC' && <span class="block text-xs text-fog">{s.classification.notClassifiedHint(row.lapsCompleted)}</span>}</td>
@@ -203,7 +203,7 @@ const sections = [
             const best = stintBest(row.driver, row.stint);
             return (
               <tr data-driver={row.driver}>
-                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">#{row.driver}</span></td>
+                <td class="whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">#{row.driver}</span></td>
                 <td class="num">{row.stint} <span class="text-xs text-fog">({t.units.lap(row.fromLap)}–{row.toLap})</span></td>
                 <td class="num">{row.laps}</td>
                 <td class="num">{best === null ? '—' : <>{f.lapTime(best.timeSec)} <span class="text-xs text-fog">{t.units.lap(best.lap)}</span></>}</td>
@@ -230,7 +230,7 @@ const sections = [
           <tbody>
             {sectors.drivers.map((row) => (
               <tr data-driver={row.driver}>
-                <td class="whitespace-nowrap"><span class="mr-2 inline-block h-3 w-1 rounded-sm align-middle" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">#{row.driver}</span></td>
+                <td class="whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">#{row.driver}</span></td>
                 {row.bestSec.map((sec, index) => (
                   <td class:list={['num', sectorFastest(index, row.driver) && 'font-bold text-accent']} data-sector-best={sectorFastest(index, row.driver) ? 'true' : undefined}>
                     {sec === null ? '—' : f.num(sec, 3)}{sectorFastest(index, row.driver) && <span class="sr-only"> ({t.debrief.sectors.fastest})</span>}

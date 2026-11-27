@@ -56,7 +56,7 @@ const ticks = [1, ...Array.from({ length: Math.floor(totalLaps / 10) }, (_, i) =
         <div class="relative h-4 text-[11px] text-fog">
           {ticks.map((lap) => lap === totalLaps
             ? <span class="absolute right-0">{lap}</span>
-            : <span class="absolute -translate-x-1/2" style={`left: ${((lap - 0.5) / totalLaps) * 100}%`}>{lap}</span>)}
+            : <span class="absolute -translate-x-1/2" style={`left: ${Math.round(((lap - 0.5) / totalLaps) * 10_000) / 100}%`}>{lap}</span>)}
         </div>
       </div>
     </figure>
@@ -85,7 +85,7 @@ const ticks = [1, ...Array.from({ length: Math.floor(totalLaps / 10) }, (_, i) =
     )}
   </>
 )}
-<style>
+<style is:global>
   .rc-lane { background: var(--color-surface); }
   .rc-period { background: repeating-linear-gradient(135deg, var(--color-flag) 0 3px, transparent 3px 7px); opacity: 0.6; }
   .rc-period-red { background: repeating-linear-gradient(135deg, var(--color-soft) 0 3px, transparent 3px 7px); }

@@ -139,6 +139,8 @@
   /* The identifying cell (driver) stays put while a wide table scrolls sideways on a phone; the columns to
      its left slide under it. Opaque so they don't show through. */
   .data-table .sticky-id { position: sticky; left: 0; z-index: 1; background: var(--color-asphalt); box-shadow: 1px 0 0 var(--color-line); }
+  /* Team-colour tick before a driver's name (colour set inline). */
+  .swatch { display: inline-block; width: 0.25rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 0.125rem; vertical-align: middle; }
   .data-table tbody tr.is-mine .sticky-id { background: color-mix(in srgb, var(--color-accent) 12%, var(--color-asphalt)); }
 
   .note { font-size: 0.875rem; color: var(--color-fog); max-width: 72ch; }
