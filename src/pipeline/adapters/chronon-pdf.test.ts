@@ -151,7 +151,7 @@ function resultsHeader(y: number): TextItem[] {
 }
 
 /** A row as printed: right-aligned numbers end where the real ones do. */
-function resultRow(y: number, cells: { pos?: string; car: string; driver: string; team?: string; code?: string; laps: string; total: string; avg: string; diff?: string; gap?: string; best: string; bestSpd: string; bestLapNumber: string; pits: string }, page = 1): TextItem[] {
+function resultRow(y: number, cells: { pos?: string; car: string; driver: string; team?: string; code?: string; laps: string; total?: string; avg?: string; diff?: string; gap?: string; best?: string; bestSpd: string; bestLapNumber: string; pits: string }, page = 1): TextItem[] {
   const right = (text: string, end: number): TextItem[] => words(text, end - text.length * CHAR, y, page);
   return [
     ...(cells.pos === undefined ? [] : right(cells.pos, 24)),
@@ -159,9 +159,9 @@ function resultRow(y: number, cells: { pos?: string; car: string; driver: string
     ...words(cells.driver, 47, y, page),
     ...(cells.team === undefined ? [] : words(cells.team, 157, y, page)),
     ...(cells.code === undefined ? [] : right(cells.code, 290)),
-    ...right(cells.laps, 322), ...right(cells.total, 370), ...right(cells.avg, 402),
+    ...right(cells.laps, 322), ...(cells.total === undefined ? [] : right(cells.total, 370)), ...(cells.avg === undefined ? [] : right(cells.avg, 402)),
     ...(cells.diff === undefined ? [] : right(cells.diff, 440)), ...(cells.gap === undefined ? [] : right(cells.gap, 474)),
-    ...right(cells.best, 512), ...right(cells.bestSpd, 548), ...right(cells.bestLapNumber, 566), ...right(cells.pits, 588),
+    ...(cells.best === undefined ? [] : right(cells.best, 512)), ...right(cells.bestSpd, 548), ...right(cells.bestLapNumber, 566), ...right(cells.pits, 588),
   ];
 }
 
@@ -219,6 +219,24 @@ describe('parseResults', () => {
       { carNumber: '90', lapSheet: 0, results: 8 },
       { carNumber: '26', lapSheet: 0, results: 4 },
     ]);
+  });
+
+  it('a car that never completed a lap: total in seconds, no best lap, its gap not taken for one', () => {
+    const items = [
+      ...resultsItems().filter((entry) => entry.y > 200 || entry.y < 170),
+      ...resultRow(190, { car: '4', driver: 'JULIO CAMPOS', team: 'TIME LUBRAX TMG', code: '2', laps: '0', total: '3.634', avg: '0,00', diff: '27 Laps', gap: '1 Lap', bestSpd: '0,00', bestLapNumber: '0', pits: '0' }),
+    ];
+    expect(parseResults(items).find((entry) => entry.carNumber === '4')).toMatchObject({ laps: 0, totalTimeSec: 3.634, bestLapSec: null, classified: false });
+  });
+
+  it('a best lap under a minute (Velopark, 55.419) is read as seconds', () => {
+    const items = resultsItems().map((entry) => (entry.str === '1:21.914' ? { ...entry, str: '55.419' } : entry));
+    expect(parseResults(items).find((entry) => entry.carNumber === '121')?.bestLapSec).toBe(55.419);
+  });
+
+  it('stops at the track-limits report appended to the PDF', () => {
+    const items = [...resultsItems(), ...words('AUDACETECH TrackLimit', 11, 120), ...resultRow(100, { pos: '44', car: '22', driver: '0', laps: '1', bestSpd: '0', bestLapNumber: '43', pits: '0' })];
+    expect(parseResults(items)).toHaveLength(6);
   });
 
   it('throws when there is no result table', () => {
@@ -403,3 +421,45 @@ if (!present) {
   // Vitest prints the describe as skipped; this says why.
   console.info(`Chronon integration tests skipped: the four PDFs are not in ${join(repoRoot, '.cache', 'stockcar', '2026')} (see ROADMAP 8.3).`);
 }
+
+// Rounds 2–11 (2026-11-27): each results sheet's winner, read from the sheet by eye; and the zero-lap,
+// sub-minute and appended-report cases met in Cuiabá, Velocitta and Velopark.
+const LATER_WINNERS: readonly (readonly [string, string, string])[] = [
+  ['Stock-Prova-1-apos-STJD_CASCAVEL_10_06_26.pdf', '85', 'GUILHERME SALAS'],
+  ['Stock-Prova-2-apos-STJD18_06_2026.pdf', '33', 'NELSON PIQUET JR'],
+  ['SP26_3_P1_RES_ALT_14_05.pdf', '293', 'LEONARDO REIS'],
+  ['SP26_3_P2_RES_ALT_14_05.pdf', '85', 'GUILHERME SALAS'],
+  ['SP26_4_P1_RES_ALT.pdf', '1', 'FELIPE FRAGA'],
+  ['SP26_4_P2_RES_ALT.pdf', '11', 'GAETANO DI MAURO'],
+  ['SP26_5_P1_RES.pdf', '121', 'FELIPE BAPTISTA'],
+  ['SP26_5_P2_RES.pdf', '33', 'NELSON PIQUET JR'],
+  ['SP26_6_P1_RES_ALT.pdf', '11', 'GAETANO DI MAURO'],
+  ['SP26_7_P1_RES-1.pdf', '121', 'FELIPE BAPTISTA'],
+  ['SP26_7_P2_RES.pdf', '1', 'FELIPE FRAGA'],
+  ['Stock_Prova_1.pdf', '293', 'LEONARDO REIS'],
+  ['SP26_8_P2_RES_ALT.pdf', '30', 'CESAR RAMOS'],
+  ['SP26_10_P1_RES_ALT.pdf', '1', 'FELIPE FRAGA'],
+  ['RESULTADO_-_2a_CORRIDA.pdf', '83', 'GABRIEL CASAGRANDE'],
+  ['SP26_11_P1_RES_ALT.pdf', '11', 'GAETANO DI MAURO'],
+  ['SP26_11_P2_RES_ALT.pdf', '121', 'FELIPE BAPTISTA'],
+];
+const laterFile = (name: string): string => join(repoRoot, '.cache', 'stockcar', '2026', name);
+const laterPresent = (await Promise.all(LATER_WINNERS.map(([name]) => access(laterFile(name)).then(() => true, () => false)))).every(Boolean);
+
+describe.skipIf(!laterPresent)('2026 rounds 2–11 (real results sheets in .cache/stockcar/2026/)', () => {
+  it.each(LATER_WINNERS)('%s: P1 is car %s, %s', async (name, car, driver) => {
+    const results = parseResults(await readTextItems(laterFile(name)));
+    expect(results[0]).toMatchObject({ position: 1, carNumber: car, driver });
+  });
+
+  it('Cuiabá race 2: the car that never completed a lap is kept, with no best lap', async () => {
+    const campos = parseResults(await readTextItems(laterFile('SP26_5_P2_RES.pdf'))).find((entry) => entry.carNumber === '4');
+    expect(campos).toMatchObject({ laps: 0, totalTimeSec: 3.634, bestLapSec: null, classified: false });
+  });
+
+  it('Velopark race 2: the track-limits report after the results is not read as rows', async () => {
+    const results = parseResults(await readTextItems(laterFile('SP26_11_P2_RES_ALT.pdf')));
+    expect(results.every((entry) => entry.driver !== '')).toBe(true);
+    expect(results[0]?.bestLapSec).toBeLessThan(60);
+  });
+});

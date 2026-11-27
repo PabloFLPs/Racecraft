@@ -81,3 +81,15 @@ copies", but it does not replace permission, and the PDFs as documents are left 
   takedown request from Chronon/Vicar, not a claim on the numbers. The courtesy e-mail
   (`docs/outreach/chronon-vicar.md`) is still worth sending once a contact address is found.
 - The "Experimental" badge, source lines and "can't show" lists stay.
+
+## Addendum (2026-11-27): the rest of the 2026 season
+
+- Rounds 2–8, 10 and 11 added (19 races). Lap sheets and results from Chronon's listing (rounds 2–7) and
+  Audace Tech's (rounds 8–11, Chronon's new name and site). Each header was read against the race list;
+  each winner against its sheet (real-file tests skip when the PDFs are not in `.cache/`).
+- Parser changes met on the way: a car with no completed lap (total time in seconds, no best lap,
+  best speed 0,00); best laps under a minute (Velopark, 55.4 s); Audace Tech's track-limits report
+  appended to the results PDF ends the table.
+- Round 2: only the STJD-revised results are published; the page says so (`SeriesNote` code
+  `results-revised`, schema 18). Pablo had chosen "original, with a note"; no original is published, so
+  the note explains the revision instead (proposed).

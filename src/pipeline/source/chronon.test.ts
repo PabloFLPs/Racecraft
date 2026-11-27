@@ -5,9 +5,24 @@ import { describe, expect, it } from 'vitest';
 import { CHRONON_RACES, chrononCachePath, ensureChrononFiles } from './chronon.ts';
 
 describe('Chronon files', () => {
-  it('lists the two round-1 races with their verified URLs and the inverted sprint grid', () => {
-    expect(CHRONON_RACES.map((race) => [race.raceSlug, race.kind, race.invertedGridPositions])).toEqual([['corrida-1', 'sprint', 12], ['corrida-2', 'main', null]]);
+  it('lists the round-1 races with their verified URLs and the inverted sprint grid', () => {
+    expect(CHRONON_RACES.slice(0, 2).map((race) => [race.roundSlug, race.raceSlug, race.kind, race.invertedGridPositions])).toEqual([['curvelo-1', 'corrida-1', 'sprint', 12], ['curvelo-1', 'corrida-2', 'main', null]]);
     expect(CHRONON_RACES[1]?.lapSheetUrl).toBe('https://www.chronon.com.br/wp-content/uploads/2026/03/SP26_1_P2_VAV.pdf');
+  });
+
+  it('2026: 19 races in rounds 1–8, 10 and 11; round 6 without its main race, no round 9', () => {
+    expect(CHRONON_RACES).toHaveLength(19);
+    expect([...new Set(CHRONON_RACES.map((race) => race.round))]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 10, 11]);
+    expect(CHRONON_RACES.filter((race) => race.round === 6).map((race) => race.raceSlug)).toEqual(['corrida-1']);
+    for (const race of CHRONON_RACES) expect(race.invertedGridPositions).toBe(race.kind === 'sprint' ? 12 : null);
+    expect(new Set(CHRONON_RACES.map((race) => `${race.roundSlug}/${race.raceSlug}`)).size).toBe(19);
+  });
+
+  it('round 2 uses the STJD-revised results, the only ones published, and says so', () => {
+    expect(CHRONON_RACES.filter((race) => race.resultsRevisedIso !== undefined).map((race) => [race.roundSlug, race.raceSlug, race.resultsRevisedIso])).toEqual([
+      ['cascavel-2', 'corrida-1', '2026-06-10'],
+      ['cascavel-2', 'corrida-2', '2026-06-18'],
+    ]);
   });
 
   it('offline: reports every missing file with its URL and never downloads', async () => {

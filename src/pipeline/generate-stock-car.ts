@@ -37,7 +37,10 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
   const chart = parseLapChart(lapItems);
   const names = new Map(sheet.cars.map((car) => [car.carNumber, car.name]));
   const codes = [...new Set([...results.map((row) => row.carNumber), ...sheet.cars.map((car) => car.carNumber)])];
-  const notes: SeriesNote[] = race.invertedGridPositions === null ? [] : [{ code: 'inverted-grid', positions: race.invertedGridPositions }];
+  const notes: SeriesNote[] = [
+    ...(race.invertedGridPositions === null ? [] : [{ code: 'inverted-grid', positions: race.invertedGridPositions } as const]),
+    ...(race.resultsRevisedIso === undefined ? [] : [{ code: 'results-revised', issuedIso: race.resultsRevisedIso } as const]),
+  ];
   return buildTimingDebrief({
     series: 'stock-car',
     year: race.year,

@@ -54,6 +54,14 @@ test.describe('Stock Car debriefs (experimental)', () => {
     await expect(section.locator('svg.chart')).toContainText('likely SC');
   });
 
+  test('round 2 (Cascavel): the classification says it is the STJD revision, the only results published', async ({ page }) => {
+    await openOrSkip(page, '/stock-car/2026/cascavel-2/corrida-2/');
+    await expect(page.locator('[data-results-revised]')).toContainText('Resultado revisado pelo STJD');
+    await expect(page.locator('[data-results-revised]')).toContainText('18 de junho de 2026');
+    await openOrSkip(page, '/stock-car/2026/cascavel-10/corrida-2/');
+    await expect(page.locator('[data-results-revised]')).toHaveCount(0);
+  });
+
   test('phones: no sideways scroll', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone layout only');
     await openOrSkip(page, MAIN);
@@ -216,7 +224,7 @@ test.describe('Circuito dos Cristais', () => {
     await expect(page.locator('h1')).toHaveText('Circuito dos Cristais');
     await expect(page.locator('[data-cristais-layouts] tbody tr')).toHaveCount(2);
     await expect(page.locator('[data-cristais-layouts] tr[data-layout="curvelo-completo"]')).toContainText('4,42 km');
-    await expect(page.locator('[data-cristais-races] a')).toHaveCount(2);
+    await expect(page.locator('[data-cristais-races] a')).toHaveCount(4);
     await expect(page.locator('[data-cristais-weather]')).toContainText('Ar de 23,1 a 26,0 °C');
     await expect(page.locator('[data-cristais-more] tbody tr')).toHaveCount(4);
     await expect(page.locator('[data-cristais-contact]')).toHaveAttribute('href', 'https://github.com/PabloFLPs');

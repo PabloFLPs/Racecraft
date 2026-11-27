@@ -156,6 +156,7 @@ const sections = [
       </table>
     </div>
     {timing.notes.map((note) => note.code === 'inverted-grid' && <p class="callout mt-3" data-inverted-grid>{s.classification.invertedGrid(note.positions)}</p>)}
+    {timing.notes.map((note) => note.code === 'results-revised' && <p class="callout mt-3" data-results-revised>{s.classification.resultsRevised(f.date(note.issuedIso))}</p>)}
     {timing.startOrder !== null && <p class="note mt-2">{s.classification.startNote}</p>}
     {timing.stewardsNotes.length > 0 && (
       <div class="mt-5" data-stewards-notes>

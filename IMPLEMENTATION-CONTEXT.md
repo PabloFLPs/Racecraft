@@ -3,6 +3,16 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-27 (6) — Stock Car 2026: rounds 2–11
+
+- **Pablo** ran `node scripts/fetch-chronon.ts`: 35 files, one 404 (round 6's main-race lap sheet).
+- **Done:** 17 more races (19 in all); headers and winners checked against every sheet; parser fixes for
+  a zero-lap car, sub-minute laps and the appended track-limits report; `results-revised` note for
+  round 2 (schema 18). The candidates file is gone; `scripts/fetch-chronon.ts` now reads CHRONON_RACES.
+- **Correction:** the STJD revision is round 2 (Cascavel), not round 1 as said earlier; round 1's
+  results are the originals and need no note. Round 2 has no original published, so "original, with a
+  note" became "revised, with a note" (proposed).
+
 ## 2026-11-27 (5) — Live rain radar; event-neutral wording
 
 - **Pablo:** "where's the weather radar?" (it had been proposed, not built) and the full layout's wording

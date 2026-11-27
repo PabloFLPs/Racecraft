@@ -389,7 +389,8 @@ function resultHeader(line: Line, lines: readonly Line[]): ResultHeader | null {
 }
 
 const HAS_LETTER = /\p{L}/u;
-const isClock = (word: string): boolean => /^\d+:\d{2}(?::\d{2})?\.\d{1,3}$/.test(word);
+/** A time as the results print it: "1:21.988", "32:13.217", "1:03:22.862", or seconds alone under a minute ("55.419", "3.634"). */
+const isClock = (word: string): boolean => /^(?:\d+:\d{2}(?::\d{2})?|\d{1,2})\.\d{1,3}$/.test(word);
 const isDecimalComma = (word: string): boolean => /^\d+,\d+$/.test(word);
 /** Diff and gap cells: "1.650", "1:13.769", "1 Lap", "15 Laps". */
 const isGapWord = (word: string): boolean => /^(?:\d+(?::\d{2})?\.\d{1,3}|\d+|Laps?)$/.test(word);
@@ -426,8 +427,10 @@ function readResultRow(raw: RawRow, extraTeam: readonly TextItem[]): ChrononResu
   const pitsWord = tail.pop();
   if (pitsWord === undefined || !WHOLE.test(pitsWord)) fail('In Pits not readable');
   const beforePits = tail.length > 0 && WHOLE.test(tail[tail.length - 1] ?? '') ? Number(tail.pop()) : null;
-  if (tail.length > 0 && isDecimalComma(tail[tail.length - 1] ?? '')) tail.pop(); // best lap speed: not used
-  const bestLapWord = tail.length > 0 && isClock(tail[tail.length - 1] ?? '') ? tail.pop() : undefined;
+  const bestSpeed = tail.length > 0 && isDecimalComma(tail[tail.length - 1] ?? '') ? tail.pop() : undefined; // value not used
+  // A car without a timed lap prints no best lap and a best speed of 0,00: the cell before is then the gap.
+  const hasBest = bestSpeed !== undefined && Number(bestSpeed.replace(',', '.')) > 0;
+  const bestLapWord = hasBest && isClock(tail[tail.length - 1] ?? '') ? tail.pop() : undefined;
 
   // Left to right: the unlabelled letter (or number), laps, total time, average speed.
   const first = tail[0];
@@ -476,6 +479,8 @@ export function parseResults(items: readonly TextItem[]): ChrononResult[] {
     }
     if (headerLines.has(line)) continue;
     const text = lineText(line.items);
+    // From round 11, Audace Tech appends its track-limits report to the results PDF: the table ends there.
+    if (/^(?:AUDACETECH TrackLimit|Relatório de penalidades)/i.test(text)) break;
     if (/^not classified/i.test(text)) {
       classified = false;
       continue;

@@ -144,8 +144,11 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
 8.6 Publication: Pablo decided (2026-11-24, night) that the Stock Car pages ship with the site (ADR 0017
     addendum): derived data only, credit, no PDFs or logos, honour takedown requests. Still to do:
     send the courtesy e-mail once a contact is found. GTWC: nothing to publish (8.5).
-8.7 Curvelo round 8 (September 2026): only if Chronon's files are found (`2026/09/SP26_8_*` did not
-    resolve on 2026-11-24).
+8.7 ✅ (2026-11-27) The 2026 season: 19 races in rounds 1–8, 10 and 11, each sheet's header (round,
+    circuit, length, date) and winner checked. Left out: round 6's main race (its lap sheet answers 404;
+    the listing links round 2's file) and round 9 (endurance, two drivers per car). Round 2 uses the
+    STJD-revised results, the only ones published, and says so. Still open: the qualifying sheets
+    (Q1G1/Q1G2/Q2/Q3, listed per round) to show the grid before the sprint inversion.
 8.8 ✅ (2026-11-27, ADR 0023 proposed) Session weather on track-day pages (Open-Meteo, ECMWF IFS + ERA5
     cross-check) and the `/circuito-dos-cristais/` page (event-neutral). Partnership proposal: a separate
     doc (PT-BR), not a site page.

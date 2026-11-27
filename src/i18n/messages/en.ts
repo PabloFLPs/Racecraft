@@ -344,6 +344,7 @@ export const en: Messages = {
       stewardsTitle: 'Stewards’ notes',
       stewardsNote: 'As printed (in Portuguese) on Chronon’s results sheet. Appeals and decisions published later don’t appear here.',
       startNote: 'Start: the order the timing recorded when the race began (lap 0 of Chronon’s lap chart), grid changes included.',
+      resultsRevised: (date: string) => `Results revised by the STJD (the sports court), published on ${date}: the only results sheet published for this race, so this classification already includes the revision. Laps come from the original timing sheet.`,
       invertedGrid: (positions: number) => `Grid: the top ${positions} of qualifying in reverse order (2026 sporting regulations, Art. 8.2). Without the qualifying sheet, this page doesn’t show the qualifying order.`,
       mismatch: (cars: string) => `The two sheets disagree on the lap count of: ${cars}. The charts use the lap-by-lap sheet.`,
     },

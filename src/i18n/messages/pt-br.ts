@@ -348,6 +348,7 @@ export const ptBr = {
       stewardsTitle: 'Avisos dos comissários',
       stewardsNote: 'Como impressos na folha de resultado da Chronon. Recursos e decisões publicadas depois não aparecem aqui.',
       startNote: 'Largada: a ordem que a cronometragem registrou no início da corrida (volta 0 do lapchart da Chronon), já com as mudanças de grid.',
+      resultsRevised: (date: string) => `Resultado revisado pelo STJD (tribunal esportivo), publicado em ${date}: é a única folha de resultado publicada para esta corrida, então a classificação daqui já inclui a revisão. As voltas vêm da folha de cronometragem original.`,
       invertedGrid: (positions: number) => `Grid: os ${positions} primeiros do treino classificatório em ordem invertida (regulamento esportivo 2026, art. 8.2). Sem a folha do treino, esta página não mostra essa ordem.`,
       mismatch: (cars: string) => `As duas folhas discordam no número de voltas de: ${cars}. Os gráficos usam a folha volta a volta.`,
     },
