@@ -224,12 +224,57 @@ test.describe('Circuito dos Cristais', () => {
     await expect(page.locator('footer')).not.toContainText('Not So Stock');
   });
 
+  test('rain radar: nothing fetched before the click; then the frames, a slider, the time and the credit', async ({ page }) => {
+    const requested: string[] = [];
+    const now = Math.floor(Date.UTC(2026, 10, 28, 15, 0) / 1000);
+    await page.route('https://api.rainviewer.com/**', (route) => {
+      requested.push(route.request().url());
+      return route.fulfill({ json: { version: '2.0', host: 'https://tilecache.rainviewer.com', radar: { past: [0, 1, 2].map((i) => ({ time: now - (2 - i) * 600, path: `/v2/radar/frame${i}` })), nowcast: [] } } });
+    });
+    await page.route('https://tilecache.rainviewer.com/**', (route) => {
+      requested.push(route.request().url());
+      return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') });
+    });
+    const violations: string[] = [];
+    page.on('console', (message) => { if (/Content Security Policy/i.test(message.text())) violations.push(message.text()); });
+    await openOrSkip(page, HUB);
+    const radar = page.locator('[data-radar]');
+    await radar.scrollIntoViewIfNeeded();
+    await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
+    await expect(radar).toHaveAttribute('data-radar-state', 'idle');
+    expect(requested).toEqual([]);
+    await page.locator('[data-radar-start]').click();
+    await expect(radar).toHaveAttribute('data-radar-state', 'ready');
+    await expect(page.locator('[data-radar-frames]')).toHaveAttribute('data-radar-frames', '3');
+    await expect(page.locator('[data-radar-time]')).toHaveText('Radar às 12:00');
+    await page.locator('[data-radar-slider]').fill('0');
+    await expect(page.locator('[data-radar-time]')).toHaveText('Radar às 11:40');
+    await expect.poll(() => requested.filter((url) => url.includes('/v2/radar/frame0/256/7/')).length).toBe(4);
+    await expect(page.locator('[data-radar-credit] a')).toHaveAttribute('href', 'https://www.rainviewer.com/');
+    expect(violations).toEqual([]);
+  });
+
+  test('rain radar: a failed request says so and offers a retry', async ({ page }) => {
+    await page.route('https://api.rainviewer.com/**', (route) => route.fulfill({ status: 503, body: '' }));
+    await openOrSkip(page, HUB);
+    await page.locator('[data-radar]').scrollIntoViewIfNeeded();
+    await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
+    await page.locator('[data-radar-start]').click();
+    await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'failed');
+    await expect(page.locator('[data-radar-start]')).toHaveText('Tentar de novo');
+  });
+
   test('the experiments hub leads to it; the layout links open the relief pages', async ({ page }) => {
     await openOrSkip(page, '/en/experimentos/');
     await page.locator('[data-experiment="cristais"] a').click();
     await expect(page).toHaveURL(/\/en\/circuito-dos-cristais\/$/);
     await page.locator('[data-cristais-layouts] tr[data-layout="curvelo"] a').click();
     await expect(page).toHaveURL(/\/en\/circuitos\/curvelo\/$/);
+  });
+
+  test('the full layout’s relief page names no event either', async ({ page }) => {
+    await openOrSkip(page, '/circuitos/curvelo-completo/');
+    await expect(page.locator('main')).not.toContainText('Not So Stock');
   });
 
   test('phones: no sideways scroll', async ({ page, isMobile }) => {
