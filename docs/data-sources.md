@@ -77,8 +77,8 @@ table above. This is a risk summary, not legal advice.
 ## Other series (experimental, checked 2026-11-24)
 
 Not legal advice, and not a legal opinion: a cautious, documented posture (ADR 0017). Since
-2026-11-24 (night) the Stock Car and relief pages are in every build (Pablo's decision); nothing is
-online yet (no deploy target, ROADMAP 7.3).
+2026-11-24 (night) the Stock Car and relief pages are in every build (Pablo's decision); online at
+https://racecraft-page.vercel.app since 2026-11-26 (data deployed by CI: docs/deploy.md).
 
 | Source | What Racecraft uses | Terms found | Posture |
 | --- | --- | --- | --- |

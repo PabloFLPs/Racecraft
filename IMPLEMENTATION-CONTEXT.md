@@ -3,6 +3,19 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-26 — on Vercel; CI deploys the data
+
+- **Pablo:** deployed to https://racecraft-page.vercel.app; the live site had no data (Vercel only runs
+  `npm run build` and `data/` is gitignored). He chose **GitHub Actions deploys**.
+- **Done:** `ci.yml` also runs on a schedule (Mon/Thu 09:23 UTC) and by hand; on `main` with the three
+  `VERCEL_*` secrets it builds through `vercel build --prod`, runs size + e2e on that build and then
+  `vercel deploy --prebuilt --prod`. Without the secrets the Vercel steps are skipped. `vercel.json`
+  turns off Vercel's Git deployments. New `docs/deploy.md`; ADR 0003 addendum.
+- **Proposed:** twice a week rather than weekly, so the `.cache/` entry stays inside GitHub's 7-day
+  eviction; one build (Vercel's CLI runs `astro build`), so the tested `dist/` is the deployed one.
+- **Also:** `site` set to the real URL (share images, canonical links); `scripts/version.ts` keeps
+  `package-lock.json`'s version in step, and the lock is committed. The handoff Markdown file was deleted.
+
 ## 2026-11-24 (night, 2) — Experimentos hub; documentation of the data sources
 
 - **Pablo's choices:** one header item "Experimentos" → `/experimentos/` (Stock Car and the Curvelo

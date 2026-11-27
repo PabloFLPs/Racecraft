@@ -64,8 +64,9 @@ docs/              architecture, data pipeline, methods, design, ADRs
 
 `--offline` uses only `.cache/`. A missing file or a failed download is listed in `data/report.json`
 and makes `npm run data` exit non-zero, locally and in CI. CI (`.github/workflows/ci.yml`) runs on every
-push and pull request, restores `.cache/` from its cache and runs `npm run data` online; there is no
-scheduled run. Licences, credits and limits: [docs/data-sources.md](docs/data-sources.md); how each
+push and pull request, on Mondays and Thursdays and by hand; it restores `.cache/` from its cache, runs
+`npm run data` online, checks and tests the build, and on `main` deploys that build to Vercel
+(setup and limits: [docs/deploy.md](docs/deploy.md)). Licences, credits and limits: [docs/data-sources.md](docs/data-sources.md); how each
 step works: [docs/data-pipeline.md](docs/data-pipeline.md).
 
 ## Documentation
@@ -76,7 +77,7 @@ step works: [docs/data-pipeline.md](docs/data-pipeline.md).
 - [IMPLEMENTATION-CONTEXT.md](IMPLEMENTATION-CONTEXT.md): dated log of decisions and why.
 - [docs/architecture.md](docs/architecture.md) ([PT-BR](docs/architecture.pt-BR.md)) ·
   [docs/data-pipeline.md](docs/data-pipeline.md) · [docs/methods.md](docs/methods.md) ·
-  [docs/design.md](docs/design.md) · [docs/adr/](docs/adr/)
+  [docs/design.md](docs/design.md) · [docs/deploy.md](docs/deploy.md) · [docs/adr/](docs/adr/)
 - [docs/data-sources.md](docs/data-sources.md): where the data comes from, how reliable it is, what the licence allows.
 - [CHANGELOG.md](CHANGELOG.md): generated from commits.
 

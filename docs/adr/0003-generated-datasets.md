@@ -24,3 +24,8 @@ build with "run npm run data".
 - Bump `DEBRIEF_SCHEMA_VERSION` / `TRACK_SCHEMA_VERSION` on any shape change.
 - Deploys need a data step (CI job or a committed snapshot on a release branch) — see ROADMAP.
 - Determinism is guaranteed by the injected clock and tested.
+
+## Addendum (2026-11-26) — the data step is a CI job
+Pablo chose GitHub Actions deploys: CI runs `npm run data` with `.cache/` cached, tests the build and
+uploads it to Vercel prebuilt (`vercel deploy --prebuilt --prod`); Vercel's own Git builds are off in
+`vercel.json`. No committed snapshot. Details: docs/deploy.md.

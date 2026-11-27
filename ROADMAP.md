@@ -22,9 +22,10 @@ Numbered sections so items can be referenced ("ROADMAP 2.3"). Priorities are pro
 1.0 Done on 2026-11-23: light theme, quality-of-life motion, PT-BR pass, play/recenter fixes (see IMPLEMENTATION-CONTEXT).
 
 1.1 Qatar and Abu Dhabi: `npm run data` as soon as TracingInsights publishes; check the report.
-1.2 ✅ workflow written (`.github/workflows/ci.yml`), not run yet: push to GitHub to try it. CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
-1.3 Deploy (static): Cloudflare Pages or Vercel, CSP + security headers, a data step per ADR 0003
-    (CI job running `npm run data` and caching `.cache/`).
+1.2 ✅ workflow written (`.github/workflows/ci.yml`); first run on GitHub still to confirm. CI (GitHub Actions): `npm run check`, `changelog:check`, build with the cached São Paulo race, e2e + axe.
+1.3 Deploy (static): ✅ (2026-11-26) Vercel, https://racecraft-page.vercel.app; ✅ data step: CI builds
+    data + site, tests it and deploys prebuilt on `main` and twice a week (docs/deploy.md). Needs the
+    three Vercel secrets in GitHub. Still open: CSP + security headers (`vercel.json` `headers`).
 1.4 ✅ (2026-11-24) Interlagos corner names checked against Mercedes-AMG F1 ("How the Interlagos Corners
     Got Their Names", 2025): T7 is Ferradura, T8 Laranjinha, T9 Pinheirinho (was T8), T13 Café (was
     Subida dos Boxes); T5 and T15 added. Wikipedia numbers some of these differently (older layout).
@@ -140,7 +141,8 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     before announcing the repository as open source.
 7.2 ✅ Contact: the owner's GitHub profile in the footer and README (2026-11-23). Switch to the
     repository's issues page once the repository exists.
-7.3 Deploy: postponed (2026-11-23). Still open: target, domain, first CI run on GitHub.
+7.3 Deploy: ✅ target Vercel (2026-11-26, Pablo). Still open: own domain (optional), the Vercel
+    secrets in GitHub and the first deploying CI run.
 
 ## 6. Data licensing (before anything public or paid)
 

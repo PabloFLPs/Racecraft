@@ -1,21 +1,35 @@
-# Lint, types, unit tests, build and e2e on every push and pull request (no scheduled run).
+# Lint, types, unit tests, build and e2e; on main it also deploys the tested build to Vercel.
+# Runs on every push and pull request, on Mondays and Thursdays (new race weekends) and by hand.
 # `npm run data` downloads what .cache/ lacks: TracingInsights (F1), Chronon timing PDFs (Stock Car),
 # the OpenStreetMap export and the Copernicus DEM crop (Curvelo relief). .cache/ is cached between
-# runs, so a push with nothing new downloads nothing. A failed download fails the job (data/report.json).
+# runs, so a run with nothing new downloads nothing. A failed download fails the job (data/report.json)
+# and nothing is deployed. Vercel's own Git builds are off (vercel.json): they have no data/.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Twice a week: picks up a weekend's races and keeps the .cache/ entry warm
+    # (GitHub evicts caches unused for 7 days).
+    - cron: '23 9 * * 1,4'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      # Deploy only from main, and only once the three secrets exist (docs/deploy.md).
+      DEPLOY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +48,21 @@ jobs:
       - run: npm run data
       - run: npm run check
       - run: npm run changelog:check
-      - run: npm run build
+      - name: Build
+        if: env.DEPLOY != 'true'
+        run: npm run build
+      # The same `astro build`, run through Vercel's CLI with the project's settings: it writes dist/
+      # (tested below) and copies it to .vercel/output/, which is what gets deployed.
+      - name: Build for Vercel
+        if: env.DEPLOY == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npm install --global vercel@67
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
       - run: npm run size
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -45,3 +73,12 @@ jobs:
         with:
           name: playwright-report
           path: test-results/
+      - name: Deploy to Vercel (production)
+        if: env.DEPLOY == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"

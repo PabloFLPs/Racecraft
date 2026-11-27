@@ -45,7 +45,8 @@ Bugs, ideias ou pedidos de remoção: [Pablo FELPs no GitHub](https://github.com
 
 Com `--offline`, só o que já está em `.cache/`. Um arquivo faltando ou um download que falhou entra em
 `data/report.json` e faz `npm run data` terminar com erro, no seu computador e no CI. O CI
-(`.github/workflows/ci.yml`) roda a cada push e pull request, recupera `.cache/` do cache e roda
-`npm run data` com internet; não há execução agendada. Licenças, créditos e limites:
+(`.github/workflows/ci.yml`) roda a cada push e pull request, às segundas e quintas e quando acionado à
+mão; recupera `.cache/` do cache, roda `npm run data` com internet, verifica e testa o build e, na
+`main`, publica esse build na Vercel (configuração e limites: [docs/deploy.md](docs/deploy.md)). Licenças, créditos e limites:
 [docs/data-sources.md](docs/data-sources.md); como cada etapa funciona: [docs/data-pipeline.md](docs/data-pipeline.md).
 
