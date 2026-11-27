@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.40.1 — 2026-11-26
+
+### Fixes
+
+- **web:** real site URL for share images and canonical links (985ef29)
+
 ## 0.40.0 — 2026-11-24
 
 ### Features
