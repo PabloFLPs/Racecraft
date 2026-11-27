@@ -85,7 +85,13 @@ test('glossary: a section explains its terms and links to the full list', async 
 test('quick search: Ctrl+K, type without accents, Enter opens the race', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('astro-island:has(button[aria-keyshortcuts])')).not.toHaveAttribute('ssr', ''); // hydrated
-  await page.keyboard.press('Control+k');
+  // React hydrates islands inside startTransition, so the island loses `ssr` before its effects (the
+  // shortcut listener) run; on a slow runner the first Ctrl+K can land in that gap. Press until the
+  // dialog opens (a second press while it is open does nothing).
+  await expect(async () => {
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('dialog[open]')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await page.keyboard.type('sao paulo');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/debrief\/2026\/sao-paulo\/$/);

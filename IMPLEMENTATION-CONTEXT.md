@@ -13,6 +13,10 @@ Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the age
   turns off Vercel's Git deployments. New `docs/deploy.md`; ADR 0003 addendum.
 - **Proposed:** twice a week rather than weekly, so the `.cache/` entry stays inside GitHub's 7-day
   eviction; one build (Vercel's CLI runs `astro build`), so the tested `dist/` is the deployed one.
+- **First GitHub runs:** `tsc` failed on a fresh checkout (`.astro/types.d.ts` missing): `typecheck` now
+  runs `astro sync` first. The online downloads all worked from GitHub's runners. The mobile quick-search
+  test flaked: React hydrates islands in `startTransition`, so `ssr` is gone before the Ctrl+K listener
+  exists; the test now presses until the dialog opens (30/30 repeated runs).
 - **Also:** `site` set to the real URL (share images, canonical links); `scripts/version.ts` keeps
   `package-lock.json`'s version in step, and the lock is committed. The handoff Markdown file was deleted.
 
