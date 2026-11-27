@@ -3,6 +3,24 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.47.0 — 2026-11-27
+
+### Features
+
+- **debrief:** traffic cost, undercut value and a season view (ca514db)
+
+## 0.46.1 — 2026-11-27
+
+### Performance
+
+- **web:** lighter pages — global styles, rounded chart coordinates, a swatch class (781a2b6)
+
+## 0.46.0 — 2026-11-27
+
+### Features
+
+- **data:** race weather in the debrief dataset (schema 17) (856da1b)
+
 ## 0.45.1 — 2026-11-27
 
 ### Fixes
