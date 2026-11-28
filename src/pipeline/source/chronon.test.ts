@@ -31,8 +31,11 @@ describe('Chronon files', () => {
     await mkdir(join(cacheDir, 'stockcar', '2026'), { recursive: true });
     await writeFile(chrononCachePath(cacheDir, 2026, first.lapSheetUrl), '%PDF-1.7');
     const { missing } = await ensureChrononFiles([first], cacheDir, true);
-    expect(missing).toHaveLength(1);
+    // Round 1's sprint has four files: lap sheet (cached here), results, qualifying, the later STJD revision.
+    expect(missing).toHaveLength(3);
     expect(missing[0]).toContain('SP26_1_P1_RES.pdf');
     expect(missing[0]).toContain(first.resultsUrl);
+    expect(missing[1]).toContain('SP26_1_QF_RES_ALT.pdf');
+    expect(missing[2]).toContain('Stock-Prova-1-apos-STJD_CURVELO_10_06_26.pdf');
   });
 });
