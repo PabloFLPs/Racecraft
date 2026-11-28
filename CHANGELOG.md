@@ -3,6 +3,18 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.54.0 — 2026-11-28
+
+### Features
+
+- **experiments:** rain radar on a real map that zooms and loops by itself (a9e3e2e)
+
+## 0.53.0 — 2026-11-28
+
+### Features
+
+- **experiments:** the Experimentos page in three shelves (ed576a3)
+
 ## 0.52.0 — 2026-11-27
 
 ### Features
