@@ -157,6 +157,9 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
 8.10 ✅ (2026-11-27, ADR 0024 proposed) Live rain radar on `/circuito-dos-cristais/`: last ~2 h of
      RainViewer frames, on demand, page-only CSP. Still open: a replay of past sessions, only possible
      from satellite (GOES cloud images, GPM rain estimates), labelled as such.
+8.12 Sharper rain radar: RainViewer's free tiles stop at ~1.2 km/px (z7). Candidates to evaluate: the
+     Brazilian radars (DECEA/REDEMET, CEMADEN, Cemig/Igam) — georeferenced images, terms unknown; or a paid
+     RainViewer tier (not while Racecraft stays non-commercial and free).
 8.11 Relief precision: try ANADEM (bare-earth DTM for South America, vegetation removed from GLO-30;
      OpenTopography, free API key needed) and show where 3–4 DEMs agree along the lap; ask the circuit for
      a topographic survey (centimetre-level). Pablo has not decided yet.

@@ -131,6 +131,11 @@ test.describe('Experimentos hub', () => {
     await openOrSkip(page, '/experimentos/');
     await expect(page.locator('[data-experiment="stock-car"] a')).toHaveAttribute('href', '/stock-car/');
     await expect(page.locator('[data-experiment="relief-curvelo"] a')).toHaveAttribute('href', '/circuitos/curvelo/');
+    // Three shelves: racing (NSS, Stock Car), relief (the hub and both layouts), weather (the radar).
+    await expect(page.locator('[data-category]')).toHaveCount(3);
+    await expect(page.locator('[data-category="racing"] [data-experiment]')).toHaveCount(2);
+    await expect(page.locator('[data-category="relief"] [data-experiment]')).toHaveCount(3);
+    await expect(page.locator('[data-category="weather"] [data-experiment="radar"] a')).toHaveAttribute('href', '/circuito-dos-cristais/radar/');
     await expect(page.locator('footer')).toContainText('© OpenStreetMap contributors');
     await expect(page.locator('footer')).not.toContainText('TracingInsights');
     for (const path of ['/experimentos/', '/stock-car/', '/circuitos/curvelo/']) {
@@ -218,6 +223,7 @@ test.describe('Curvelo layouts', () => {
 
 test.describe('Circuito dos Cristais', () => {
   const HUB = '/circuito-dos-cristais/';
+  const RADAR = '/circuito-dos-cristais/radar/';
 
   test('both layouts, what exists today, what more data unlocks, and how to get in touch; no event named', async ({ page }) => {
     await openOrSkip(page, HUB);
@@ -232,7 +238,7 @@ test.describe('Circuito dos Cristais', () => {
     await expect(page.locator('footer')).not.toContainText('Not So Stock');
   });
 
-  test('rain radar: nothing fetched before the click; then map, frames, transport controls, zoom and keys', async ({ page }) => {
+  test('rain radar: nothing fetched before the click; then a map, looping frames, zoom shortcuts and transport', async ({ page }) => {
     const requested: string[] = [];
     const now = Math.floor(Date.now() / 1000 / 600) * 600;
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
@@ -248,41 +254,58 @@ test.describe('Circuito dos Cristais', () => {
     }
     const violations: string[] = [];
     page.on('console', (message) => { if (/Content Security Policy/i.test(message.text())) violations.push(message.text()); });
-    await openOrSkip(page, HUB);
+    await openOrSkip(page, RADAR);
     const radar = page.locator('[data-radar]');
-    await radar.scrollIntoViewIfNeeded();
     await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
     await expect(radar).toHaveAttribute('data-radar-state', 'idle');
     expect(requested).toEqual([]);
 
     await page.locator('[data-radar-start]').click();
     await expect(radar).toHaveAttribute('data-radar-state', 'ready');
-    await expect(page.locator('[data-radar-frames]')).toHaveAttribute('data-radar-frames', '3');
-    await expect(page.locator('[data-radar-age]')).toHaveText(/Ao vivo|há \d+ min/);
-    await expect.poll(() => requested.filter((url) => url.startsWith('https://tile.openstreetmap.org/9/')).length).toBeGreaterThanOrEqual(12);
-    await expect.poll(() => requested.filter((url) => url.includes('/v2/radar/frame0/256/7/')).length).toBeGreaterThan(0);
+    await expect(radar).toHaveAttribute('data-radar-frames', '3');
+    await expect(page.locator('.radar-map.leaflet-container')).toBeVisible();
+    await expect.poll(() => requested.filter((url) => url.startsWith('https://tile.openstreetmap.org/9/')).length).toBeGreaterThan(0);
+    // The radar never asks above its free zoom (7): Leaflet scales those tiles up.
+    await expect.poll(() => requested.filter((url) => url.includes('/v2/radar/frame')).length).toBeGreaterThan(0);
+    expect(requested.filter((url) => /\/v2\/radar\/frame\d\/256\/(?:[89]|1\d)\//.test(url))).toEqual([]);
 
+    // It loops by itself: the time changes without pressing play.
     const time = page.locator('[data-radar-time]');
-    const latest = await time.textContent();
-    await page.locator('.radar-map').press('ArrowLeft');
-    await expect(time).not.toHaveText(latest ?? '');
-    await expect(page.locator('[data-radar-latest]')).toBeEnabled();
-    await page.locator('.radar-map').press('End');
-    await expect(time).toHaveText(latest ?? '');
+    const first = await time.textContent();
+    await expect(time).not.toHaveText(first ?? '', { timeout: 5000 });
+    await page.locator('[data-radar-play]').click();
+    await expect(page.locator('[data-radar-play]')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('[data-radar-latest]').click();
     await expect(page.locator('[data-radar-latest]')).toBeDisabled();
 
-    await page.locator('[data-radar-zoom="12"]').click();
-    await expect(page.locator('[data-radar-view]')).toHaveAttribute('data-radar-view', '12');
-    await expect.poll(() => requested.filter((url) => url.startsWith('https://tile.openstreetmap.org/12/')).length).toBeGreaterThan(0);
+    await page.locator('[data-radar-track]').click();
+    await expect(radar).toHaveAttribute('data-radar-zoom-level', '14', { timeout: 5000 });
+    await expect(page.locator('[data-radar-track]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-radar-region]').click();
+    await expect(radar).toHaveAttribute('data-radar-zoom-level', '8', { timeout: 5000 });
     await expect(page.locator('[data-radar-credit] a').first()).toHaveAttribute('href', 'https://www.rainviewer.com/');
-    await expect(page.locator('[data-radar-credit] a').nth(1)).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
     expect(violations).toEqual([]);
+  });
+
+  test('rain radar: remembered after the first time, and can be turned off', async ({ page }) => {
+    await page.route('https://api.rainviewer.com/**', (route) => route.fulfill({ json: { host: 'https://tilecache.rainviewer.com', radar: { past: [{ time: 1_800_000_000, path: '/v2/radar/x' }] } } }));
+    await page.route(/tilecache\.rainviewer\.com|tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
+    await openOrSkip(page, RADAR);
+    await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
+    await page.locator('[data-radar-start]').click();
+    await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'ready');
+    await page.reload();
+    await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'ready');
+    await page.locator('[data-radar-off]').click();
+    await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'idle');
+    await page.reload();
+    await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
+    await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'idle');
   });
 
   test('rain radar: a failed request says so and offers a retry', async ({ page }) => {
     await page.route('https://api.rainviewer.com/**', (route) => route.fulfill({ status: 503, body: '' }));
-    await openOrSkip(page, HUB);
-    await page.locator('[data-radar]').scrollIntoViewIfNeeded();
+    await openOrSkip(page, RADAR);
     await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
     await page.locator('[data-radar-start]').click();
     await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'failed');
@@ -311,10 +334,12 @@ test.describe('Circuito dos Cristais', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test(`axe (serious, critical) ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await openOrSkip(page, `/en${HUB}`);
-      const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
-      const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-      expect(blocking.map((v) => `${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+      for (const path of [`/en${HUB}`, `/en${RADAR}`, '/experimentos/']) {
+        await openOrSkip(page, path);
+        const results = await new AxeBuilder({ page }).disableRules(['region']).analyze();
+        const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+        expect(blocking.map((v) => `${path} ${v.id}: ${v.nodes.length} × ${v.help}`)).toEqual([]);
+      }
     });
   }
 });

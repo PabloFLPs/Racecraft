@@ -42,3 +42,21 @@ Status: proposed (2026-11-27; Pablo asked for an F1/GT7-style weather radar, the
   "© OpenStreetMap contributors" linked). CARTO's dark tiles were the alternative; their raster tiles now
   need a registered API key, so not without Pablo's account. CSP for the page adds `tile.openstreetmap.org`.
 - Pages that don't use the radar are unchanged.
+
+## Revision 2 (2026-11-28, Pablo: real map, free zoom, auto loop, sharper rain)
+
+- **Leaflet 1.9.4** (BSD-2, ~42 KB gz, loaded only when the radar turns on, as its own chunk) replaces the
+  hand-drawn SVG: OSM tiles at their native size (crisp), drag, + / −, pinch, and the mouse wheel once the
+  map has been clicked (so the page still scrolls past it). Zoom is free between **Region (z8)** and
+  **Track (z14)**; the two buttons fly there.
+- **Rain resolution:** checked live — RainViewer's free tiles stop at z7 (z8 returns "Zoom Level Not
+  Supported") and its 512 px tiles carry the same detail as 256 px. So the rain cannot get sharper from this
+  source; it is now smoothed with a blur that grows with the enlargement (0.6 px × 2^(z−7), ≤ 10 px), which
+  reads as cells instead of blocks. Sharper rain needs another radar source (ROADMAP 8.12).
+- **Loop by itself:** plays as soon as it loads (not with reduced motion), 0.9 s a frame, 0.6 s
+  cross-fade, the latest held 2.2 s; pauses off screen or in a background tab; stepping pauses it.
+- **Remembered:** after the first click the radar turns itself on (localStorage, wrapped), with a
+  "Turn the radar off" link that forgets it.
+- **Rings** are real geodesic circles, spaced so they stay ≥ 72 px apart at any zoom.
+- **Its own page** `/circuito-dos-cristais/radar/` (shareable on race day); the hub links to it, and the
+  page CSP lives there now.

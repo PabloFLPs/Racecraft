@@ -59,8 +59,17 @@ export function tilesCovering(view: MapView, tileZoom: number): readonly PlacedT
   return out;
 }
 
-/** Ring spacing that gives 3–6 rings out to the view's half-width: 5, 10, 25, 50 or 100 km. */
-export function ringStepKm(view: MapView): number {
-  const halfKm = (view.width / 2) * view.kmPerPx;
-  return [5, 10, 25, 50, 100].find((step) => halfKm / step <= 6) ?? 100;
+const RING_STEPS_KM = [1, 2, 5, 10, 25, 50, 100] as const;
+
+/** Ring spacing that gives at most 6 rings out to `halfKm` (half the view's width): 1, 2, 5, 10, 25, 50 or 100 km. */
+export const ringStepForHalfWidth = (halfKm: number): number => RING_STEPS_KM.find((step) => halfKm / step <= 6) ?? 100;
+
+export const ringStepKm = (view: MapView): number => ringStepForHalfWidth((view.width / 2) * view.kmPerPx);
+
+/** The smallest ring step that keeps rings at least `minPx` apart on screen (labels never collide). */
+export const ringStepForScale = (kmPerPx: number, minPx = 72): number => RING_STEPS_KM.find((step) => step / kmPerPx >= minPx) ?? 100;
+
+/** The point `km` due east of a latitude/longitude (for a ring's label), on a sphere of 6371 km. */
+export function eastOf(latitude: number, longitude: number, km: number): { readonly latitude: number; readonly longitude: number } {
+  return { latitude, longitude: longitude + (km / (6371 * Math.cos((latitude * Math.PI) / 180))) * (180 / Math.PI) };
 }

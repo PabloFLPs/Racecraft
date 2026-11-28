@@ -1,27 +1,26 @@
-// Live rain radar around a circuit (ADR 0024, proposed): the last ~2 h of RainViewer radar frames over an
-// OpenStreetMap base map, with distance rings, the track drawn at the centre, a frame-time chip and
-// broadcast-style transport controls. Nothing is fetched until the visitor turns it on (their browser then
-// talks to RainViewer and OpenStreetMap); it refreshes itself every 5 minutes while open. Past frames
-// only: the free API has no forecast.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { mapView, project, ringStepKm, tilesCovering, TILE_PX } from '../core/weather/radar-window.ts';
+// Live rain radar around a circuit (ADR 0024, proposed): the last ~2 h of RainViewer radar frames on a real
+// slippy map (Leaflet + OpenStreetMap), free zoom between the region and the track, distance rings that
+// adapt to the zoom, the track drawn at the centre, and a loop that plays by itself with cross-fades.
+// Nothing is fetched until the visitor turns it on (their browser then talks to RainViewer and
+// OpenStreetMap); after that first time it turns itself on. Past frames only: the free API has no forecast.
+import 'leaflet/dist/leaflet.css';
+import type * as Leaflet from 'leaflet';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { eastOf, ringStepForScale } from '../core/weather/radar-window.ts';
 import { i18n, type Locale } from '../i18n/index.ts';
 
 export const RAINVIEWER_MAPS = 'https://api.rainviewer.com/public/weather-maps.json';
-const OSM_TILE = (z: number, x: number, y: number): string => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-/** The free radar's highest zoom (since 2026-01-01); scaled up (×2 to ×32) under the map's zooms. */
-const RADAR_ZOOM = 7;
-/** Region (±230 km), surroundings (±115 km), track (±14 km: the layout drawn ~40 px across). */
-const ZOOMS = [8, 9, 12] as const;
-type Zoom = (typeof ZOOMS)[number];
-/** The view in world pixels: 16:10, wide enough for ±116 km at zoom 9. */
-const VIEW_W = 800;
-const VIEW_H = 500;
-const FRAME_MS = 650;
-const HOLD_LAST_MS = 1600;
+const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+/** The free radar's highest zoom (since 2026-01-01; z8 answers "Zoom Level Not Supported"). */
+const RADAR_NATIVE_ZOOM = 7;
+/** "Region" (±230 km on a laptop) and "Track" (the layout fills a good part of the map). */
+const REGION_ZOOM = 8;
+const TRACK_ZOOM = 14;
+const START_ZOOM = 9;
+const FRAME_MS = 900;
+const HOLD_LAST_MS = 2200;
 const REFRESH_MS = 5 * 60_000;
-/** Tiles drawn half a unit larger so anti-aliasing leaves no hairline between them. */
-const SEAM = 0.5;
+const REMEMBER_KEY = 'racecraft:rain-radar';
 
 interface Props {
   readonly locale: Locale;
@@ -58,26 +57,54 @@ const fetchFrames = async (): Promise<{ readonly host: string; readonly frames: 
   return readFrames(await response.json());
 };
 
+const remembered = (): boolean => {
+  try {
+    return window.localStorage.getItem(REMEMBER_KEY) === 'on';
+  } catch {
+    return false;
+  }
+};
+const remember = (on: boolean): void => {
+  try {
+    if (on) window.localStorage.setItem(REMEMBER_KEY, 'on');
+    else window.localStorage.removeItem(REMEMBER_KEY);
+  } catch {
+    // Storage blocked: the radar just asks again next time.
+  }
+};
+const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export default function RainRadar({ locale, latitude, longitude, track }: Props) {
   const { t } = i18n(locale);
   const r = t.cristais.radar;
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [zoom, setZoom] = useState<Zoom>(9);
   const [now, setNow] = useState(() => Date.now());
+  const [zoom, setZoom] = useState(START_ZOOM);
+  const [onScreen, setOnScreen] = useState(true);
+  const [mapReady, setMapReady] = useState(false);
   const followLatest = useRef(true);
+  const panel = useRef<HTMLDivElement>(null);
+  const mapBox = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<Leaflet.Map | null>(null);
+  const leafletRef = useRef<typeof Leaflet | null>(null);
+  const layers = useRef(new Map<string, Leaflet.TileLayer>());
 
-  const clock = useMemo(() => new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }), [locale]);
+  const clock = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
   const time = (unix: number): string => clock.format(new Date(unix * 1000));
 
-  const load = useCallback((first: boolean): void => {
-    if (first) setState({ kind: 'loading' });
+  /** `first`: turning on (from the button, or by itself when remembered); otherwise a background refresh. */
+  const fetchInto = useCallback((first: boolean): void => {
     fetchFrames()
       .then((read) => {
         if (read === null) {
           if (first) setState({ kind: 'failed' });
           return;
+        }
+        if (first) {
+          remember(true);
+          setPlaying(!reducedMotion());
         }
         setState({ kind: 'ready', ...read });
         setNow(Date.now());
@@ -87,34 +114,155 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
         if (first) setState({ kind: 'failed' });
       });
   }, []);
+  const load = (first: boolean): void => {
+    if (first) setState({ kind: 'loading' });
+    fetchInto(first);
+  };
 
-  const count = state.kind === 'ready' ? state.frames.length : 0;
-
-  // Refresh while open; the "minutes ago" chip ticks every 30 s.
+  // Turned on before: turn on again by itself (the button shows until the frames arrive).
   useEffect(() => {
-    if (state.kind !== 'ready') return undefined;
-    const refresh = window.setInterval(() => load(false), REFRESH_MS);
+    if (remembered()) fetchInto(true);
+  }, [fetchInto]);
+
+  const ready = state.kind === 'ready';
+  const count = ready ? state.frames.length : 0;
+
+  // Refresh the frame list while open; the "minutes ago" label ticks every 30 s.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const refresh = window.setInterval(() => fetchInto(false), REFRESH_MS);
     const tick = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => {
       window.clearInterval(refresh);
       window.clearInterval(tick);
     };
-  }, [state.kind, load]);
+  }, [ready, fetchInto]);
 
-  // Playback: a frame every FRAME_MS, a longer hold on the latest one, then round again.
+  // Only animate while the radar is on screen and the tab is visible.
   useEffect(() => {
-    if (!playing || count === 0) return undefined;
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), index === count - 1 ? HOLD_LAST_MS : FRAME_MS);
-    return () => window.clearTimeout(timer);
-  }, [playing, count, index]);
+    const element = panel.current;
+    if (!ready || element === null) return undefined;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry?.isIntersecting ?? true), { threshold: 0.2 });
+    observer.observe(element);
+    const visibility = (): void => setOnScreen(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, [ready]);
 
-  const view = useMemo(() => mapView(latitude, longitude, zoom, VIEW_W, VIEW_H), [latitude, longitude, zoom]);
-  const baseTiles = useMemo(() => tilesCovering(view, zoom), [view, zoom]);
-  const radarTiles = useMemo(() => tilesCovering(view, RADAR_ZOOM), [view]);
-  const trackPath = useMemo(() => {
-    const points = track.latitude.map((lat, i) => project(lat, track.longitude[i] ?? longitude, zoom));
-    return points.length === 0 ? '' : `M${points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}Z`;
-  }, [track, zoom, longitude]);
+  // The loop: a frame every FRAME_MS, the latest held a little longer, then round again.
+  useEffect(() => {
+    if (!playing || !onScreen || count === 0) return undefined;
+    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), index >= count - 1 ? HOLD_LAST_MS : FRAME_MS);
+    return () => window.clearTimeout(timer);
+  }, [playing, onScreen, count, index]);
+
+  // The map: created once the radar is ready, removed when it is turned off.
+  useEffect(() => {
+    const box = mapBox.current;
+    if (!ready || box === null) return undefined;
+    let cancelled = false;
+    let map: Leaflet.Map | null = null;
+    const frameLayers = layers.current;
+    void import('leaflet').then((L) => {
+      if (cancelled) return;
+      leafletRef.current = L;
+      const centre = L.latLng(latitude, longitude);
+      map = L.map(box, {
+        center: centre,
+        zoom: START_ZOOM,
+        minZoom: REGION_ZOOM,
+        maxZoom: TRACK_ZOOM,
+        maxBounds: L.latLngBounds([latitude - 6, longitude - 8], [latitude + 6, longitude + 8]),
+        scrollWheelZoom: false,
+        zoomSnap: 0.5,
+        attributionControl: true,
+      });
+      mapRef.current = map;
+      map.attributionControl.setPrefix('<a href="https://leafletjs.com" rel="noopener">Leaflet</a>');
+      L.tileLayer(OSM_TILES, { maxZoom: TRACK_ZOOM, className: 'radar-base-tiles', attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+      map.createPane('rain').style.zIndex = '350';
+      map.createPane('marks').style.zIndex = '450';
+      L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+      // Wheel zoom only once the map has been clicked: the page keeps scrolling otherwise.
+      map.on('click', () => map?.scrollWheelZoom.enable());
+      box.addEventListener('mouseleave', () => map?.scrollWheelZoom.disable());
+
+      const marks = L.layerGroup().addTo(map);
+      const latlngs = track.latitude.map((lat, i) => L.latLng(lat, track.longitude[i] ?? longitude));
+      L.polyline(latlngs, { pane: 'marks', color: '#0d1117', weight: 7, opacity: 0.85, interactive: false }).addTo(map);
+      L.polyline(latlngs, { pane: 'marks', color: '#ff8a1f', weight: 3.5, interactive: false }).addTo(map);
+      const drawMarks = (): void => {
+        if (map === null) return;
+        marks.clearLayers();
+        const bounds = map.getBounds();
+        const kmPerPx = map.distance(map.containerPointToLatLng([0, 100]), map.containerPointToLatLng([100, 100])) / 100_000;
+        const step = ringStepForScale(kmPerPx);
+        const reach = map.distance(centre, bounds.getNorthEast()) / 1000;
+        for (let km = step; km <= reach; km += step) {
+          L.circle(centre, { pane: 'marks', radius: km * 1000, className: 'radar-ring', interactive: false, fill: false }).addTo(marks);
+          const at = eastOf(latitude, longitude, km);
+          L.marker([at.latitude, at.longitude], { pane: 'marks', interactive: false, keyboard: false, icon: L.divIcon({ className: 'radar-ring-label', html: `<span>${r.rings(km)}</span>`, iconSize: [0, 0] }) }).addTo(marks);
+        }
+        L.polyline([[latitude, bounds.getWest() - 1], [latitude, bounds.getEast() + 1]], { pane: 'marks', className: 'radar-axis', interactive: false }).addTo(marks);
+        L.polyline([[bounds.getSouth() - 1, longitude], [bounds.getNorth() + 1, longitude]], { pane: 'marks', className: 'radar-axis', interactive: false }).addTo(marks);
+        if (map.getZoom() < 12) L.circleMarker(centre, { pane: 'marks', radius: 5, className: 'radar-circuit', interactive: false }).addTo(marks);
+        L.marker(centre, { pane: 'marks', interactive: false, keyboard: false, icon: L.divIcon({ className: 'radar-circuit-label', html: `<span>${r.circuit}</span>`, iconSize: [0, 0] }) }).addTo(marks);
+        const z = map.getZoom();
+        setZoom(z);
+        // The radar is ~1.2 km a pixel: soften it more the more it is enlarged, so cells read as cells.
+        box.style.setProperty('--rain-blur', `${Math.min(10, 0.6 * 2 ** (z - RADAR_NATIVE_ZOOM)).toFixed(1)}px`);
+      };
+      map.on('zoomend moveend', drawMarks);
+      drawMarks();
+      setMapReady(true);
+    });
+    return () => {
+      cancelled = true;
+      frameLayers.clear();
+      map?.remove();
+      mapRef.current = null;
+      setMapReady(false);
+    };
+  }, [ready, latitude, longitude, track, r]);
+
+  // One tile layer per frame, all loaded (so the loop never waits for a tile), shown one at a time.
+  const host = ready ? state.host : '';
+  const frames = ready ? state.frames : null;
+  useEffect(() => {
+    const map = mapRef.current, L = leafletRef.current;
+    if (!mapReady || map === null || L === null || frames === null) return;
+    const wanted = new Set(frames.map((frame) => frame.path));
+    for (const [path, layer] of layers.current) {
+      if (!wanted.has(path)) {
+        layer.remove();
+        layers.current.delete(path);
+      }
+    }
+    for (const frame of frames) {
+      if (layers.current.has(frame.path)) continue;
+      const layer = L.tileLayer(`${host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+        pane: 'rain', maxNativeZoom: RADAR_NATIVE_ZOOM, maxZoom: TRACK_ZOOM, opacity: 0, className: 'radar-rain',
+        attribution: '<a href="https://www.rainviewer.com/" rel="noopener">RainViewer</a>',
+      });
+      layer.addTo(map);
+      layers.current.set(frame.path, layer);
+    }
+  }, [mapReady, frames, host]);
+  useEffect(() => {
+    if (!mapReady || frames === null) return;
+    const current = frames[Math.min(index, frames.length - 1)];
+    for (const [path, layer] of layers.current) layer.setOpacity(path === current?.path ? 0.85 : 0);
+  }, [mapReady, frames, index]);
+
+  const turnOff = (): void => {
+    remember(false);
+    setPlaying(false);
+    setState({ kind: 'idle' });
+  };
 
   if (state.kind !== 'ready') {
     return (
@@ -141,61 +289,21 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
     setPlaying(false);
     setIndex(clamped);
   };
-  const onKey = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const actions: Record<string, () => void> = {
-      ArrowLeft: () => go(current - 1),
-      ArrowRight: () => go(current + 1),
-      Home: () => go(0),
-      End: () => go(last),
-      ' ': () => setPlaying((p) => !p),
-    };
-    const action = actions[event.key];
-    if (action === undefined) return;
-    event.preventDefault();
-    action();
+  const fly = (z: number): void => {
+    mapRef.current?.flyTo([latitude, longitude], z, { duration: reducedMotion() ? 0 : 0.8 });
   };
 
-  const { centreX: cx, centreY: cy, kmPerPx } = view;
-  const step = ringStepKm(view);
-  const rings: number[] = [];
-  for (let km = step; km / kmPerPx <= Math.hypot(VIEW_W, VIEW_H) / 2; km += step) rings.push(km);
-  const zoomLabel = r.zooms[zoom] ?? String(zoom);
-
   return (
-    <div className="radar-panel" data-radar data-radar-state="ready">
+    <div className="radar-panel" ref={panel} data-radar data-radar-state="ready" data-radar-frames={state.frames.length} data-radar-zoom-level={zoom}>
       <div className="radar-toolbar">
         <div className="radar-zooms" role="group" aria-label={r.zoom}>
-          {ZOOMS.map((z) => (
-            <button key={z} type="button" aria-pressed={z === zoom} onClick={() => setZoom(z)} data-radar-zoom={z}>{r.zooms[z] ?? z}</button>
-          ))}
+          <button type="button" onClick={() => fly(REGION_ZOOM)} aria-pressed={zoom <= REGION_ZOOM} data-radar-region>{r.region}</button>
+          <button type="button" onClick={() => fly(TRACK_ZOOM)} aria-pressed={zoom >= TRACK_ZOOM} data-radar-track>{r.track}</button>
         </div>
         <span className={isLatest ? 'radar-live is-live' : 'radar-live'} data-radar-age>{isLatest && minutesAgo <= 15 ? r.live : r.ago(minutesAgo)}</span>
       </div>
-      <div className="radar-map" tabIndex={0} onKeyDown={onKey} aria-describedby="radar-keys">
-        <svg viewBox={`${view.left} ${view.top} ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={r.aria(time(frame.time), zoomLabel)} data-radar-frames={state.frames.length} data-radar-view={zoom}>
-          <g className="radar-base">
-            {baseTiles.map((tile) => <image key={`b${tile.z}-${tile.x}-${tile.y}`} href={OSM_TILE(tile.z, tile.x, tile.y)} x={tile.left} y={tile.top} width={tile.size + SEAM} height={tile.size + SEAM} data-radar-base-tile />)}
-          </g>
-          {state.frames.map((f, i) => (
-            <g key={f.path} className="radar-frame" data-current={i === current ? '' : undefined} aria-hidden="true">
-              {radarTiles.map((tile) => <image key={`${f.path}-${tile.x}-${tile.y}`} href={`${state.host}${f.path}/${TILE_PX}/${RADAR_ZOOM}/${tile.x}/${tile.y}/2/1_1.png`} x={tile.left} y={tile.top} width={tile.size + SEAM} height={tile.size + SEAM} preserveAspectRatio="none" />)}
-            </g>
-          ))}
-          <g className="radar-overlay" aria-hidden="true">
-            <line x1={view.left} y1={cy} x2={view.left + VIEW_W} y2={cy} className="radar-axis" />
-            <line x1={cx} y1={view.top} x2={cx} y2={view.top + VIEW_H} className="radar-axis" />
-            {rings.map((km) => (
-              <g key={km}>
-                <circle cx={cx} cy={cy} r={km / kmPerPx} className="radar-ring" />
-                <text x={cx + km / kmPerPx - 4} y={cy - 5} textAnchor="end" className="radar-ring-label">{r.rings(km)}</text>
-              </g>
-            ))}
-            <path d={trackPath} className="radar-track-halo" />
-            <path d={trackPath} className="radar-track" />
-            <circle cx={cx} cy={cy} r={zoom >= 12 ? 0 : 5} className="radar-circuit" />
-            <text x={cx + (zoom >= 12 ? 30 : 10)} y={cy + (zoom >= 12 ? 34 : 20)} className="radar-circuit-label">{r.circuit}</text>
-          </g>
-        </svg>
+      <div className="radar-map-wrap">
+        <div className="radar-map" ref={mapBox} role="region" aria-label={r.aria(time(frame.time))} />
         <output className="radar-chip" data-radar-time>{r.at(time(frame.time))}</output>
       </div>
       <div className="radar-transport">
@@ -212,8 +320,11 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
           <div className="radar-timeline-labels"><span>{time(state.frames[0]?.time ?? frame.time)}</span><span>{time(state.frames[last]?.time ?? frame.time)}</span></div>
         </div>
       </div>
-      <p className="note mt-2" data-radar-span>{r.span(state.frames.length, time(state.frames[0]?.time ?? frame.time), time(state.frames[last]?.time ?? frame.time))} <span id="radar-keys">{r.keys}</span></p>
-      <p className="mt-1 flex items-center gap-2 text-sm"><span>{r.legend.light}</span><span className="radar-legend" aria-hidden="true"></span><span>{r.legend.heavy}</span></p>
+      <p className="note mt-2" data-radar-span>{r.span(state.frames.length, time(state.frames[0]?.time ?? frame.time), time(state.frames[last]?.time ?? frame.time))} {r.mapHint}</p>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="flex items-center gap-2"><span>{r.legend.light}</span><span className="radar-legend" aria-hidden="true"></span><span>{r.legend.heavy}</span></p>
+        <button type="button" className="underline decoration-line underline-offset-4" onClick={turnOff} data-radar-off>{r.off}</button>
+      </div>
     </div>
   );
 }

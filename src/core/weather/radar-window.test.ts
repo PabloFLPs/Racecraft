@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kmPerPixel, mapView, project, ringStepKm, tilesCovering } from './radar-window.ts';
+import { eastOf, kmPerPixel, mapView, project, ringStepForHalfWidth, ringStepForScale, ringStepKm, tilesCovering } from './radar-window.ts';
 
 const CURVELO = [-18.8058, -44.408] as const;
 
@@ -53,5 +53,30 @@ describe('ringStepKm', () => {
     expect(ringStepKm(mapView(...CURVELO, 12, 800, 450))).toBe(5);
     expect(ringStepKm(mapView(...CURVELO, 10, 800, 450))).toBe(10);
     expect(ringStepKm(mapView(...CURVELO, 8, 800, 450))).toBe(50);
+  });
+});
+
+describe('ringStepForHalfWidth', () => {
+  it('at most 6 rings: 1 km for a 5 km half-width, 2 km for 10, 50 km for 230', () => {
+    expect(ringStepForHalfWidth(5)).toBe(1);
+    expect(ringStepForHalfWidth(10)).toBe(2);
+    expect(ringStepForHalfWidth(230)).toBe(50);
+    expect(ringStepForHalfWidth(5000)).toBe(100);
+  });
+});
+
+describe('eastOf', () => {
+  it('10 km east of Curvelo is ~0.0950° of longitude further (cos 18.8° shrinks a degree to ~105.3 km)', () => {
+    const point = eastOf(-18.8058, -44.408, 10);
+    expect(point.latitude).toBe(-18.8058);
+    expect(point.longitude + 44.408).toBeCloseTo(0.095, 4);
+  });
+});
+
+describe('ringStepForScale', () => {
+  it('rings at least 72 px apart: 25 km at zoom 9 (0.29 km/px), 1 km at zoom 14, 100 km when even that is too close', () => {
+    expect(ringStepForScale(kmPerPixel(-18.8, 9))).toBe(25);
+    expect(ringStepForScale(kmPerPixel(-18.8, 14))).toBe(1);
+    expect(ringStepForScale(5)).toBe(100);
   });
 });

@@ -76,6 +76,7 @@ export async function pageCards(locale: Locale): Promise<PageCard[]> {
     const { relief } = cristais.page;
     const cos = Math.cos(((relief.latitude[0] ?? 0) * Math.PI) / 180);
     cards.push(card('circuito-dos-cristais', k.relief, t.cristais.title, t.cristais.subtitle, { x: relief.longitude.map((lon) => lon * cos), y: relief.latitude }));
+    cards.push(card('circuito-dos-cristais/radar', k.weather, t.cristais.radar.title, t.cristais.radar.page.lede, { x: relief.longitude.map((lon) => lon * cos), y: relief.latitude }));
   }
   const sessions = await notSoStockSessions();
   if (sessions.length > 0) cards.push(card('not-so-stock', k.notSoStock, t.notSoStock.index.title, t.notSoStock.index.lede));

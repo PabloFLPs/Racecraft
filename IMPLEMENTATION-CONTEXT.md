@@ -3,6 +3,15 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-28 (1) — Radar on a real map; Experimentos in three shelves
+
+- **Pablo (5 h before the season's last Not So Stock round):** sharper rain, a real map, free zoom
+  between Region and Track, an automatic, smoother loop; Experimentos split into racing / relief / weather.
+- **Done:** Leaflet radar on `/circuito-dos-cristais/radar/` (ADR 0024 revision 2); hub categories.
+- **Found:** RainViewer z8 tiles answer "Zoom Level Not Supported"; 512 px tiles are no sharper. The
+  rain is smoothed instead, and a sharper source is ROADMAP 8.12.
+- **Pablo must run `npm install`** on the Mac after pulling (new dependency: leaflet, @types/leaflet).
+
 ## 2026-11-27 (6) — Stock Car 2026: rounds 2–11
 
 - **Pablo** ran `node scripts/fetch-chronon.ts`: 35 files, one 404 (round 6's main-race lap sheet).
