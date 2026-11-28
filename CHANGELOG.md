@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.57.1 — 2026-11-28
+
+### Fixes
+
+- **stock-car:** ignore the byte-order mark at the start of Chronon's laps CSV (8f76bea)
+
 ## 0.57.0 — 2026-11-28
 
 ### Features
