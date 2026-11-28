@@ -3,6 +3,12 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.55.0 — 2026-11-28
+
+### Features
+
+- **stock-car:** qualifying position on every race, and round 1's later STJD revision (8c6496c)
+
 ## 0.54.0 — 2026-11-28
 
 ### Features
