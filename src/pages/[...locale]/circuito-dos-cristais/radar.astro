@@ -1,6 +1,6 @@
 ---
 // Live rain radar around Circuito dos Cristais (ADR 0024, proposed): its own page, so it can be shared
-// on a race day. Only this page lets the browser talk to RainViewer and OpenStreetMap.
+// on a race day. Only this page lets the browser talk to RainViewer, OpenStreetMap and Open-Meteo (ADR 0025).
 import Base from '../../../layouts/Base.astro';
 import RainRadar from '../../../islands/RainRadar.tsx';
 import { CRISTAIS } from '../../../core/weather/places.ts';
@@ -13,7 +13,7 @@ export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale: localeParam(locale) } }));
 }
 
-Astro.csp?.insertDirective("connect-src 'self' https://api.rainviewer.com");
+Astro.csp?.insertDirective("connect-src 'self' https://api.rainviewer.com https://api.open-meteo.com");
 Astro.csp?.insertDirective("img-src 'self' data: blob: https://tilecache.rainviewer.com https://tile.openstreetmap.org");
 const locale = localeFromParam(Astro.params.locale);
 const { t } = i18n(locale);
@@ -31,6 +31,6 @@ const track = await radarTrack();
   <section class="mt-6" id="radar" aria-label={r.title}>
     <RainRadar client:load locale={locale} latitude={CRISTAIS.latitude} longitude={CRISTAIS.longitude} track={track} />
     <ul class="note mt-4 list-disc space-y-1 pl-5">{r.notes.map((note) => <li>{note}</li>)}</ul>
-    <p class="mt-2 text-sm font-semibold" data-radar-credit>{r.credit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.rainviewer.com/" rel="noopener">{r.creditLink}</a> · {r.mapCredit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.openstreetmap.org/copyright" rel="noopener">{r.mapCreditLink}</a></p>
+    <p class="mt-2 text-sm font-semibold" data-radar-credit>{r.credit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.rainviewer.com/" rel="noopener">{r.creditLink}</a> · {r.mapCredit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.openstreetmap.org/copyright" rel="noopener">{r.mapCreditLink}</a> · {r.weatherCredit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://open-meteo.com/" rel="noopener">{r.weatherCreditLink}</a></p>
   </section>
 </Base>

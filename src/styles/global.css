@@ -166,7 +166,27 @@
   .radar-ring-label span { right: 5px; bottom: 3px; font-size: 0.75rem; color: #1d232b; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
   :root:not([data-theme='light']) .radar-ring-label span { color: #eef2f6; text-shadow: 0 0 3px #0d1117, 0 0 3px #0d1117; }
   .radar-circuit-label span { left: 12px; top: 8px; font-size: 0.9rem; font-weight: 800; color: #ff8a1f; text-shadow: 0 0 3px #0d1117, 0 0 3px #0d1117, 0 0 2px #0d1117; }
-  .radar-map .radar-circuit { fill: #ff8a1f; fill-opacity: 1; stroke: #0d1117; stroke-width: 2; }
+  .radar-circuit-dot { border-radius: 50%; background: #ff8a1f; border: 2px solid #0d1117; box-shadow: 0 0 0 2px rgb(255 138 31 / 0.35); transition: opacity 0.3s ease; }
+  .radar-circuit-dot.is-hidden { opacity: 0; }
+  .radar-map .leaflet-marks-pane { transition: opacity 0.25s ease; }
+  .radar-map.is-flying .leaflet-marks-pane { opacity: 0; transition: none; }
+  .radar-toolbar-end { display: inline-flex; align-items: center; gap: 0.75rem; }
+  .radar-live-button { min-height: 2.25rem; padding: 0 0.9rem; border: 1px solid var(--color-line); border-radius: 999px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-fog); }
+  .radar-live-button:hover { border-color: #ff5a5f; }
+  .radar-live-button { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .radar-live-button[aria-pressed='true'] { background: #ff5a5f; border-color: #ff5a5f; color: #0d1117; }
+  .radar-live-button.is-live::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; animation: radar-pulse 1.6s ease-in-out infinite; }
+  .radar-now { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.6rem; }
+  .radar-now-tile { padding: 0.55rem 0.75rem; border: 1px solid var(--color-line); border-radius: 0.6rem; min-width: 0; }
+  .radar-now-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-fog); }
+  .radar-now-value { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.15rem; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .radar-now-detail { margin-top: 0.15rem; font-size: 0.75rem; color: var(--color-fog); font-variant-numeric: tabular-nums; }
+  .radar-now-updated { grid-column: 1 / -1; font-size: 0.75rem; color: var(--color-fog); }
+  .radar-wind-arrow { display: inline-block; line-height: 1; color: var(--color-accent); font-weight: 900; }
+  .radar-wind-chip { position: absolute; z-index: 800; top: 0.75rem; right: 0.75rem; display: inline-flex; align-items: center; gap: 0.35rem; pointer-events: none; padding: 0.25rem 0.6rem; border-radius: 0.4rem; background: rgb(13 17 23 / 0.82); color: #f0f4f8; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.85rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); }
+  .radar-wind-chip .radar-wind-arrow { color: #7cc4ff; }
+  @media (max-width: 48rem) { .radar-now { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) { .radar-wind-chip { top: 3.4rem; } }
   .radar-map .leaflet-bar a { background: var(--color-surface); color: var(--color-chalk); border-color: var(--color-line); }
   .radar-map .leaflet-control-attribution, .radar-map .leaflet-control-scale-line { background: rgb(255 255 255 / 0.75); color: #1d232b; }
   :root:not([data-theme='light']) .radar-map .leaflet-control-attribution, :root:not([data-theme='light']) .radar-map .leaflet-control-scale-line { background: rgb(13 17 23 / 0.75); color: #d5dde6; border-color: #d5dde6; }
@@ -188,7 +208,8 @@
   @media (max-width: 40rem) { .radar-map { aspect-ratio: 4 / 5; } }
   @media (prefers-reduced-motion: reduce) {
     .radar-rain { transition: none; }
-    .radar-live.is-live::before { animation: none; }
+    .radar-map .leaflet-marks-pane, .radar-circuit-dot { transition: none; }
+    .radar-live.is-live::before, .radar-live-button.is-live::before { animation: none; }
   }
   /* Team-colour tick before a driver's name (colour set inline). */
   .swatch { display: inline-block; width: 0.25rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 0.125rem; vertical-align: middle; }

@@ -238,6 +238,18 @@ test.describe('Curvelo layouts', () => {
   });
 });
 
+/** Open-Meteo's answer for the circuit: yesterday and today hourly (a sunny day), and "now" at 14:00 BRT. */
+const weatherJson = (now: number) => {
+  const midnight = Math.floor((now - 10_800) / 86_400) * 86_400 + 10_800 - 86_400;
+  const time = Array.from({ length: 48 }, (_, i) => midnight + i * 3600);
+  const sun = time.map((_, i) => Math.max(0, Math.round(950 * Math.sin((Math.PI * ((i % 24) - 6)) / 12))));
+  return {
+    utc_offset_seconds: -10_800,
+    current: { time: midnight + 86_400 + 14 * 3600, interval: 900, temperature_2m: 28.4, relative_humidity_2m: 41, apparent_temperature: 29.2, is_day: 1, precipitation: 0, weather_code: 1, cloud_cover: 12, wind_speed_10m: 7.4, wind_direction_10m: 90, wind_gusts_10m: 12.6, shortwave_radiation: 820 },
+    hourly: { time, temperature_2m: time.map((_, i) => 20 + 8 * Math.max(0, Math.sin((Math.PI * ((i % 24) - 8)) / 12))), shortwave_radiation: sun, wind_speed_10m: time.map(() => 8), cloud_cover: time.map(() => 10) },
+  };
+};
+
 test.describe('Circuito dos Cristais', () => {
   const HUB = '/circuito-dos-cristais/';
   const RADAR = '/circuito-dos-cristais/radar/';
@@ -263,6 +275,10 @@ test.describe('Circuito dos Cristais', () => {
       requested.push(route.request().url());
       return route.fulfill({ json: { version: '2.0', host: 'https://tilecache.rainviewer.com', radar: { past: [0, 1, 2].map((i) => ({ time: now - (2 - i) * 600, path: `/v2/radar/frame${i}` })), nowcast: [] } } });
     });
+    await page.route('https://api.open-meteo.com/**', (route) => {
+      requested.push(route.request().url());
+      return route.fulfill({ json: weatherJson(now) });
+    });
     for (const host of ['https://tilecache.rainviewer.com/**', 'https://tile.openstreetmap.org/**']) {
       await page.route(host, (route) => {
         requested.push(route.request().url());
@@ -286,6 +302,15 @@ test.describe('Circuito dos Cristais', () => {
     await expect.poll(() => requested.filter((url) => url.includes('/v2/radar/frame')).length).toBeGreaterThan(0);
     expect(requested.filter((url) => /\/v2\/radar\/frame\d\/256\/(?:[89]|1\d)\//.test(url))).toEqual([]);
 
+    // The weather now, beside the map: sky, wind (speed, direction, gusts, force), estimated track temperature.
+    await expect(page.locator('[data-radar-weather="ready"]')).toBeVisible();
+    await expect(page.locator('[data-radar-wind]')).toContainText('7 km/h');
+    await expect(page.locator('[data-radar-wind]')).toContainText('de L (90°) · rajadas de 13 km/h · força 2 (brisa leve)');
+    await expect(page.locator('[data-radar-wind-chip]')).toContainText('7 km/h L');
+    await expect(page.locator('[data-radar-track-temp]')).toContainText(/≈ \d{2} °C/);
+    await expect(page.locator('[data-radar-track-temp]')).toContainText(/máxima de hoje ≈ \d{2} °C por volta das 1[2-5]:\d{2}/);
+    await expect(page.locator('[data-radar-weather-method]')).toContainText('não medição');
+
     // It loops by itself: the time changes without pressing play.
     const time = page.locator('[data-radar-time]');
     const first = await time.textContent();
@@ -295,9 +320,24 @@ test.describe('Circuito dos Cristais', () => {
     await page.locator('[data-radar-latest]').click();
     await expect(page.locator('[data-radar-latest]')).toBeDisabled();
 
+    // Live: the latest frame, held; pressed again, back to the loop.
+    await page.locator('[data-radar-first]').click();
+    await page.locator('[data-radar-live-mode]').click();
+    await expect(page.locator('[data-radar-live-mode]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-radar-latest]')).toBeDisabled();
+    await expect(page.locator('[data-radar-play]')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('[data-radar-live-mode]').click();
+    await expect(page.locator('[data-radar-play]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-radar-play]').click();
+
+    // Region → track flies without the scaled-up lines: they are hidden during the flight, back after it.
     await page.locator('[data-radar-track]').click();
     await expect(radar).toHaveAttribute('data-radar-zoom-level', '14', { timeout: 5000 });
+    await expect(page.locator('.radar-map')).not.toHaveClass(/is-flying/);
     await expect(page.locator('[data-radar-track]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.radar-circuit-dot')).toHaveClass(/is-hidden/);
+    await page.locator('.radar-map').dragTo(page.locator('.radar-map'), { sourcePosition: { x: 300, y: 200 }, targetPosition: { x: 100, y: 100 } });
+    await page.locator('[data-radar-centre]').click();
     await page.locator('[data-radar-region]').click();
     await expect(radar).toHaveAttribute('data-radar-zoom-level', '8', { timeout: 5000 });
     await expect(page.locator('[data-radar-credit] a').first()).toHaveAttribute('href', 'https://www.rainviewer.com/');
@@ -306,6 +346,7 @@ test.describe('Circuito dos Cristais', () => {
 
   test('rain radar: remembered after the first time, and can be turned off', async ({ page }) => {
     await page.route('https://api.rainviewer.com/**', (route) => route.fulfill({ json: { host: 'https://tilecache.rainviewer.com', radar: { past: [{ time: 1_800_000_000, path: '/v2/radar/x' }] } } }));
+    await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: weatherJson(1_800_000_000) }));
     await page.route(/tilecache\.rainviewer\.com|tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
     await openOrSkip(page, RADAR);
     await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
@@ -322,11 +363,23 @@ test.describe('Circuito dos Cristais', () => {
 
   test('rain radar: a failed request says so and offers a retry', async ({ page }) => {
     await page.route('https://api.rainviewer.com/**', (route) => route.fulfill({ status: 503, body: '' }));
+    await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ status: 503, body: '' }));
     await openOrSkip(page, RADAR);
     await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
     await page.locator('[data-radar-start]').click();
     await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'failed');
     await expect(page.locator('[data-radar-start]')).toHaveText('Tentar de novo');
+  });
+
+  test('rain radar: the weather failing does not stop the radar', async ({ page }) => {
+    await page.route('https://api.rainviewer.com/**', (route) => route.fulfill({ json: { host: 'https://tilecache.rainviewer.com', radar: { past: [{ time: 1_800_000_000, path: '/v2/radar/x' }] } } }));
+    await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ status: 500, body: '' }));
+    await page.route(/tilecache\.rainviewer\.com|tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
+    await openOrSkip(page, RADAR);
+    await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
+    await page.locator('[data-radar-start]').click();
+    await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'ready');
+    await expect(page.locator('[data-radar-weather="failed"]')).toBeVisible();
   });
 
   test('the experiments hub leads to it; the layout links open the relief pages', async ({ page }) => {

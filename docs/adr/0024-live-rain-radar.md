@@ -60,3 +60,16 @@ Status: proposed (2026-11-27; Pablo asked for an F1/GT7-style weather radar, the
 - **Rings** are real geodesic circles, spaced so they stay ≥ 72 px apart at any zoom.
 - **Its own page** `/circuito-dos-cristais/radar/` (shareable on race day); the hub links to it, and the
   page CSP lives there now.
+
+## Revision 3 (2026-11-28, Pablo: centre on the track, a live button, smoother shortcuts)
+
+- **Centre:** a ⌖ button pans back to the circuit at the current zoom.
+- **Live:** a button that shows the latest frame and pauses the loop (and fetches the frame list at once);
+  pressed again, the loop resumes. It replaces the separate "live" label; an "N min ago" label shows only
+  while an older frame is on screen.
+- **Smoother Region ↔ Track:** during a flight Leaflet scales drawn lines with the map, so the track's
+  4 px outline grew to a large orange blob before the redraw. Lines, rings and ring labels now sit in a
+  pane hidden during flights of more than one zoom level and faded back in after; the circuit's dot is an
+  HTML marker (constant size) that stays visible and hides from z12, where the layout takes over. Flights
+  last 1.4 s (none with reduced motion).
+- Weather tiles and the track-temperature estimate beside the map: ADR 0025.

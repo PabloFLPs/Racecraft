@@ -102,6 +102,8 @@ only closed `highway=raceway` loop within 3% of 3,330 m: 3,304.5 m resampled (�
 | Gain | Best of the first run minus the session best | Track and air temperature change through the morning; a gain is not only the driver |
 | Cars on track | Every run, minute by minute | Built from the estimated run starts |
 | Weather (`core/weather/session-weather.ts`, ADR 0023) | Open-Meteo hourly values for the circuit's centre: ECMWF IFS (~9 km) hour by hour over the session's hours, ERA5 (~25 km) as a summary beside it; dry = < 0.2 mm in the window; rain is the total of the hour before each mark | A model for a grid cell, not a reading at the track: a lone shower can be missed. No asphalt temperature. Cloud cover disagrees between models (Curvelo 2024: 100 % vs 47–81 %). Confidence ~80 % on dry/wet and air range, ~50 % on cloud |
+| Track temperature, estimated (`core/weather/track-temperature.ts`, ADR 0025) | Energy balance of a 5 cm asphalt layer, stepped every 60 s from yesterday 00:00 with Open-Meteo hourly air, sunlight, wind and cloud: α 0.90 · sunlight in; convection (5.7 + 3.8·v, v = 0.75 × 10 m wind), long-wave to a Swinbank sky moved to air temperature by cloud (ε 0.93) and conduction (8 W/m²K) to a deep layer at the day's mean surface temperature, out | Not calibrated against a thermometer (ROADMAP 8.13): about ±6 °C in steady sun, worse after rain (no wet track or evaporation). Whole degrees, "≈", labelled estimated |
+| Wind words (`core/weather/live.ts`, ADR 0025) | 8-point compass from the direction the wind comes from; Beaufort force from km/h (WMO bands); WMO weather code → sky words | Model values for the grid cell around the circuit, not a reading at the track |
 
 ## Elevation lab (`src/core/track/`)
 

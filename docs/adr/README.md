@@ -24,6 +24,7 @@
 | [0021](0021-security-headers-csp.md) | CSP: Astro's hashed meta policy + security headers in vercel.json | proposed |
 | [0022](0022-season-traffic-undercut-weather.md) | Traffic cost, undercut value, race weather, season view | proposed |
 | [0023](0023-session-weather-and-cristais-page.md) | Session weather from Open-Meteo (two models); Circuito dos Cristais page | proposed |
+| [0025](0025-weather-now-and-track-temperature.md) | Weather now and an estimated track temperature beside the radar | proposed |
 | [0024](0024-live-rain-radar.md) | Live rain radar (RainViewer, on demand, page-only CSP) | proposed |
 | [0020](0020-not-so-stock-speedhive.md) | Not So Stock track-day demo from MYLAPS Speedhive | accepted (scope: Pablo); rules, names proposed |
 

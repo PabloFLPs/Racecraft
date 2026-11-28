@@ -1,12 +1,15 @@
 // Live rain radar around a circuit (ADR 0024, proposed): the last ~2 h of RainViewer radar frames on a real
 // slippy map (Leaflet + OpenStreetMap), free zoom between the region and the track, distance rings that
 // adapt to the zoom, the track drawn at the centre, and a loop that plays by itself with cross-fades.
-// Nothing is fetched until the visitor turns it on (their browser then talks to RainViewer and
-// OpenStreetMap); after that first time it turns itself on. Past frames only: the free API has no forecast.
+// Nothing is fetched until the visitor turns it on (their browser then talks to RainViewer, OpenStreetMap
+// and Open-Meteo); after that first time it turns itself on. Past frames only: the free API has no forecast.
+// Beside the map: the weather now (Open-Meteo) and an estimated track temperature (ADR 0025, proposed).
 import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { beaufort, compassPoint, type LiveWeather, liveWeatherUrl, readLiveWeather, weatherKind } from '../core/weather/live.ts';
 import { eastOf, ringStepForScale } from '../core/weather/radar-window.ts';
+import { trackTemperatureAt, trackTemperatureSeries, warmest } from '../core/weather/track-temperature.ts';
 import { i18n, type Locale } from '../i18n/index.ts';
 
 export const RAINVIEWER_MAPS = 'https://api.rainviewer.com/public/weather-maps.json';
@@ -21,6 +24,10 @@ const FRAME_MS = 900;
 const HOLD_LAST_MS = 2200;
 const REFRESH_MS = 5 * 60_000;
 const REMEMBER_KEY = 'racecraft:rain-radar';
+/** Below this zoom the circuit is a dot; from it on, the drawn layout. */
+const LAYOUT_ZOOM = 12;
+const FLY_SECONDS = 1.4;
+const TIMEZONE = 'America/Sao_Paulo';
 
 interface Props {
   readonly locale: Locale;
@@ -30,6 +37,7 @@ interface Props {
   readonly track: { readonly latitude: readonly number[]; readonly longitude: readonly number[] };
 }
 interface Frame { readonly time: number; readonly path: string }
+type Weather = { readonly kind: 'none' } | { readonly kind: 'failed' } | { readonly kind: 'ready'; readonly live: LiveWeather };
 type State =
   | { readonly kind: 'idle' }
   | { readonly kind: 'loading' }
@@ -55,6 +63,12 @@ const fetchFrames = async (): Promise<{ readonly host: string; readonly frames: 
   const response = await fetch(RAINVIEWER_MAPS);
   if (!response.ok) return null;
   return readFrames(await response.json());
+};
+
+const fetchWeather = async (latitude: number, longitude: number): Promise<LiveWeather | null> => {
+  const response = await fetch(liveWeatherUrl(latitude, longitude, TIMEZONE));
+  if (!response.ok) return null;
+  return readLiveWeather(await response.json());
 };
 
 const remembered = (): boolean => {
@@ -84,6 +98,8 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
   const [zoom, setZoom] = useState(START_ZOOM);
   const [onScreen, setOnScreen] = useState(true);
   const [mapReady, setMapReady] = useState(false);
+  const [live, setLive] = useState(false);
+  const [weather, setWeather] = useState<Weather>({ kind: 'none' });
   const followLatest = useRef(true);
   const panel = useRef<HTMLDivElement>(null);
   const mapBox = useRef<HTMLDivElement>(null);
@@ -91,11 +107,17 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
   const leafletRef = useRef<typeof Leaflet | null>(null);
   const layers = useRef(new Map<string, Leaflet.TileLayer>());
 
-  const clock = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  const tag = locale === 'en' ? 'en-GB' : 'pt-BR';
+  const clock = new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit', timeZone: TIMEZONE });
   const time = (unix: number): string => clock.format(new Date(unix * 1000));
+  const one = new Intl.NumberFormat(tag, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const whole = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
 
   /** `first`: turning on (from the button, or by itself when remembered); otherwise a background refresh. */
   const fetchInto = useCallback((first: boolean): void => {
+    fetchWeather(latitude, longitude)
+      .then((read) => setWeather(read === null ? { kind: 'failed' } : { kind: 'ready', live: read }))
+      .catch(() => setWeather({ kind: 'failed' }));
     fetchFrames()
       .then((read) => {
         if (read === null) {
@@ -113,7 +135,7 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
       .catch(() => {
         if (first) setState({ kind: 'failed' });
       });
-  }, []);
+  }, [latitude, longitude]);
   const load = (first: boolean): void => {
     if (first) setState({ kind: 'loading' });
     fetchInto(first);
@@ -126,6 +148,7 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
 
   const ready = state.kind === 'ready';
   const count = ready ? state.frames.length : 0;
+  const trackSeries = useMemo(() => (weather.kind === 'ready' ? trackTemperatureSeries(weather.live.hours) : []), [weather]);
 
   // Refresh the frame list while open; the "minutes ago" label ticks every 30 s.
   useEffect(() => {
@@ -184,7 +207,13 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
       map.attributionControl.setPrefix('<a href="https://leafletjs.com" rel="noopener">Leaflet</a>');
       L.tileLayer(OSM_TILES, { maxZoom: TRACK_ZOOM, className: 'radar-base-tiles', attribution: '© <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>' }).addTo(map);
       map.createPane('rain').style.zIndex = '350';
+      // Lines, rings and their labels: hidden while a shortcut flies across zoom levels, because Leaflet
+      // scales drawn lines with the map during the flight (a 4 px line would be 250 px wide at its end).
       map.createPane('marks').style.zIndex = '450';
+      // The circuit's dot and name: HTML markers, the same size at every zoom, visible during flights too.
+      map.createPane('pins').style.zIndex = '460';
+      // Shown again once the flight has ended and the lines are redrawn at the new zoom.
+      map.on('moveend', () => window.requestAnimationFrame(() => box.classList.remove('is-flying')));
       L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
       // Wheel zoom only once the map has been clicked: the page keeps scrolling otherwise.
@@ -192,6 +221,8 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
       box.addEventListener('mouseleave', () => map?.scrollWheelZoom.disable());
 
       const marks = L.layerGroup().addTo(map);
+      const dot = L.marker(centre, { pane: 'pins', interactive: false, keyboard: false, icon: L.divIcon({ className: 'radar-circuit-dot', iconSize: [14, 14] }) }).addTo(map);
+      L.marker(centre, { pane: 'pins', interactive: false, keyboard: false, icon: L.divIcon({ className: 'radar-circuit-label', html: `<span>${r.circuit}</span>`, iconSize: [0, 0] }) }).addTo(map);
       const latlngs = track.latitude.map((lat, i) => L.latLng(lat, track.longitude[i] ?? longitude));
       L.polyline(latlngs, { pane: 'marks', color: '#0d1117', weight: 7, opacity: 0.85, interactive: false }).addTo(map);
       L.polyline(latlngs, { pane: 'marks', color: '#ff8a1f', weight: 3.5, interactive: false }).addTo(map);
@@ -209,9 +240,8 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
         }
         L.polyline([[latitude, bounds.getWest() - 1], [latitude, bounds.getEast() + 1]], { pane: 'marks', className: 'radar-axis', interactive: false }).addTo(marks);
         L.polyline([[bounds.getSouth() - 1, longitude], [bounds.getNorth() + 1, longitude]], { pane: 'marks', className: 'radar-axis', interactive: false }).addTo(marks);
-        if (map.getZoom() < 12) L.circleMarker(centre, { pane: 'marks', radius: 5, className: 'radar-circuit', interactive: false }).addTo(marks);
-        L.marker(centre, { pane: 'marks', interactive: false, keyboard: false, icon: L.divIcon({ className: 'radar-circuit-label', html: `<span>${r.circuit}</span>`, iconSize: [0, 0] }) }).addTo(marks);
         const z = map.getZoom();
+        dot.getElement()?.classList.toggle('is-hidden', z >= LAYOUT_ZOOM);
         setZoom(z);
         // The radar is ~1.2 km a pixel: soften it more the more it is enlarged, so cells read as cells.
         box.style.setProperty('--rain-blur', `${Math.min(10, 0.6 * 2 ** (z - RADAR_NATIVE_ZOOM)).toFixed(1)}px`);
@@ -261,6 +291,8 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
   const turnOff = (): void => {
     remember(false);
     setPlaying(false);
+    setLive(false);
+    setWeather({ kind: 'none' });
     setState({ kind: 'idle' });
   };
 
@@ -278,6 +310,47 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
     );
   }
 
+  const n = r.now;
+  const now15 = weather.kind === 'ready' ? weather.live.current : null;
+  const conditions = weather.kind === 'failed' ? <p className="note mb-2" role="status" data-radar-weather="failed">{n.failed}</p> : now15 === null || weather.kind !== 'ready' ? null : (() => {
+    const point = now15.windFromDeg === null ? null : n.compass[compassPoint(now15.windFromDeg)];
+    const force = beaufort(now15.windKmh);
+    const trackNow = trackTemperatureAt(trackSeries, now15.timeSec);
+    const dayStart = Math.floor((now15.timeSec + weather.live.utcOffsetSec) / 86_400) * 86_400 - weather.live.utcOffsetSec;
+    const peak = warmest(trackSeries, dayStart, dayStart + 86_400);
+    return (
+      <section className="radar-now" aria-label={n.title} data-radar-weather="ready">
+        <div className="radar-now-tile">
+          <p className="radar-now-label">{n.sky}</p>
+          <p className="radar-now-value">{n.kinds[weatherKind(now15.weatherCode)]}</p>
+          <p className="radar-now-detail">{n.air(one.format(now15.airC))}{now15.feelsLikeC !== null && now15.humidityPct !== null ? ` · ${n.feels(whole.format(now15.feelsLikeC), whole.format(now15.humidityPct))}` : ''}</p>
+        </div>
+        <div className="radar-now-tile" data-radar-wind>
+          <p className="radar-now-label">{n.wind}</p>
+          <p className="radar-now-value">{now15.windFromDeg !== null && <span className="radar-wind-arrow" style={{ transform: `rotate(${now15.windFromDeg + 180}deg)` }} role="img" aria-label={n.windArrow(point ?? '')}>↑</span>}{n.windSpeed(whole.format(now15.windKmh))}</p>
+          <p className="radar-now-detail">{[point === null || now15.windFromDeg === null ? null : n.windFrom(point, whole.format(now15.windFromDeg)), now15.gustKmh === null ? null : n.gusts(whole.format(now15.gustKmh)), n.force(force, n.beaufort[force] ?? '')].filter((part) => part !== null).join(' · ')}</p>
+        </div>
+        <div className="radar-now-tile" data-radar-track-temp>
+          <p className="radar-now-label">{n.track}</p>
+          <p className="radar-now-value">{trackNow === null ? '—' : `≈ ${whole.format(trackNow.trackC)} °C`}</p>
+          <p className="radar-now-detail">{peak === null ? n.trackNone : n.trackPeak(whole.format(peak.trackC), time(peak.timeSec))}</p>
+        </div>
+        <div className="radar-now-tile">
+          <p className="radar-now-label">{n.rain}</p>
+          <p className="radar-now-value">{one.format(now15.precipitationMm)} mm</p>
+          <p className="radar-now-detail">{n.rainNow(one.format(now15.precipitationMm))} · {n.clouds(whole.format(now15.cloudPct))}</p>
+        </div>
+        <p className="radar-now-updated">{n.updated(time(now15.timeSec))}</p>
+      </section>
+    );
+  })();
+  const windChip = now15 === null || now15.windFromDeg === null ? null : (
+    <output className="radar-wind-chip" aria-hidden="true" data-radar-wind-chip>
+      <span className="radar-wind-arrow" style={{ transform: `rotate(${now15.windFromDeg + 180}deg)` }}>↑</span>
+      {whole.format(now15.windKmh)} km/h {n.compass[compassPoint(now15.windFromDeg)]}
+    </output>
+  );
+
   const last = state.frames.length - 1;
   const current = Math.min(index, last);
   const frame = state.frames[current] as Frame;
@@ -287,10 +360,34 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
     const clamped = Math.max(0, Math.min(last, next));
     followLatest.current = clamped === last;
     setPlaying(false);
+    setLive(false);
     setIndex(clamped);
   };
   const fly = (z: number): void => {
-    mapRef.current?.flyTo([latitude, longitude], z, { duration: reducedMotion() ? 0 : 0.8 });
+    const map = mapRef.current;
+    if (map === null) return;
+    if (Math.abs(map.getZoom() - z) > 1 && !reducedMotion()) mapBox.current?.classList.add('is-flying');
+    map.flyTo([latitude, longitude], z, { duration: reducedMotion() ? 0 : FLY_SECONDS });
+  };
+  const centre = (): void => {
+    mapRef.current?.panTo([latitude, longitude], { animate: !reducedMotion(), duration: 0.6 });
+  };
+  /** Live: the latest frame, held (no loop), refreshed now and then every 5 minutes. Again: back to the loop. */
+  const toggleLive = (): void => {
+    if (live) {
+      setLive(false);
+      setPlaying(true);
+      return;
+    }
+    followLatest.current = true;
+    setLive(true);
+    setPlaying(false);
+    setIndex(last);
+    fetchInto(false);
+  };
+  const play = (): void => {
+    setLive(false);
+    setPlaying((p) => !p);
   };
 
   return (
@@ -299,18 +396,24 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
         <div className="radar-zooms" role="group" aria-label={r.zoom}>
           <button type="button" onClick={() => fly(REGION_ZOOM)} aria-pressed={zoom <= REGION_ZOOM} data-radar-region>{r.region}</button>
           <button type="button" onClick={() => fly(TRACK_ZOOM)} aria-pressed={zoom >= TRACK_ZOOM} data-radar-track>{r.track}</button>
+          <button type="button" onClick={centre} aria-label={r.centre} title={r.centre} data-radar-centre><span aria-hidden="true">⌖</span></button>
         </div>
-        <span className={isLatest ? 'radar-live is-live' : 'radar-live'} data-radar-age>{isLatest && minutesAgo <= 15 ? r.live : r.ago(minutesAgo)}</span>
+        <div className="radar-toolbar-end">
+          {!isLatest && <span className="radar-live" data-radar-age>{r.ago(minutesAgo)}</span>}
+          <button type="button" className={live && minutesAgo <= 15 ? 'radar-live-button is-live' : 'radar-live-button'} onClick={toggleLive} aria-pressed={live} title={r.liveModeHint} data-radar-live-mode>{r.liveMode}</button>
+        </div>
       </div>
+      {conditions}
       <div className="radar-map-wrap">
         <div className="radar-map" ref={mapBox} role="region" aria-label={r.aria(time(frame.time))} />
         <output className="radar-chip" data-radar-time>{r.at(time(frame.time))}</output>
+        {windChip}
       </div>
       <div className="radar-transport">
         <div className="radar-buttons">
-          <button type="button" onClick={() => go(0)} aria-label={r.first} disabled={current === 0}>⏮</button>
+          <button type="button" onClick={() => go(0)} aria-label={r.first} disabled={current === 0} data-radar-first>⏮</button>
           <button type="button" onClick={() => go(current - 1)} aria-label={r.previous} disabled={current === 0}>◀</button>
-          <button type="button" className="radar-play" onClick={() => setPlaying((p) => !p)} aria-pressed={playing} aria-label={playing ? r.pause : r.play} data-radar-play>{playing ? '❚❚' : '▶'}</button>
+          <button type="button" className="radar-play" onClick={play} aria-pressed={playing} aria-label={playing ? r.pause : r.play} data-radar-play>{playing ? '❚❚' : '▶'}</button>
           <button type="button" onClick={() => go(current + 1)} aria-label={r.next} disabled={isLatest}>▶</button>
           <button type="button" onClick={() => go(last)} aria-label={r.latest} disabled={isLatest} data-radar-latest>⏭</button>
         </div>
@@ -321,6 +424,7 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
         </div>
       </div>
       <p className="note mt-2" data-radar-span>{r.span(state.frames.length, time(state.frames[0]?.time ?? frame.time), time(state.frames[last]?.time ?? frame.time))} {r.mapHint}</p>
+      {weather.kind === 'ready' && <p className="note mt-1" data-radar-weather-method>{n.method}</p>}
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="flex items-center gap-2"><span>{r.legend.light}</span><span className="radar-legend" aria-hidden="true"></span><span>{r.legend.heavy}</span></p>
         <button type="button" className="underline decoration-line underline-offset-4" onClick={turnOff} data-radar-off>{r.off}</button>
