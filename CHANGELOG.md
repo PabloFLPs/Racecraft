@@ -3,6 +3,18 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.57.0 — 2026-11-28
+
+### Features
+
+- **stock-car:** round 6's main race from the laps CSV; disqualified cars no longer dropped (67457a7)
+
+## 0.56.0 — 2026-11-28
+
+### Features
+
+- **radar:** weather now, wind and an estimated track temperature; centre, live, smoother shortcuts (220dfce)
+
 ## 0.55.0 — 2026-11-28
 
 ### Features
