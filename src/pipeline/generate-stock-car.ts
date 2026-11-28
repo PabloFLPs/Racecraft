@@ -1,12 +1,14 @@
-// Stock Car experiment wiring (ADR 0016, 0017): Chronon's two PDFs per race → TimingRaceInput →
+// Stock Car experiment wiring (ADR 0016, 0017): Chronon's two PDFs per race (or the laps CSV and the results PDF) → TimingRaceInput →
 // Debrief, on every `npm run data`. Parse problems throw ChrononParseError (reported
 // by the CLI); lap counts that differ between the sheets are kept in the dataset, not hidden.
 
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildTimingDebrief } from '../application/build-timing-debrief.ts';
 import type { Debrief, SeriesNote } from '../core/race/types.ts';
 import { type ChrononResult, joinAnnouncementLines, lapCountMismatches, parseAnnouncements, parseLapChart, parseLapSheet, parseQualifying, parseResults, readTextItems, toQualifyingRows, toTimingSession } from './adapters/chronon-pdf.ts';
-import { chrononCachePath, type ChrononRace } from './source/chronon.ts';
+import { parseLapsCsv } from './adapters/chronon-csv.ts';
+import { chrononCachePath, type ChrononRace, isCsv } from './source/chronon.ts';
 
 export const CHRONON_CREDIT = 'Chronon (cronometragem oficial da Stock Car Pro Series)';
 
@@ -40,16 +42,20 @@ export function droppedInRevision(original: readonly ChrononResult[], revised: r
 }
 
 export async function generateStockCarDebrief(race: ChrononRace, cacheDir: string, generatedAt: Date, teamOrder?: readonly string[]): Promise<Debrief> {
-  const lapItems = await readTextItems(chrononCachePath(cacheDir, race.year, race.lapSheetUrl));
-  const sheet = parseLapSheet(lapItems);
+  const lapPath = chrononCachePath(cacheDir, race.year, race.lapSheetUrl);
+  const fromCsv = isCsv(race.lapSheetUrl);
+  // The CSV export has the same lap table as the PDF but no lap chart (ADR 0017 addendum 2026-11-28 (2)).
+  const lapItems = fromCsv ? null : await readTextItems(lapPath);
+  const sheet = lapItems === null ? parseLapsCsv(await readFile(lapPath, 'utf8')) : parseLapSheet(lapItems);
   const resultItems = await readTextItems(chrononCachePath(cacheDir, race.year, race.resultsUrl));
   const results = parseResults(resultItems);
-  const chart = parseLapChart(lapItems);
+  const chart = lapItems === null ? null : parseLapChart(lapItems);
   const names = new Map(sheet.cars.map((car) => [car.carNumber, car.name]));
   const codes = [...new Set([...results.map((row) => row.carNumber), ...sheet.cars.map((car) => car.carNumber)])];
   const notes: SeriesNote[] = [
     ...(race.invertedGridPositions === null ? [] : [{ code: 'inverted-grid', positions: race.invertedGridPositions } as const]),
     ...(race.resultsRevisedIso === undefined ? [] : [{ code: 'results-revised', issuedIso: race.resultsRevisedIso } as const]),
+    ...(fromCsv ? [{ code: 'laps-from-csv' } as const] : []),
     ...(race.laterRevisionUrl === undefined ? [] : [{ code: 'results-revised-later', url: race.laterRevisionUrl, dropped: droppedInRevision(results, parseResults(await readTextItems(chrononCachePath(cacheDir, race.year, race.laterRevisionUrl)))) } as const]),
   ];
   const qualifying = race.qualifyingUrl === undefined ? null : toQualifyingRows(parseQualifying(await readTextItems(chrononCachePath(cacheDir, race.year, race.qualifyingUrl))));
@@ -66,7 +72,7 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
       const result = results.find((row) => row.carNumber === code);
       return { code, name: result?.driver ?? names.get(code) ?? code, team: result?.team ?? null };
     }),
-    results: results.map((row) => ({ code: row.carNumber, position: row.position, laps: row.laps, totalTimeSec: row.totalTimeSec, pitStops: row.pitStops, classified: row.classified })),
+    results: results.map((row) => ({ code: row.carNumber, position: row.position, laps: row.laps, totalTimeSec: row.totalTimeSec, pitStops: row.pitStops, classified: row.classified, disqualified: row.disqualified })),
     session: toTimingSession(sheet),
     startOrder: chart?.byLap[0] ?? null,
     notes,

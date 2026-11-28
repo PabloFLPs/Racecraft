@@ -307,7 +307,7 @@ export interface PenaltyGroup {
 }
 
 /** Bump when the Debrief shape changes: the web build refuses datasets from another version. */
-export const DEBRIEF_SCHEMA_VERSION = 19; // 19: Stock Car qualifying order, SeriesNote 'results-revised-later'; 18: SeriesNote 'results-revised'; 17: weather (track/air temperature medians); 16: timingOnly.stewardsNotes; 15: timingOnly.race, startOrder, lapCountMismatches; 14: series, optional timingOnly (ADR 0016); 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
+export const DEBRIEF_SCHEMA_VERSION = 20; // 20: SeriesNote 'laps-from-csv'; 19: Stock Car qualifying order, SeriesNote 'results-revised-later'; 18: SeriesNote 'results-revised'; 17: weather (track/air temperature medians); 16: timingOnly.stewardsNotes; 15: timingOnly.race, startOrder, lapCountMismatches; 14: series, optional timingOnly (ADR 0016); 13: compoundPace, sectors; 12: classification timingGlitch; 11: unserved time penalties applied to the classification; 10: topSpeed.drivers (ties); 9: penalty kinds (drive-through) and reasons; 8: raceControl timeline; 7: tyreWear; 6: qualifying order; 5: telemetry.stintLaps (best lap per stint); 4: setupFingerprint; 3: telemetry.path (shared x/y for the ghost duel); 2: gapsToLeader is the gap to the lap leader
 
 /** A fact about the series' rules that changes how a race reads. A code, not prose (src/i18n words it). */
 export type SeriesNote =
@@ -319,7 +319,9 @@ export type SeriesNote =
    * The STJD later revised these results; the page keeps the original sheet and links the revision.
    * `dropped`: cars the revision moved down (the others only moved up behind them); position null = not classified.
    */
-  | { readonly code: 'results-revised-later'; readonly url: string; readonly dropped: readonly { readonly driver: string; readonly from: number | null; readonly to: number | null }[] };
+  | { readonly code: 'results-revised-later'; readonly url: string; readonly dropped: readonly { readonly driver: string; readonly from: number | null; readonly to: number | null }[] }
+  /** The laps come from the timing's CSV export (the lap PDF is not published): same table, no lap chart, so no start order. */
+  | { readonly code: 'laps-from-csv' };
 
 /** Analyses for series with timing sheets only (ADR 0016). Absent for F1, so F1 datasets don't change. */
 export interface TimingOnlyAnalysis {

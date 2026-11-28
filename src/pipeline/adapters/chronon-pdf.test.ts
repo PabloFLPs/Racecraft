@@ -436,6 +436,7 @@ const LATER_WINNERS: readonly (readonly [string, string, string])[] = [
   ['SP26_5_P1_RES.pdf', '121', 'FELIPE BAPTISTA'],
   ['SP26_5_P2_RES.pdf', '33', 'NELSON PIQUET JR'],
   ['SP26_6_P1_RES_ALT.pdf', '11', 'GAETANO DI MAURO'],
+  ['SP26_6_P2_RES.pdf', '121', 'FELIPE BAPTISTA'],
   ['SP26_7_P1_RES-1.pdf', '121', 'FELIPE BAPTISTA'],
   ['SP26_7_P2_RES.pdf', '1', 'FELIPE FRAGA'],
   ['Stock_Prova_1.pdf', '293', 'LEONARDO REIS'],
@@ -457,6 +458,16 @@ describe.skipIf(!laterPresent)('2026 rounds 2–11 (real results sheets in .cach
   it('Cuiabá race 2: the car that never completed a lap is kept, with no best lap', async () => {
     const campos = parseResults(await readTextItems(laterFile('SP26_5_P2_RES.pdf'))).find((entry) => entry.carNumber === '4');
     expect(campos).toMatchObject({ laps: 0, totalTimeSec: 3.634, bestLapSec: null, classified: false });
+  });
+
+  it('disqualified cars (DQ in the position column) are read, not dropped: rounds 3, 6 and 8', async () => {
+    const dq = async (name: string): Promise<string[]> => parseResults(await readTextItems(laterFile(name))).filter((entry) => entry.disqualified).map((entry) => `${entry.carNumber} ${entry.driver} ${entry.laps}`);
+    expect(await dq('SP26_3_P1_RES_ALT_14_05.pdf')).toEqual(['33 NELSON PIQUET JR 10']);
+    expect(await dq('SP26_3_P2_RES_ALT_14_05.pdf')).toEqual(['33 NELSON PIQUET JR 31', '111 RUBENS BARRICHELLO 31']);
+    expect(await dq('SP26_6_P2_RES.pdf')).toEqual(['12 LUCAS FORESTI 32']);
+    expect(await dq('SP26_8_P2_RES_ALT.pdf')).toEqual(['7 SERGIO SETTE CAMARA 30']);
+    const foresti = parseResults(await readTextItems(laterFile('SP26_6_P2_RES.pdf'))).find((entry) => entry.carNumber === '12');
+    expect(foresti).toMatchObject({ position: null, classified: false, disqualified: true, team: 'VOGEL MOTORSPORT', pitStops: 1 });
   });
 
   it('Velopark race 2: the track-limits report after the results is not read as rows', async () => {

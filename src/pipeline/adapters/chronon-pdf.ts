@@ -355,6 +355,8 @@ export interface ChrononResult {
   readonly bestLapSec: number | null;
   readonly pitStops: number | null;
   readonly classified: boolean;
+  /** Printed with "DQ" in the position column (and in the gap column): excluded from the results. */
+  readonly disqualified: boolean;
   /**
    * Two columns the sheet prints without a header, kept as printed and never displayed (meaning not
    * confirmed by Chronon): a letter after the team (S/Q/A; a number in the not-classified rows) and a
@@ -416,7 +418,9 @@ function readResultRow(raw: RawRow, extraTeam: readonly TextItem[]): ChrononResu
   const leading = line.items.filter((word) => word.x < header.driverLeft - 2);
   const words = line.items.filter((word) => word.x >= header.driverLeft - 2);
   const expectedLeading = classified ? 2 : 1;
-  if (leading.length !== expectedLeading || !leading.every((word) => WHOLE.test(word.str))) return null; // not a row
+  // A disqualified car prints "DQ" where the position goes, under "Not classified" (seen in rounds 1, 3, 6, 8).
+  const disqualified = leading.length === 2 && leading[0]?.str === 'DQ' && WHOLE.test(leading[1]?.str ?? '');
+  if (!disqualified && (leading.length !== expectedLeading || !leading.every((word) => WHOLE.test(word.str)))) return null; // not a row
   const isText = (word: TextItem): boolean => word.x < header.lapsLeft - TEXT_MARGIN && HAS_LETTER.test(word.str);
   const textWords = [...words.filter(isText), ...extraTeam].sort((a, b) => b.y - a.y || a.x - b.x);
   const driver = textWords.filter((word) => word.x < header.teamLeft - 2).map((word) => word.str).join(' ');
@@ -441,20 +445,22 @@ function readResultRow(raw: RawRow, extraTeam: readonly TextItem[]): ChrononResu
   if (lapsWord === undefined || !WHOLE.test(lapsWord)) fail('Laps not readable');
   const totalWord = tail.length > 0 && isClock(tail[0] ?? '') ? tail.shift() : undefined;
   if (tail.length > 0 && isDecimalComma(tail[0] ?? '')) tail.shift(); // average speed: not used
-  const stray = tail.filter((word) => !isGapWord(word));
+  const stray = tail.filter((word) => !isGapWord(word) && !(disqualified && word === 'DQ'));
   if (stray.length > 0) fail(`Unexpected cells: ${stray.join(' ')}`);
-  if (classified && totalWord === undefined) fail('Classified row without a total time');
+  if (classified && !disqualified && totalWord === undefined) fail('Classified row without a total time');
+  const carWord = disqualified || classified ? leading[1] : leading[0];
 
   return {
-    position: classified ? Number(leading[0]?.str) : null,
-    carNumber: (classified ? leading[1] : leading[0])?.str ?? '',
+    position: classified && !disqualified ? Number(leading[0]?.str) : null,
+    carNumber: carWord?.str ?? '',
     driver,
     team: team === '' ? null : team,
     laps: Number(lapsWord),
     totalTimeSec: totalWord === undefined ? null : parseClock(totalWord),
     bestLapSec: bestLapWord === undefined ? null : parseClock(bestLapWord),
     pitStops: Number(pitsWord),
-    classified,
+    classified: classified && !disqualified,
+    disqualified,
     unlabelled: { afterTeam, beforePits },
   };
 }

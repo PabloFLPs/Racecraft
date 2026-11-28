@@ -105,3 +105,21 @@ copies", but it does not replace permission, and the PDFs as documents are left 
   the revision, naming the cars it moved down: race 1, #38 from 2nd to unclassified (and #27 20th → 22nd);
   race 2, #85 16th → 27th (a 20 s penalty). SeriesNote `results-revised-later`, debrief schema 19.
 
+
+## Addendum (2026-11-28 (2)): round 6's main race from the laps CSV; disqualified cars
+
+- **Round 6, race 2 (Velocitta):** its lap PDF answers 404 and the listing's PDF link points to round 2's
+  file, but the listing also links the round's own "Laps (CSV)" (`SP26_6_P2_LAPS_CSV.csv`). Checked on round
+  6's sprint, where both exist: all 470 laps identical (lap, pit, lap time, three sectors, time of day, speed
+  trap; same SHA-256 of a canonical dump). The CSV has no pit mark: the pit lap is the one without an S3 time,
+  which is exactly the PDF's "p" lap on every car of that check. It has no lap chart either, so the page has
+  no Start and ±P columns and says why (SeriesNote `laps-from-csv`, debrief schema 20). Winner Felipe
+  Baptista (#121, 32 laps), matching the results sheet. Proposed.
+- **Disqualified cars were dropped silently (bug, now fixed):** the results parser skipped rows whose position
+  reads "DQ" — round 1 race 1's revision (#38), round 3 (#33 in both races, #111 in race 2), round 6 race 2
+  (#12) and round 8 race 2 (#7). They are now read as `disqualified`, listed after the not-classified cars as
+  "Desclassificado (DQ)".
+- **One missing file no longer blocks the season:** a race whose file is missing is skipped and reported;
+  the other races are built (before, every Stock Car page waited for every file).
+- **Wording:** the race pages no longer say they exist "only in the local build" — they ship with the site
+  since the 2026-11-24 night addendum; the sentence had been left behind.

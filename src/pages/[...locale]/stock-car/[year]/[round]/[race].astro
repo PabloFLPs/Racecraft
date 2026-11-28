@@ -69,8 +69,10 @@ const bestLap = (code: string): number | null => {
 const startPosition = new Map((timing.startOrder ?? []).map((code, index) => [code, index + 1]));
 const qualifyingPosition = new Map((debrief.qualifying ?? []).map((row) => [row.driver, row.position]));
 const hasQualifying = qualifyingPosition.size > 0;
+const hasStart = timing.startOrder !== null;
 const gapText = (row: (typeof debrief.classification)[number]): string => {
   if (row.status === 'NC') return s.classification.notClassified;
+  if (row.status === 'DQ') return s.classification.disqualified;
   if (row === winner) return t.debrief.classification.winner;
   if (row.status !== 'Finished') return t.debrief.classification.lapped(Number(/\d+/.exec(row.status)?.[0] ?? 1));
   return row.gapToWinnerSec === null ? '—' : `+${f.num(row.gapToWinnerSec, 3)} s`;
@@ -81,7 +83,7 @@ const fastest = debrief.fastestLap;
 const lapsLabel = (from: number, to: number) => s.kpi.laps(from, to);
 const kpis = [
   { label: s.kpi.winner, value: winner === undefined ? '—' : fullName(winner.driver), detail: winner === undefined ? '' : `#${winner.driver} · ${driver(winner.driver)?.team ?? ''}` },
-  { label: s.kpi.fastestLap, value: fastest === null ? '—' : f.lapTime(fastest.timeSec), detail: fastest === null ? '' : `${fullName(fastest.driver)}, ${t.units.lap(fastest.lap)}${debrief.classification.find((row) => row.driver === fastest.driver)?.status === 'NC' ? ` (${s.kpi.notClassified})` : ''}` },
+  { label: s.kpi.fastestLap, value: fastest === null ? '—' : f.lapTime(fastest.timeSec), detail: fastest === null ? '' : `${fullName(fastest.driver)}, ${t.units.lap(fastest.lap)}${debrief.classification.find((row) => row.driver === fastest.driver)?.status === 'NC' ? ` (${s.kpi.notClassified})` : debrief.classification.find((row) => row.driver === fastest.driver)?.status === 'DQ' ? ` (${s.kpi.disqualified})` : ''}` },
   { label: s.kpi.pitStops, value: String(totalStops), detail: s.kpi.pitNote },
   { label: s.kpi.slowLaps, value: neutral.length === 0 ? s.kpi.none : neutral.map((period) => lapsLabel(period.fromLap, period.toLap)).join(', '), detail: s.kpi.estimated },
 ];
@@ -133,8 +135,8 @@ const sections = [
         <thead><tr>
           <th class="num">{t.debrief.classification.position}</th><th class="num">{s.classification.car}</th><th class="sticky-id">{t.debrief.classification.driver}</th>
           {hasQualifying && <th class="num"><abbr title={s.classification.qualifyingHint}>{t.debrief.classification.qualifying}</abbr></th>}
-          <th class="num"><abbr title={s.classification.startHint}>{s.classification.start}</abbr></th>
-          <th class="num"><abbr title={s.classification.gainedHint}>{s.classification.gained}</abbr></th>
+          {hasStart && <th class="num"><abbr title={s.classification.startHint}>{s.classification.start}</abbr></th>}
+          {hasStart && <th class="num"><abbr title={s.classification.gainedHint}>{s.classification.gained}</abbr></th>}
           <th class="num">{t.debrief.classification.gap}</th><th class="num">{t.debrief.classification.stops}</th><th class="num">{s.classification.best}</th>
         </tr></thead>
         <tbody>
@@ -144,13 +146,13 @@ const sections = [
             const start = startPosition.get(row.driver);
             return (
               <tr data-driver={row.driver}>
-                <td class="num">{row.status === 'NC' ? '—' : row.finalPosition}</td>
+                <td class="num">{row.status === 'NC' || row.status === 'DQ' ? '—' : row.finalPosition}</td>
                 <td class="num">{row.driver}</td>
                 <td class="sticky-id whitespace-nowrap"><span class="swatch" style={`background:${color(row.driver)}`}></span>{fullName(row.driver)} <span class="text-xs text-fog">{driver(row.driver)?.team}</span></td>
                 {hasQualifying && <td class="num" data-qualifying>{qualifyingPosition.get(row.driver) ?? '—'}</td>}
-                <td class="num">{start === undefined ? '—' : start}</td>
-                <td class="num">{gain === null || row.positionsGained === null ? '' : <><span class={gain.cls} aria-hidden="true">{gain.text}</span><span class="sr-only">{t.debrief.classification.placesChange(row.positionsGained)}</span></>}</td>
-                <td class="num" title={row.status === 'NC' ? s.classification.notClassifiedHint(row.lapsCompleted) : undefined}>{gapText(row)}{row.status === 'NC' && <span class="block text-xs text-fog">{s.classification.notClassifiedHint(row.lapsCompleted)}</span>}</td>
+                {hasStart && <td class="num">{start === undefined ? '—' : start}</td>}
+                {hasStart && <td class="num">{gain === null || row.positionsGained === null ? '' : <><span class={gain.cls} aria-hidden="true">{gain.text}</span><span class="sr-only">{t.debrief.classification.placesChange(row.positionsGained)}</span></>}</td>}
+                <td class="num" title={row.status === 'NC' || row.status === 'DQ' ? s.classification.notClassifiedHint(row.lapsCompleted) : undefined} data-status={row.status === 'DQ' ? 'dq' : undefined}>{gapText(row)}{(row.status === 'NC' || row.status === 'DQ') && <span class="block text-xs text-fog">{s.classification.notClassifiedHint(row.lapsCompleted)}</span>}</td>
                 <td class="num">{row.pitStops}</td>
                 <td class="num">{best === null ? '—' : f.lapTime(best)}</td>
               </tr>
@@ -167,7 +169,8 @@ const sections = [
         {note.dropped.length > 0 && <ul class="mt-1 list-disc pl-5">{note.dropped.map((move) => <li>{s.classification.revisionMove(`#${move.driver} ${fullName(move.driver)}`, move.from, move.to)}</li>)}</ul>}
       </div>
     ))}
-    {timing.startOrder !== null && <p class="note mt-2">{s.classification.startNote}</p>}
+    {timing.notes.map((note) => note.code === 'laps-from-csv' && <p class="callout mt-3" data-laps-from-csv>{s.classification.lapsFromCsv}</p>)}
+    {hasStart && <p class="note mt-2">{s.classification.startNote}</p>}
     {hasQualifying && <p class="note mt-1" data-qualifying-note>{s.classification.qualifyingNote}</p>}
     {timing.stewardsNotes.length > 0 && (
       <div class="mt-5" data-stewards-notes>

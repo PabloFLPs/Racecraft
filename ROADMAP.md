@@ -146,7 +146,8 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
     send the courtesy e-mail once a contact is found. GTWC: nothing to publish (8.5).
 8.7 ✅ (2026-11-27) The 2026 season: 19 races in rounds 1–8, 10 and 11, each sheet's header (round,
     circuit, length, date) and winner checked. Left out: round 6's main race (its lap sheet answers 404;
-    the listing links round 2's file) and round 9 (endurance, two drivers per car). Round 2 uses the
+    the listing links round 2's file; ✅ 2026-11-28 built from the listing's laps CSV instead) and round 9
+    (endurance, two drivers per car). Round 2 uses the
     STJD-revised results, the only ones published, and says so. ✅ (2026-11-28) Qualifying: the QF
     sheet of every round but 7 (wrong link) gives a "Quali" column; round 1 keeps its original results
     and links the later STJD revision. Still open: the official grid sheets (P1/P2 GRID) and the
@@ -162,6 +163,10 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
 8.12 Sharper rain radar: RainViewer's free tiles stop at ~1.2 km/px (z7). Candidates to evaluate: the
      Brazilian radars (DECEA/REDEMET, CEMADEN, Cemig/Igam) — georeferenced images, terms unknown; or a paid
      RainViewer tier (not while Racecraft stays non-commercial and free).
+8.13 Calibrate the track-temperature estimate (ADR 0025): Audace Tech's "Temperaturas de pista" page has
+     measured track temperatures for Stock Car rounds; run the model on Open-Meteo's archive weather for those
+     days and fit the absorptivity / wind constants; then show the estimate on the Stock Car pages too.
+     ✅ (2026-11-28) Current weather, wind and the estimate beside the radar.
 8.11 Relief precision: try ANADEM (bare-earth DTM for South America, vegetation removed from GLO-30;
      OpenTopography, free API key needed) and show where 3–4 DEMs agree along the lap; ask the circuit for
      a topographic survey (centimetre-level). Pablo has not decided yet.

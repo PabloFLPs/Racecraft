@@ -15,7 +15,7 @@ import { generateDebrief, generateTrack } from './generate.ts';
 import { describeError, runAll } from './run-all.ts';
 import { EVENTS_BY_YEAR, publishedRaces, SEASONS, TRACK_SEASONS } from './source/calendar.ts';
 import { DataSourceError, TracingInsightsClient, type SessionRef } from './source/client.ts';
-import { CHRONON_RACES, ensureChrononFiles } from './source/chronon.ts';
+import { CHRONON_RACES, ensureChrononFiles, raceCached } from './source/chronon.ts';
 import { generateStockCarDebrief, roundTeamOrder, stockCarDatasetPath } from './generate-stock-car.ts';
 import { generateRelief, reliefDatasetPath, TERRAIN_CIRCUITS } from './generate-relief.ts';
 import { generateNotSoStockSession, notSoStockDatasetPath } from './generate-not-so-stock.ts';
@@ -118,9 +118,11 @@ async function main(): Promise<void> {
   const { missing } = await ensureChrononFiles(CHRONON_RACES, cacheDir, values.offline);
   failures.push(...missing.map((line) => `experiments: ${line}`));
   console.info(`experiments: Chronon files ${missing.length === 0 ? 'all cached' : `${missing.length} missing`}`);
-  if (missing.length === 0) {
-    const result = await runAll(CHRONON_RACES, 1, async (race) => {
-      const round = CHRONON_RACES.filter((other) => other.year === race.year && other.roundSlug === race.roundSlug);
+  // A race with a missing file is skipped (its file is already in the failures); the others are built.
+  const cachedRaces = (await Promise.all(CHRONON_RACES.map(async (race) => ((await raceCached(race, cacheDir)) ? [race] : [])))).flat();
+  if (cachedRaces.length > 0) {
+    const result = await runAll(cachedRaces, 1, async (race) => {
+      const round = cachedRaces.filter((other) => other.year === race.year && other.roundSlug === race.roundSlug);
       await writeDataset(stockCarDatasetPath(dataDir, race), await generateStockCarDebrief(race, cacheDir, generatedAt, await roundTeamOrder(round, cacheDir)));
       return `stock-car/${race.year}/${race.roundSlug}/${race.raceSlug}`;
     });

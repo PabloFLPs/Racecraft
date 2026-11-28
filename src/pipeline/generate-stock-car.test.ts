@@ -3,7 +3,7 @@ import type { ChrononResult } from './adapters/chronon-pdf.ts';
 import { droppedInRevision } from './generate-stock-car.ts';
 
 const row = (carNumber: string, position: number, classified = true): ChrononResult => ({
-  position, carNumber, driver: `D${carNumber}`, team: null, laps: 20, totalTimeSec: 1800, bestLapSec: 81, pitStops: 1, classified, unlabelled: { afterTeam: null, beforePits: null },
+  position, carNumber, driver: `D${carNumber}`, team: null, laps: 20, totalTimeSec: 1800, bestLapSec: 81, pitStops: 1, classified, disqualified: false, unlabelled: { afterTeam: null, beforePits: null },
 });
 
 describe('droppedInRevision', () => {

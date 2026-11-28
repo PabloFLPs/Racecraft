@@ -53,6 +53,20 @@ describe('buildTimingDebrief', () => {
     expect(debrief.meta.totalLaps).toBe(6);
   });
 
+  it('a disqualified car is listed after the not-classified ones, with status DQ and no gap', () => {
+    const results = [
+      { code: '38', position: null, laps: 6, totalTimeSec: 520, pitStops: 1, classified: false, disqualified: true },
+      { code: '73', position: 1, laps: 6, totalTimeSec: 527.6, pitStops: 1, classified: true },
+      { code: '21', position: null, laps: 2, totalTimeSec: 170, pitStops: 0, classified: false },
+    ];
+    const debrief = buildTimingDebrief(input({ results }), GENERATED);
+    expect(debrief.classification.map((row) => [row.driver, row.finalPosition, row.status, row.gapToWinnerSec, row.positionsGained])).toEqual([
+      ['73', 1, 'Finished', 0, 1],
+      ['21', 2, 'NC', null, null],
+      ['38', 3, 'DQ', null, null],
+    ]);
+  });
+
   it('takes positions and gaps from the line crossings, stints and stops from the pit laps, with no compounds', () => {
     const debrief = buildTimingDebrief(input(), GENERATED);
     expect(debrief.positionsByLap['73']?.slice(0, 4)).toEqual([1, 1, 2, 1]);

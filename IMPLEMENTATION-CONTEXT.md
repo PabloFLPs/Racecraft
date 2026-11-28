@@ -3,6 +3,20 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-28 (3) — Weather now, track temperature, radar shortcuts; round 6 race 2; DQ rows
+
+- **Pablo:** everything in production (the "local build only" sentence was stale: the pages ship since
+  2026-11-24); centre the radar on the track; a live button that pauses the loop; current weather and wind
+  (speed, force, direction); a live track-temperature estimate if possible; smoother Region/Track (a "huge
+  orange dot" before the track drew); "what happened to round 6's main race?".
+- **Done (proposed):** ADR 0025 (Open-Meteo current + hourly; asphalt energy-balance model, ±6 °C, labelled);
+  ADR 0024 revision 3 (⌖ centre, Live toggle, lines hidden during flights, HTML circuit dot).
+- **Round 6 race 2:** built from the listing's laps CSV (lap PDF 404, PDF link points to round 2). CSV ≡ PDF
+  on round 6's sprint (470 laps, same hash). **Pablo must run `node scripts/fetch-chronon.ts` once** (one new
+  file; the cloud and the Mac VM can't reach chronon.com.br). Until then that race is skipped and reported.
+- **Found and fixed:** the results parser silently dropped disqualified ("DQ") rows — rounds 1 (revision),
+  3, 6 and 8. And one missing Chronon file used to block every Stock Car page; now only its race is skipped.
+
 ## 2026-11-28 (2) — Stock Car qualifying; round 1's later STJD revision
 
 - **Pablo** ran the fetch (50 files after the qualifying links were added).

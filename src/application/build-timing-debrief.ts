@@ -33,6 +33,8 @@ export interface TimingResultRow {
   readonly totalTimeSec: number | null;
   readonly pitStops: number | null;
   readonly classified: boolean;
+  /** Excluded from the results (printed "DQ"); listed after the not-classified cars. */
+  readonly disqualified?: boolean;
 }
 
 export interface TimingRaceInput {
@@ -89,7 +91,8 @@ function classificationOf(input: TimingRaceInput, positions: Readonly<Record<str
   if (winner.laps === null || winner.totalTimeSec === null) throw new DebriefError(`Winner ${winner.code} without laps or total time`);
   const winnerLaps = winner.laps;
   const winnerTime = winner.totalTimeSec;
-  const notClassified = input.results.filter((row) => !row.classified);
+  // Not classified first, then disqualified, each in the order the sheet prints them.
+  const notClassified = [...input.results.filter((row) => !row.classified && row.disqualified !== true), ...input.results.filter((row) => !row.classified && row.disqualified === true)];
   const start = new Map((input.startOrder ?? []).map((code, index) => [code, index + 1]));
   return [...classified, ...notClassified].map((row, index) => {
     const laps = row.laps ?? 0;
@@ -100,7 +103,7 @@ function classificationOf(input: TimingRaceInput, positions: Readonly<Record<str
       finalPosition: row.classified ? (row.position as number) : index + 1,
       lapsCompleted: laps,
       finishSessionTimeSec: crossings.get(row.code) ?? null,
-      status: !row.classified ? 'NC' : lapsDown === 0 ? 'Finished' : `+${lapsDown} Lap${lapsDown > 1 ? 's' : ''}`,
+      status: row.disqualified === true ? 'DQ' : !row.classified ? 'NC' : lapsDown === 0 ? 'Finished' : `+${lapsDown} Lap${lapsDown > 1 ? 's' : ''}`,
       positionAfterLap1: positions[row.code]?.[0] ?? null,
       positionsGained: row.classified && startPosition !== undefined ? startPosition - (row.position as number) : null,
       gapToWinnerSec: row.classified && lapsDown === 0 && row.totalTimeSec !== null ? round3(row.totalTimeSec - winnerTime) : null,

@@ -21,6 +21,7 @@ export interface ChrononRace {
   readonly invertedGridPositions: number | null;
   /** Set when the only published results sheet is a revision by the STJD: the date it was issued. */
   readonly resultsRevisedIso?: string;
+  /** The lap-by-lap PDF (VAV), or Chronon's "Laps (CSV)" export of the same table when the PDF is missing. */
   readonly lapSheetUrl: string;
   readonly resultsUrl: string;
   /** The round's final qualifying classification (QF), when the listing links the round's own file. */
@@ -37,8 +38,9 @@ const AUDACE = 'http://crono.audacetech.com.br/arquivos/2026';
  * Qualifying (QF) and later-revision links copied from the listings on 2026-11-28. Round 7 has none: its
  * QF link points to round 4's file.
  * Round 1 checked on 2026-11-24; rounds 2–11 on 2026-11-27, each sheet's header (round, circuit, length,
- * date) read against this list. Left out: round 6's main race (its lap sheet answers 404; the listing links
- * round 2's file instead) and round 9 (an endurance race in pairs, two drivers per car).
+ * date) read against this list. Left out: round 9 (an endurance race in pairs, two drivers per car).
+ * Round 6's main race takes its laps from the listing's "Laps (CSV)" link (added 2026-11-28): its lap PDF
+ * answers 404 and the PDF link points to round 2's file. The CSV equals the PDF on round 6's sprint.
  */
 export const CHRONON_RACES: readonly ChrononRace[] = [
   {
@@ -108,6 +110,12 @@ export const CHRONON_RACES: readonly ChrononRace[] = [
     qualifyingUrl: `${UPLOADS}/2026/07/SP26_6_QF_RES.pdf`,
   },
   {
+    year: 2026, round: 6, roundSlug: 'velocitta-6', raceSlug: 'corrida-2', kind: 'main', circuitName: 'Autódromo Velocitta (Mogi Guaçu), Velocitta', lengthM: 3443,
+    dateIso: '2026-07-26', invertedGridPositions: null,
+    lapSheetUrl: `${UPLOADS}/2026/07/SP26_6_P2_LAPS_CSV.csv`, resultsUrl: `${UPLOADS}/2026/07/SP26_6_P2_RES.pdf`,
+    qualifyingUrl: `${UPLOADS}/2026/07/SP26_6_QF_RES.pdf`,
+  },
+  {
     year: 2026, round: 7, roundSlug: 'santa-cruz-do-sul-7', raceSlug: 'corrida-1', kind: 'sprint', circuitName: 'Autódromo Internacional de Santa Cruz do Sul, Santa Cruz do Sul', lengthM: 3530,
     dateIso: '2026-08-08', invertedGridPositions: 12,
     lapSheetUrl: `${UPLOADS}/2026/08/SP26_7_P1_VAV.pdf`, resultsUrl: `${UPLOADS}/2026/08/SP26_7_P1_RES-1.pdf`,
@@ -160,7 +168,21 @@ export const USER_AGENT = 'Racecraft/0 (non-commercial fan project; one download
 export const fileName = (url: string): string => url.slice(url.lastIndexOf('/') + 1);
 export const chrononCachePath = (cacheDir: string, year: number, url: string): string => join(cacheDir, 'stockcar', String(year), fileName(url));
 
+export const isCsv = (url: string): boolean => url.toLowerCase().endsWith('.csv');
+/** A PDF starts with %PDF-; a laps CSV with its "Time of Day" header. */
+const looksRight = (url: string, bytes: Uint8Array): boolean =>
+  isCsv(url) ? new TextDecoder().decode(bytes.slice(0, 40)).replace(/^\uFEFF/, '').startsWith('"Time of Day"') : bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-';
+
 const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
+
+/** Every file a race needs: lap sheet, results, and the optional qualifying and later-revision sheets. */
+export const raceFiles = (race: ChrononRace): string[] => [race.lapSheetUrl, race.resultsUrl, ...(race.qualifyingUrl === undefined ? [] : [race.qualifyingUrl]), ...(race.laterRevisionUrl === undefined ? [] : [race.laterRevisionUrl])];
+
+/** Whether all of a race's files are in the cache (a race with one missing is skipped and reported, not the whole season). */
+export async function raceCached(race: ChrononRace, cacheDir: string): Promise<boolean> {
+  for (const url of raceFiles(race)) if (!(await exists(chrononCachePath(cacheDir, race.year, url)))) return false;
+  return true;
+}
 
 /**
  * Makes sure every file of `races` is in the cache. Returns the files that are still missing (offline,
@@ -169,7 +191,7 @@ const exists = (path: string): Promise<boolean> => access(path).then(() => true,
 export async function ensureChrononFiles(races: readonly ChrononRace[], cacheDir: string, offline: boolean): Promise<{ readonly missing: readonly string[] }> {
   const missing: string[] = [];
   for (const race of races) {
-    for (const url of [race.lapSheetUrl, race.resultsUrl, ...(race.qualifyingUrl === undefined ? [] : [race.qualifyingUrl]), ...(race.laterRevisionUrl === undefined ? [] : [race.laterRevisionUrl])]) {
+    for (const url of raceFiles(race)) {
       const path = chrononCachePath(cacheDir, race.year, url);
       if (await exists(path)) continue;
       if (offline) {
@@ -180,7 +202,7 @@ export async function ensureChrononFiles(races: readonly ChrononRace[], cacheDir
         const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
         if (!response.ok) throw new DataSourceError(`HTTP ${response.status}`, url, response.status);
         const bytes = new Uint8Array(await response.arrayBuffer());
-        if (bytes.length < 5 || new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') throw new DataSourceError('Not a PDF', url);
+        if (!looksRight(url, bytes)) throw new DataSourceError(isCsv(url) ? 'Not a laps CSV' : 'Not a PDF', url);
         await mkdir(join(cacheDir, 'stockcar', String(race.year)), { recursive: true });
         await writeFile(path, bytes);
       } catch (error: unknown) {
