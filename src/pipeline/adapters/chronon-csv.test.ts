@@ -31,6 +31,10 @@ describe('parseLapsCsv', () => {
     expect(sheet.cars[0]?.laps.map((lap) => [lap.lap, lap.pit, lap.sectorsSec[0], lap.sectorsSec[2]])).toEqual([[1, false, 29.586, 36.564], [2, true, 26.898, null], [3, false, null, 36.327]]);
   });
 
+  it('ignores the byte-order mark the real file starts with', () => {
+    expect(parseLapsCsv(`\uFEFF${SAMPLE.replace(/"7","7"/, '"2","2"').replace(/"8","8"/, '"3","3"')}`).cars).toHaveLength(2);
+  });
+
   it('throws on a missing column, a skipped lap or a repeated car, instead of guessing', () => {
     expect(() => parseLapsCsv(SAMPLE.replace('"SPT",', '"XYZ",'))).toThrow(ChrononParseError);
     expect(() => parseLapsCsv(SAMPLE)).toThrow(/skips from lap 1 to 7/);

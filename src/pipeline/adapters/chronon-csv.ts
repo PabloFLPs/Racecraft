@@ -29,7 +29,8 @@ export function splitCsvLine(line: string): string[] {
 }
 
 export function parseLapsCsv(text: string): ChrononLapSheet {
-  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
+  // Chronon's export starts with a UTF-8 byte-order mark, which Node keeps when reading as text.
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((line) => line.trim() !== '');
   const header = lines[0] === undefined ? [] : splitCsvLine(lines[0]);
   const index = Object.fromEntries(Object.entries(COLUMNS).map(([key, name]) => [key, header.indexOf(name)])) as Record<keyof typeof COLUMNS, number>;
   const absent = Object.entries(index).filter(([, at]) => at < 0).map(([key]) => COLUMNS[key as keyof typeof COLUMNS]);
