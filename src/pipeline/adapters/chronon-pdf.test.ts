@@ -16,8 +16,10 @@ import {
   parseDecimal,
   parseLapCell,
   parseLapSheet,
+  parseQualifying,
   parseResults,
   readTextItems,
+  toQualifyingRows,
   toTimingSession,
   type TextItem,
 } from './chronon-pdf.ts';
@@ -461,5 +463,39 @@ describe.skipIf(!laterPresent)('2026 rounds 2–11 (real results sheets in .cach
     const results = parseResults(await readTextItems(laterFile('SP26_11_P2_RES_ALT.pdf')));
     expect(results.every((entry) => entry.driver !== '')).toBe(true);
     expect(results[0]?.bestLapSec).toBeLessThan(60);
+  });
+});
+
+describe('toQualifyingRows', () => {
+  it('the last segment a car ran, and its time there', () => {
+    expect(toQualifyingRows([
+      { position: 1, carNumber: '11', q1Sec: 81.17, q2Sec: 81.007, q3Sec: 81.181 },
+      { position: 2, carNumber: '111', q1Sec: 81.601, q2Sec: 81.567, q3Sec: null },
+      { position: 3, carNumber: '27', q1Sec: 82.109, q2Sec: null, q3Sec: null },
+      { position: 4, carNumber: '9', q1Sec: null, q2Sec: null, q3Sec: null },
+    ])).toEqual([
+      { driver: '11', position: 1, segment: 'Q3', bestSec: 81.181 },
+      { driver: '111', position: 2, segment: 'Q2', bestSec: 81.567 },
+      { driver: '27', position: 3, segment: 'Q1', bestSec: 82.109 },
+      { driver: '9', position: 4, segment: 'Q1', bestSec: null },
+    ]);
+  });
+});
+
+// Qualifying (QF) sheets, 2026-11-28: values read off the sheet by eye.
+const qualifyingFile = laterFile('SP26_1_QF_RES_ALT.pdf');
+const qualifyingPresent = await access(qualifyingFile).then(() => true, () => false);
+
+describe.skipIf(!qualifyingPresent)('Curvelo round 1 qualifying (real QF sheet in .cache/stockcar/2026/)', () => {
+  it('33 cars; times land in their segment column, whichever Q1 group the car ran', async () => {
+    const rows = parseQualifying(await readTextItems(qualifyingFile));
+    expect(rows).toHaveLength(33);
+    expect(rows[0]).toEqual({ position: 1, carNumber: '11', q1Sec: 81.17, q2Sec: 81.007, q3Sec: 81.181 }); // Q1, group 2
+    expect(rows[1]).toEqual({ position: 2, carNumber: '1', q1Sec: 81.217, q2Sec: 81.108, q3Sec: 81.312 }); // Q1, group 1
+    expect(rows[18]).toEqual({ position: 19, carNumber: '33', q1Sec: 81.194, q2Sec: null, q3Sec: null });
+  });
+
+  it('the car disqualified from qualifying (#121, ride height) is last, with its times kept', async () => {
+    expect(parseQualifying(await readTextItems(qualifyingFile)).at(-1)).toEqual({ position: 33, carNumber: '121', q1Sec: 80.628, q2Sec: 80.745, q3Sec: 80.734 });
   });
 });

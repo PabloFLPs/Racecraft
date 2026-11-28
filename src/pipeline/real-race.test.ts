@@ -50,11 +50,11 @@ describe.skipIf(!cached)('São Paulo GP 2026 (cached real data)', async () => {
     expect(Math.abs(delta - 0.148)).toBeLessThan(0.05);
   });
 
-  it('is unchanged by the multi-series model apart from `series` and `weather` (ADR 0016, schema 13 → 14; 15 and 16 only touched timingOnly; 17 added weather; 18 only a Stock Car note code)', () => {
+  it('is unchanged by the multi-series model apart from `series` and `weather` (ADR 0016, schema 13 → 14; 15 and 16 only touched timingOnly; 17 added weather; 18 and 19 only Stock Car fields)', () => {
     // Hash of this debrief built at v0.28.0 (schema 13), before `series` existed. A later, deliberate
     // change to an F1 analysis changes it too: update the hash and say why in the commit.
     const { schemaVersion, series, weather, ...rest } = debrief;
-    expect(schemaVersion).toBe(18);
+    expect(schemaVersion).toBe(19);
     expect(series).toBe('f1');
     // Schema 17 only added this field; the 0 °C sensor dropouts are not in the medians.
     expect(weather).toEqual({ trackTempC: 24.8, airTempC: 16.1, trackTempMinC: 20, trackTempMaxC: 43.6, samples: 159 });

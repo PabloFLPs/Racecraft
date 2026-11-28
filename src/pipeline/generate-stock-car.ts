@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import { buildTimingDebrief } from '../application/build-timing-debrief.ts';
 import type { Debrief, SeriesNote } from '../core/race/types.ts';
-import { joinAnnouncementLines, lapCountMismatches, parseAnnouncements, parseLapChart, parseLapSheet, parseResults, readTextItems, toTimingSession } from './adapters/chronon-pdf.ts';
+import { type ChrononResult, joinAnnouncementLines, lapCountMismatches, parseAnnouncements, parseLapChart, parseLapSheet, parseQualifying, parseResults, readTextItems, toQualifyingRows, toTimingSession } from './adapters/chronon-pdf.ts';
 import { chrononCachePath, type ChrononRace } from './source/chronon.ts';
 
 export const CHRONON_CREDIT = 'Chronon (cronometragem oficial da Stock Car Pro Series)';
@@ -29,6 +29,16 @@ export async function roundTeamOrder(races: readonly ChrononRace[], cacheDir: st
   return teams;
 }
 
+const place = (row: ChrononResult | undefined): number | null => (row === undefined || !row.classified ? null : row.position);
+
+/** Cars a later revision moved down or out of the classification (the rest only moved up behind them). */
+export function droppedInRevision(original: readonly ChrononResult[], revised: readonly ChrononResult[]): { readonly driver: string; readonly from: number | null; readonly to: number | null }[] {
+  return original.flatMap((row) => {
+    const from = place(row), to = place(revised.find((other) => other.carNumber === row.carNumber));
+    return from !== null && (to === null || to > from) ? [{ driver: row.carNumber, from, to }] : [];
+  });
+}
+
 export async function generateStockCarDebrief(race: ChrononRace, cacheDir: string, generatedAt: Date, teamOrder?: readonly string[]): Promise<Debrief> {
   const lapItems = await readTextItems(chrononCachePath(cacheDir, race.year, race.lapSheetUrl));
   const sheet = parseLapSheet(lapItems);
@@ -40,7 +50,9 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
   const notes: SeriesNote[] = [
     ...(race.invertedGridPositions === null ? [] : [{ code: 'inverted-grid', positions: race.invertedGridPositions } as const]),
     ...(race.resultsRevisedIso === undefined ? [] : [{ code: 'results-revised', issuedIso: race.resultsRevisedIso } as const]),
+    ...(race.laterRevisionUrl === undefined ? [] : [{ code: 'results-revised-later', url: race.laterRevisionUrl, dropped: droppedInRevision(results, parseResults(await readTextItems(chrononCachePath(cacheDir, race.year, race.laterRevisionUrl)))) } as const]),
   ];
+  const qualifying = race.qualifyingUrl === undefined ? null : toQualifyingRows(parseQualifying(await readTextItems(chrononCachePath(cacheDir, race.year, race.qualifyingUrl))));
   return buildTimingDebrief({
     series: 'stock-car',
     year: race.year,
@@ -58,6 +70,7 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
     session: toTimingSession(sheet),
     startOrder: chart?.byLap[0] ?? null,
     notes,
+    qualifying,
     lapCountMismatches: lapCountMismatches(sheet, results).map((row) => ({ driver: row.carNumber, lapSheet: row.lapSheet, results: row.results })),
     ...(teamOrder === undefined ? {} : { teamOrder }),
     stewardsNotes: joinAnnouncementLines(parseAnnouncements(resultItems)),

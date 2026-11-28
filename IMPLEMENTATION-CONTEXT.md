@@ -3,6 +3,17 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-28 (2) — Stock Car qualifying; round 1's later STJD revision
+
+- **Pablo** ran the fetch (50 files after the qualifying links were added).
+- **Done:** QF parser (tests on the real sheet), "Quali" column on every race but round 7's, the
+  revision note for round 1 naming the cars that moved down (computed by comparing the two sheets).
+- **Corrected:** round 1 does have STJD revisions (said otherwise on 2026-11-27).
+- **Seen on the listings, not used yet:** official grid PDFs per race; an Audace Tech "Temperaturas de
+  pista" page (track temperatures) — possibly the weather source the Stock Car pages lack.
+- **Flaky:** `lab: the realistic model brakes earlier…` failed twice under the full suite's load and
+  passes alone; not touched.
+
 ## 2026-11-28 (1) — Radar on a real map; Experimentos in three shelves
 
 - **Pablo (5 h before the season's last Not So Stock round):** sharper rain, a real map, free zoom

@@ -29,7 +29,9 @@ test.describe('Stock Car debriefs (experimental)', () => {
     await expect(page.locator('[data-inverted-grid]')).toContainText('art. 8.2');
     const first = page.locator('#classification tbody tr').first();
     await expect(first).toContainText('Enzo Elias');
-    await expect(first.locator('td').nth(3)).toHaveText('1');
+    // Qualified 12th, started 1st: the top 12 reversed (Quali column, then Start).
+    await expect(first.locator('[data-qualifying]')).toHaveText('12');
+    await expect(first.locator('td').nth(4)).toHaveText('1');
     // #24's drive-through is a p lap too: the page says every pit-lane visit counts.
     await expect(page.locator('[data-any-visit]')).toContainText('drive-through');
     await expect(page.locator('[data-stewards-notes] li')).toHaveCount(2);
@@ -52,6 +54,21 @@ test.describe('Stock Car debriefs (experimental)', () => {
     await section.scrollIntoViewIfNeeded();
     await expect(section.locator('svg.chart')).toBeVisible();
     await expect(section.locator('svg.chart')).toContainText('likely SC');
+  });
+
+  test('qualifying: the Quali column from the final qualifying sheet; round 1 keeps the original results and links the STJD revision', async ({ page }) => {
+    await openOrSkip(page, '/stock-car/2026/curvelo-1/corrida-1/');
+    await expect(page.locator('tr[data-driver="11"] [data-qualifying]')).toHaveText('1');
+    await expect(page.locator('tr[data-driver="121"] [data-qualifying]')).toHaveText('33');
+    await expect(page.locator('[data-qualifying-note]')).toContainText('12 primeiras');
+    const revision = page.locator('[data-results-revised-later]');
+    await expect(revision).toContainText('folha original');
+    await expect(revision).toContainText('#38');
+    await expect(revision).toContainText('de 2º para fora da classificação');
+    await expect(revision.locator('a')).toHaveAttribute('href', /Stock-Prova-1-apos-STJD_CURVELO/);
+    // Round 7 has no qualifying sheet of its own: no column rather than a wrong one.
+    await openOrSkip(page, '/stock-car/2026/santa-cruz-do-sul-7/corrida-1/');
+    await expect(page.locator('[data-qualifying]')).toHaveCount(0);
   });
 
   test('round 2 (Cascavel): the classification says it is the STJD revision, the only results published', async ({ page }) => {

@@ -147,8 +147,10 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
 8.7 ✅ (2026-11-27) The 2026 season: 19 races in rounds 1–8, 10 and 11, each sheet's header (round,
     circuit, length, date) and winner checked. Left out: round 6's main race (its lap sheet answers 404;
     the listing links round 2's file) and round 9 (endurance, two drivers per car). Round 2 uses the
-    STJD-revised results, the only ones published, and says so. Still open: the qualifying sheets
-    (Q1G1/Q1G2/Q2/Q3, listed per round) to show the grid before the sprint inversion.
+    STJD-revised results, the only ones published, and says so. ✅ (2026-11-28) Qualifying: the QF
+    sheet of every round but 7 (wrong link) gives a "Quali" column; round 1 keeps its original results
+    and links the later STJD revision. Still open: the official grid sheets (P1/P2 GRID) and the
+    Audace Tech track-temperature page, both on the listings.
 8.8 ✅ (2026-11-27, ADR 0023 proposed) Session weather on track-day pages (Open-Meteo, ECMWF IFS + ERA5
     cross-check) and the `/circuito-dos-cristais/` page (event-neutral). Partnership proposal: a separate
     doc (PT-BR), not a site page.

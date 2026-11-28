@@ -93,3 +93,15 @@ copies", but it does not replace permission, and the PDFs as documents are left 
 - Round 2: only the STJD-revised results are published; the page says so (`SeriesNote` code
   `results-revised`, schema 18). Pablo had chosen "original, with a note"; no original is published, so
   the note explains the revision instead (proposed).
+
+## Addendum (2026-11-28): qualifying and round 1's later revision
+
+- The final qualifying sheet ("Classificatório Geral", QF) of rounds 1–6, 8, 10 and 11 fills the
+  debrief's existing `qualifying` order (last segment run and its time); the page shows a "Quali" column.
+  Round 7 has none: its listing links round 4's file. Times go to the segment column whose header is
+  nearest (Q1 is run in two groups); a car disqualified from qualifying keeps its times, ranked last.
+- **Correction:** round 1 (Curvelo) also has STJD-revised results (the listing now links them; on
+  2026-11-27 I said only round 2 had). As Pablo chose, round 1's pages keep the original sheets and link
+  the revision, naming the cars it moved down: race 1, #38 from 2nd to unclassified (and #27 20th → 22nd);
+  race 2, #85 16th → 27th (a 20 s penalty). SeriesNote `results-revised-later`, debrief schema 19.
+

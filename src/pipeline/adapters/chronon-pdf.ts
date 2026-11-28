@@ -7,6 +7,7 @@
 // like a row but can't be read throws ChrononParseError with page and line: rows are never skipped.
 
 import { readFile } from 'node:fs/promises';
+import type { QualifyingRow } from '../../core/race/qualifying.ts';
 import type { TimingLap, TimingSession } from '../../core/race/timing.ts';
 
 export interface TextItem {
@@ -515,6 +516,70 @@ export function parseResults(items: readonly TextItem[]): ChrononResult[] {
  * The stewards' notes printed under "Announcements" (fines, drive-throughs), one entry per printed
  * line, as printed. Kept for the record; pages don't show them (no full decision feed, ADR 0017).
  */
+export interface ChrononQualifyingRow {
+  readonly position: number;
+  readonly carNumber: string;
+  /** Best time in each segment the car ran; Q1 is run in two groups, a car runs one of them. */
+  readonly q1Sec: number | null;
+  readonly q2Sec: number | null;
+  readonly q3Sec: number | null;
+}
+
+/**
+ * "Classificatório Geral" (the QF sheet): Pos, #, Driver, Team, a brand letter, then one column per
+ * segment — "Q1 1ºG" / "Q1 2ºG" (or "Q1G1" / "Q1G2"), "Q2", "Q3". Times go to the segment whose header
+ * centre is nearest. A car disqualified from qualifying keeps its times but is ranked last.
+ */
+export function parseQualifying(items: readonly TextItem[]): ChrononQualifyingRow[] {
+  const lines = groupLines(items);
+  const headerAt = lines.findIndex((line) => /^Pos # Driver Team\b/.test(lineText(line.items)));
+  const header = lines[headerAt];
+  if (header === undefined) throw new ChrononParseError('Qualifying sheet without its "Pos # Driver Team" header');
+  // Segment headers: everything right of "Team"; "Q1" followed by "1ºG"/"2ºG" is one column.
+  const words = header.items.slice(header.items.findIndex((word) => word.str === 'Team') + 1);
+  const columns: { readonly name: 'Q1' | 'Q2' | 'Q3'; readonly centre: number }[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i] as TextItem;
+    const next = words[i + 1];
+    if (word.str === 'Q1' && next !== undefined && /^\dºG$/.test(next.str)) {
+      columns.push({ name: 'Q1', centre: (word.x + next.x + next.width) / 2 });
+      i++;
+    } else if (/^Q1G\d$/.test(word.str)) columns.push({ name: 'Q1', centre: centre(word) });
+    else if (word.str === 'Q2' || word.str === 'Q3') columns.push({ name: word.str, centre: centre(word) });
+  }
+  if (columns.filter((column) => column.name === 'Q1').length !== 2 || !columns.some((column) => column.name === 'Q2') || !columns.some((column) => column.name === 'Q3')) {
+    throw new ChrononParseError('Qualifying header without the Q1 groups, Q2 and Q3', { page: header.page, line: lineText(header.items) });
+  }
+  const rows: ChrononQualifyingRow[] = [];
+  for (const line of lines.slice(headerAt + 1)) {
+    if (line.page !== header.page && lineText(line.items).startsWith('Pos # Driver')) continue;
+    const [pos, car, ...rest] = line.items;
+    if (pos === undefined || car === undefined || !/^\d{1,2}$/.test(pos.str) || !/^\d{1,3}$/.test(car.str)) continue;
+    const times = rest.filter((word) => isClock(word.str));
+    const best: Record<'Q1' | 'Q2' | 'Q3', number | null> = { Q1: null, Q2: null, Q3: null };
+    for (const time of times) {
+      const column = [...columns].sort((a, b) => Math.abs(a.centre - centre(time)) - Math.abs(b.centre - centre(time)))[0];
+      if (column === undefined) continue;
+      if (best[column.name] !== null) throw new ChrononParseError(`Two ${column.name} times in one row`, { page: line.page, line: lineText(line.items) });
+      best[column.name] = parseClock(time.str);
+    }
+    rows.push({ position: Number(pos.str), carNumber: car.str, q1Sec: best.Q1, q2Sec: best.Q2, q3Sec: best.Q3 });
+  }
+  if (rows.length === 0) throw new ChrononParseError('Qualifying sheet without rows', { page: header.page });
+  rows.forEach((row, index) => {
+    if (row.position !== index + 1) throw new ChrononParseError(`Qualifying positions out of order at ${row.position}`, { page: header.page });
+  });
+  return rows;
+}
+
+/** QF rows → the debrief's qualifying order: the last segment a car ran and its time there. */
+export function toQualifyingRows(rows: readonly ChrononQualifyingRow[]): QualifyingRow[] {
+  return rows.map((row) => {
+    const segment = row.q3Sec !== null ? 'Q3' : row.q2Sec !== null ? 'Q2' : 'Q1';
+    return { driver: row.carNumber, position: row.position, segment, bestSec: segment === 'Q3' ? row.q3Sec : segment === 'Q2' ? row.q2Sec : row.q1Sec };
+  });
+}
+
 export function parseAnnouncements(items: readonly TextItem[]): string[] {
   const out: string[] = [];
   let open = false;

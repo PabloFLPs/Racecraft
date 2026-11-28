@@ -15,6 +15,7 @@ import {
 } from '../core/race/timing.ts';
 import { DEBRIEF_SCHEMA_VERSION, type ClassificationRow, type Debrief, type Driver, type PitStop, type SeriesNote, type Stint } from '../core/race/types.ts';
 import { DebriefError } from './build-debrief.ts';
+import type { QualifyingRow } from '../core/race/qualifying.ts';
 
 export interface TimingEntry {
   /** The car's code everywhere in the dataset (Stock Car: the car number, "73"). */
@@ -57,6 +58,8 @@ export interface TimingRaceInput {
   readonly teamOrder?: readonly string[];
   /** The stewards' notes as printed (Chronon results sheet), one per note. */
   readonly stewardsNotes: readonly string[];
+  /** The final qualifying classification, when published; null otherwise. */
+  readonly qualifying?: readonly QualifyingRow[] | null;
 }
 
 /**
@@ -193,7 +196,7 @@ export function buildTimingDebrief(input: TimingRaceInput, generatedAt: Date): D
     telemetry: null,
     corners: [],
     setupFingerprint: null,
-    qualifying: null,
+    qualifying: input.qualifying ?? null,
     tyreWear: null,
     weather: null,
     raceControl: [],
