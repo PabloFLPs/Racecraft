@@ -1,6 +1,6 @@
 ---
-// Experimentos hub: what lives outside the F1 debrief and lab, each kept separate (Stock Car timing,
-// circuit relief from terrain). URLs describe the content (/stock-car/, /circuitos/), so an experiment
+// Experimentos hub: what lives outside the F1 debrief and lab, on three shelves: racing timing, the
+// circuit's relief, live weather. URLs describe the content (/stock-car/, /circuitos/), so an experiment
 // that graduates keeps its address.
 import Base from '../../../layouts/Base.astro';
 import { reliefPages, stockCarRaces } from '../../../lib/experiments.ts';
@@ -19,30 +19,58 @@ const e = t.experiments;
 const races = await stockCarRaces();
 const reliefs = await reliefPages();
 const sessions = await notSoStockSessions();
-const entries = [
-  ...(reliefs.some(({ slug }) => slug.startsWith('curvelo')) ? [{ href: localePath(locale, '/circuito-dos-cristais/'), title: t.cristais.hub.title, lede: t.cristais.hub.lede, detail: '', source: t.cristais.subtitle, id: 'cristais' }] : []),
-  ...(races.length > 0 ? [{ href: localePath(locale, '/stock-car/'), title: e.stockCar.title, lede: e.stockCar.lede, detail: e.stockCar.count(races.length), source: t.stockCar.source, id: 'stock-car' }] : []),
-  ...(sessions.length > 0 ? [{ href: localePath(locale, '/not-so-stock/'), title: e.notSoStock.title, lede: e.notSoStock.lede, detail: e.notSoStock.count(sessions.length), source: t.notSoStock.source, id: 'not-so-stock' }] : []),
-  ...reliefs.map(({ slug, page }) => ({ href: localePath(locale, `/circuitos/${slug}/`), title: t.relief.title(page.meta.circuitName), lede: e.relief.lede, detail: '', source: t.relief.source, id: `relief-${slug}` })),
-];
+type Entry = { readonly href: string; readonly title: string; readonly lede: string; readonly detail: string; readonly source: string; readonly id: string };
+const hasCristais = reliefs.some(({ slug }) => slug.startsWith('curvelo'));
+// Three shelves (Pablo, 2026-11-28): racing timing, the circuit's relief, and live weather.
+const categories: readonly { readonly id: string; readonly title: string; readonly lede: string; readonly entries: readonly Entry[] }[] = [
+  {
+    id: 'racing', ...e.categories.racing,
+    entries: [
+      ...(sessions.length > 0 ? [{ href: localePath(locale, '/not-so-stock/'), title: e.notSoStock.title, lede: e.notSoStock.lede, detail: e.notSoStock.count(sessions.length), source: t.notSoStock.source, id: 'not-so-stock' }] : []),
+      ...(races.length > 0 ? [{ href: localePath(locale, '/stock-car/'), title: e.stockCar.title, lede: e.stockCar.lede, detail: e.stockCar.count(races.length), source: t.stockCar.source, id: 'stock-car' }] : []),
+    ],
+  },
+  {
+    id: 'relief', ...e.categories.relief,
+    entries: [
+      ...(hasCristais ? [{ href: localePath(locale, '/circuito-dos-cristais/'), title: t.cristais.hub.title, lede: t.cristais.hub.lede, detail: '', source: t.cristais.subtitle, id: 'cristais' }] : []),
+      ...reliefs.map(({ slug, page }) => ({ href: localePath(locale, `/circuitos/${slug}/`), title: t.relief.title(page.meta.circuitName), lede: e.relief.lede, detail: '', source: t.relief.source, id: `relief-${slug}` })),
+    ],
+  },
+  {
+    id: 'weather', ...e.categories.weather,
+    entries: hasCristais ? [{ href: localePath(locale, '/circuito-dos-cristais/radar/'), title: e.radar.title, lede: e.radar.lede, detail: '', source: e.radar.source, id: 'radar' }] : [],
+  },
+].filter((category) => category.entries.length > 0);
 ---
 <Base locale={locale} title={e.title} description={e.lede} dataCredit={e.footer} image={cardImagePath(locale, 'experimentos')}>
   <header class="pt-6">
     <h1 class="display mt-2 text-4xl sm:text-5xl md:text-7xl">{e.title}</h1>
     <p class="measure mt-3">{e.lede}</p>
   </header>
-  {entries.length === 0 ? <p class="note mt-8">{e.empty}</p> : (
-    <ul class="mt-8 grid gap-6 md:grid-cols-2" data-experiments>
-      {entries.map((entry) => (
-        <li data-experiment={entry.id}>
-          <a class="group block h-full border-l-2 border-line py-1 pl-4 no-underline hover:border-accent" href={entry.href}>
-            <span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent">{e.badge}</span>
-            <span class="heading mt-2 block text-2xl decoration-accent decoration-2 group-hover:underline">{entry.title}</span>
-            <span class="measure mt-2 block text-fog">{entry.lede}</span>
-            <span class="mt-2 block text-sm font-semibold">{entry.source}{entry.detail !== '' && <span class="font-normal text-fog"> · {entry.detail}</span>}</span>
-          </a>
-        </li>
+  {categories.length === 0 ? <p class="note mt-8">{e.empty}</p> : (
+    <>
+      <nav class="mt-6 flex flex-wrap gap-2" aria-label={e.title}>
+        {categories.map((category) => <a class="rounded-full border border-line px-3 py-1.5 text-sm no-underline hover:border-accent" href={`#${category.id}`}>{category.title}</a>)}
+      </nav>
+      {categories.map((category) => (
+        <section class="mt-10 scroll-mt-24" id={category.id} data-category={category.id}>
+          <h2 class="heading text-3xl">{category.title}</h2>
+          <p class="mt-1 text-fog">{category.lede}</p>
+          <ul class="mt-5 grid gap-6 md:grid-cols-2" data-experiments>
+            {category.entries.map((entry) => (
+              <li data-experiment={entry.id}>
+                <a class="group block h-full border-l-2 border-line py-1 pl-4 no-underline hover:border-accent" href={entry.href}>
+                  <span class="inline-block rounded-full border border-accent px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-accent">{e.badge}</span>
+                  <span class="heading mt-2 block text-2xl decoration-accent decoration-2 group-hover:underline">{entry.title}</span>
+                  <span class="measure mt-2 block text-fog">{entry.lede}</span>
+                  <span class="mt-2 block text-sm font-semibold">{entry.source}{entry.detail !== '' && <span class="font-normal text-fog"> · {entry.detail}</span>}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </>
   )}
 </Base>
