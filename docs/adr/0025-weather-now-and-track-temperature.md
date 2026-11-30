@@ -37,3 +37,36 @@ the agent's choices.
   ±6 °C in steady sun: ~60 %; worse right after rain (no evaporative cooling, no wet track in the model).
 - Calibration is ROADMAP 8.13: Audace Tech publishes measured "Temperaturas de pista" for Stock Car rounds;
   comparing them with this model on the archive weather of those days would fix the constants.
+
+## Addendum (2026-11-29): calibrated against measured track temperatures; shown on the Stock Car pages
+
+Pablo asked for ROADMAP 8.13. Status: proposed (constants, sources, display).
+
+- **Measurements:** Audace Tech's page crono.audacetech.com.br/temperaturas/ publishes, per event day, a CSV
+  of three track sensors (SF, IM1, IM2), one reading a minute (indice.json lists the days). 2026: 11 Stock
+  Car events, 9 circuits, 35 usable days, 744 half-hour means.
+- **Weather for the fit:** Open-Meteo's archived best-match forecast (what the live radar page reads), the
+  day before as spin-up, exactly as the page runs it.
+- **Result (grid over absorptivity 0.80–0.95, near-ground wind 0.5–1.0, deep conduction 5–12 W/m²K):**
+
+  | | RMSE | mean abs. error | within ±6 °C |
+  |---|---|---|---|
+  | literature constants (0.90 / 0.75 / 8) | 5.38 °C | 3.81 °C | 79 % |
+  | fitted (0.85 / 0.50 / 12) | 4.81 °C | 3.46 °C | 82 % |
+  | leave-one-event-out (refit without each event) | 5.05 °C | | |
+
+  Every fold chose wind 0.5 and deep 12, absorptivity 0.80–0.85: stable, not noise-fitting.
+- **Curvelo:** on its 7 days the all-circuit fit reads 1.8 °C low; absorptivity 0.90 there gives RMSE 3.95 °C,
+  84 % within ±6 (0.95: 3.94, 88 %; 0.90 chosen as the smaller step from the global fit). Stored per circuit
+  (`asphaltAbsorptivity`, places.ts and STOCK_CAR_PLACES).
+- **Tried and dropped:** a wet-track cooling term driven by the model's rain made it worse (RMSE 5.1–6.0):
+  the model's rain timing is too uncertain. The worst days are ones the weather model got wrong (Cuiabá
+  2026-06-20/21: forecast clear, track 25–32 °C; Velopark 2026-11-14/15: rain), errors of 10–17 °C there.
+- **Stock Car pages:** a "Track and weather" section per race: the measured track temperature over the race
+  window (first car's start of lap 1 to the last crossing, from the timing sheets), Racecraft's estimate for
+  the same window (ECMWF IFS archive weather, the day before as spin-up) and the difference, and the model
+  weather as on the Not So Stock page. Readings are downloaded once into `.cache/track-temps/` (fetch script
+  and `npm run data`), never served; the section links Audace Tech. A missing day or model is a warning,
+  not a failure. Debrief schema 21 (`timingOnly.conditions`).
+- **Reproduce:** `node scripts/calibrate-track-temperature.ts` (race days, ECMWF IFS archive: close to, not
+  identical with, the numbers above, which used every event day and the best-match archive).

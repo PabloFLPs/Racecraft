@@ -163,6 +163,32 @@ export const CHRONON_RACES: readonly ChrononRace[] = [
   },
 ];
 
+/** Where a circuit is, for weather and track temperature (ADR 0025 addendum). */
+export interface CircuitPlace {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly timezone: string;
+  /** The circuit's own fitted asphalt absorptivity, where measured days allowed a fit. */
+  readonly asphaltAbsorptivity?: number;
+}
+
+/**
+ * Circuit centres by round slug without its number. Curvelo: the full layout's centreline (places.ts);
+ * the others: OpenStreetMap (Nominatim) objects for each autódromo, looked up on 2026-11-29. The weather
+ * model's grid is 9 km, so a few hundred metres do not matter.
+ */
+export const STOCK_CAR_PLACES: Readonly<Record<string, CircuitPlace>> = {
+  curvelo: { latitude: -18.8058, longitude: -44.408, timezone: 'America/Sao_Paulo', asphaltAbsorptivity: 0.9 },
+  cascavel: { latitude: -24.9815, longitude: -53.3813, timezone: 'America/Sao_Paulo' },
+  interlagos: { latitude: -23.7018, longitude: -46.6969, timezone: 'America/Sao_Paulo' },
+  goiania: { latitude: -16.7186, longitude: -49.1924, timezone: 'America/Sao_Paulo' },
+  cuiaba: { latitude: -15.4522, longitude: -56.0828, timezone: 'America/Cuiaba' },
+  velocitta: { latitude: -22.2889, longitude: -46.8483, timezone: 'America/Sao_Paulo' },
+  'santa-cruz-do-sul': { latitude: -29.8003, longitude: -52.4364, timezone: 'America/Sao_Paulo' },
+  velopark: { latitude: -29.8245, longitude: -51.3226, timezone: 'America/Sao_Paulo' },
+};
+export const racePlace = (race: ChrononRace): CircuitPlace | null => STOCK_CAR_PLACES[race.roundSlug.replace(/-\d+$/, '')] ?? null;
+
 export const USER_AGENT = 'Racecraft/0 (non-commercial fan project; one download per file; https://github.com/PabloFLPs)';
 
 export const fileName = (url: string): string => url.slice(url.lastIndexOf('/') + 1);

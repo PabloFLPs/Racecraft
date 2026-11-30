@@ -327,6 +327,18 @@ export const en: Messages = {
     radar: { title: 'Live rain radar', lede: 'The last 2 hours of rain around Circuito dos Cristais, looping, zooming from the region down to the track.', source: 'Radar: RainViewer · Map: OpenStreetMap' },
   },
   stockCar: {
+    conditions: {
+      title: 'Track and weather',
+      lede: 'The track temperature Audace Tech measured during the race, Racecraft’s estimate for the same window, and the weather according to a weather model.',
+      window: (from: string, to: string) => `Race from ${from} to ${to} (local time, from the timing sheets).`,
+      measured: (mean: string, min: string, max: string, sensors: string) => `Measured track: ${mean} °C on average, ${min} to ${max} °C (mean of sensors ${sensors}).`,
+      estimated: (mean: string, min: string, max: string) => `Racecraft’s estimate: ${mean} °C on average, ${min} to ${max} °C.`,
+      difference: (delta: string) => `Estimate minus measurement: ${delta} °C on average.`,
+      noMeasured: 'No published track temperature readings for this race.',
+      source: 'Measured track temperature:',
+      sourceLink: 'Audace Tech',
+      estimateNote: 'The estimate is the one the Circuito dos Cristais radar uses: a layer of asphalt heated by the sun and cooled by the air, the wind and the sky, from the weather model’s data. Over the 35 measured days of 2026 its mean error was 3.5 °C.',
+    },
     badge: 'Experimental',
     index: {
       title: 'Stock Car Pro Series',
@@ -524,7 +536,7 @@ export const en: Messages = {
         clouds: (pct: string) => `clouds ${pct}%`,
         updated: (time: string) => `Weather model (Open-Meteo), data for ${time}; refreshes itself.`,
         failed: 'Current weather didn’t answer just now; the radar keeps working.',
-        method: 'Track temperature: a physical estimate, not a measurement. A layer of asphalt heated by the sun that loses heat to the air (more with wind), to the sky (more under a clear sky) and to the pavement below, worked out minute by minute from the model’s data since yesterday. About ±6 °C; not yet compared with a thermometer at the track.',
+        method: 'Track temperature: a physical estimate, not a measurement. A layer of asphalt heated by the sun that loses heat to the air (more with wind), to the sky (more under a clear sky) and to the pavement below, worked out minute by minute from the model’s data since yesterday. Checked against Audace Tech’s measured track temperatures on 35 Stock Car days in 2026 (9 circuits): mean error 3.5 °C, 82% of readings within 6 °C (Curvelo: 84%). It misses most when the weather model misses clouds or rain.',
         kinds: { clear: 'Clear', mostlyClear: 'Mostly clear', partlyCloudy: 'Partly cloudy', overcast: 'Overcast', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', heavyRain: 'Heavy rain', showers: 'Showers', thunderstorm: 'Thunderstorm', snow: 'Snow', unknown: '—' },
         compass: { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SW: 'SW', W: 'W', NW: 'NW' },
         beaufort: ['calm', 'light air', 'light breeze', 'gentle breeze', 'moderate breeze', 'fresh breeze', 'strong breeze', 'near gale', 'gale', 'strong gale', 'storm', 'violent storm', 'hurricane force'],
@@ -566,7 +578,7 @@ export const en: Messages = {
     notes: (model: string, km: number, lat: string, lon: string) => [
       `${model} model, ~${km} km grid, nearest point at ${lat}, ${lon}: a lone shower over the track may not show.`,
       'Values on the hour; rain is the total of the hour before.',
-      'No asphalt temperature: no open model computes it for a track.',
+      'The model gives no asphalt temperature; Racecraft’s estimate is on the Circuito dos Cristais radar and on the Stock Car races.',
     ],
     source: 'Weather data:',
     sourceLink: 'Open-Meteo.com (CC BY 4.0)',

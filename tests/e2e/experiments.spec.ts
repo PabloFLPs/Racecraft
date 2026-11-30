@@ -80,6 +80,28 @@ test.describe('Stock Car debriefs (experimental)', () => {
     await expect(page.locator('[data-results-revised]')).toHaveCount(0);
   });
 
+  test('round 6 main race: laps from the CSV (no start columns, the note says why); a disqualified car is listed as DQ', async ({ page }) => {
+    await openOrSkip(page, '/stock-car/2026/velocitta-6/corrida-2/');
+    await expect(page.locator('[data-laps-from-csv]')).toContainText('CSV');
+    await expect(page.locator('#classification thead')).not.toContainText('Largada');
+    await expect(page.locator('#classification tbody tr').first()).toContainText('Felipe Baptista');
+    await expect(page.locator('#classification tbody tr[data-driver="12"]')).toContainText('Desclassificado (DQ)');
+  });
+
+  test('track and weather: measured track temperature, the estimate beside it, and the model weather', async ({ page }) => {
+    await openOrSkip(page, '/stock-car/2026/curvelo-8/corrida-2/');
+    const conditions = page.locator('[data-conditions]');
+    test.skip((await conditions.count()) === 0, 'no weather or track temperatures in this build (data step offline without caches)');
+    await expect(conditions).toContainText(/Corrida das \d{2}:\d{2} às \d{2}:\d{2}/);
+    const measured = conditions.locator('[data-track-measured]');
+    if (!(await measured.textContent())?.startsWith('Sem leituras')) {
+      await expect(measured).toContainText(/Pista medida: \d+ °C em média, de \d+ a \d+ °C \(média dos sensores SF, IM1, IM2\)/);
+      await expect(conditions.locator('a[href="http://crono.audacetech.com.br/temperaturas/"]')).toHaveCount(1);
+    }
+    if ((await conditions.locator('[data-track-estimated]').count()) > 0) await expect(conditions.locator('[data-track-estimated]')).toContainText('Estimativa da Racecraft');
+    await expect(page.locator('nav').getByRole('link', { name: 'Pista e tempo' })).toHaveCount(1);
+  });
+
   test('phones: no sideways scroll', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'phone layout only');
     await openOrSkip(page, MAIN);
@@ -195,7 +217,7 @@ test.describe('Not So Stock (experimental)', () => {
     await expect(weather.locator('[data-weather-hours] tbody tr')).toHaveCount(4);
     await expect(weather.locator('[data-weather-crosscheck]')).toContainText('ERA5');
     await expect(weather.locator('[data-weather-source] a')).toHaveAttribute('href', 'https://open-meteo.com/');
-    await expect(weather).toContainText('Sem temperatura do asfalto');
+    await expect(weather).toContainText('O modelo não dá a temperatura do asfalto');
   });
 
   test('the index and the hub lead to it; the header marks the section', async ({ page }) => {

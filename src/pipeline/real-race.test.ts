@@ -54,7 +54,7 @@ describe.skipIf(!cached)('São Paulo GP 2026 (cached real data)', async () => {
     // Hash of this debrief built at v0.28.0 (schema 13), before `series` existed. A later, deliberate
     // change to an F1 analysis changes it too: update the hash and say why in the commit.
     const { schemaVersion, series, weather, ...rest } = debrief;
-    expect(schemaVersion).toBe(20);
+    expect(schemaVersion).toBe(21);
     expect(series).toBe('f1');
     // Schema 17 only added this field; the 0 °C sensor dropouts are not in the medians.
     expect(weather).toEqual({ trackTempC: 24.8, airTempC: 16.1, trackTempMinC: 20, trackTempMaxC: 43.6, samples: 159 });

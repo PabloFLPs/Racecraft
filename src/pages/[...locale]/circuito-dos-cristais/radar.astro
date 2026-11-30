@@ -30,7 +30,7 @@ const track = await radarTrack();
     <p class="measure mt-3">{r.lede}</p>
   </header>
   <section class="mt-6" id="radar" aria-label={r.title}>
-    <RainRadar client:load locale={locale} latitude={CRISTAIS.latitude} longitude={CRISTAIS.longitude} track={track} />
+    <RainRadar client:load locale={locale} latitude={CRISTAIS.latitude} longitude={CRISTAIS.longitude} absorptivity={CRISTAIS.asphaltAbsorptivity} track={track} />
     <ul class="note mt-4 list-disc space-y-1 pl-5">{r.notes.map((note) => <li>{note}</li>)}</ul>
     <p class="mt-2 text-sm font-semibold" data-radar-credit>{r.credit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.rainviewer.com/" rel="noopener">{r.creditLink}</a> · {r.mapCredit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://www.openstreetmap.org/copyright" rel="noopener">{r.mapCreditLink}</a> · {r.weatherCredit} <a class="inline-block py-2 font-normal underline decoration-accent decoration-2 underline-offset-4" href="https://open-meteo.com/" rel="noopener">{r.weatherCreditLink}</a></p>
   </section>

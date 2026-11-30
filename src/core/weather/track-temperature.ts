@@ -3,8 +3,10 @@
 // top layer of asphalt that the sun heats and that loses heat to the air (convection, more with wind),
 // to the sky (long-wave radiation, more under a clear sky) and to the pavement below it. It is stepped
 // minute by minute through the last day of hourly data, so the morning warm-up and the evening lag show.
-// Uncertainty: about ±6 °C (constants from the literature, not calibrated against a thermometer at the
-// track; ROADMAP 8.13).
+// Calibrated (ADR 0025 addendum, 2026-11-29) against Audace Tech's measured track temperatures on 35
+// Stock Car race days at 9 circuits in 2026: mean absolute error 3.5 °C, 82 % of half-hour readings
+// within ±6 °C (leave-one-event-out RMSE 5.1 °C, from 5.4 uncalibrated). Worst when the weather model
+// misses clouds or rain.
 
 /** One hour of model weather, as Open-Meteo gives it. */
 export interface SurfaceForcing {
@@ -19,20 +21,27 @@ export interface SurfaceForcing {
 }
 
 export const TRACK_TEMPERATURE_MODEL = {
-  /** Share of sunlight that aged asphalt absorbs (albedo ~0.1). */
-  absorptivity: 0.9,
+  /** Share of sunlight the asphalt absorbs: fitted, all circuits (0.80–0.85 in every cross-validation fold). */
+  absorptivity: 0.85,
   /** Long-wave emissivity of asphalt. */
   emissivity: 0.93,
   /** Heat capacity of the top 5 cm: 2,300 kg/m³ × 920 J/(kg·K) × 0.05 m. */
   layerJPerM2K: 2300 * 920 * 0.05,
-  /** Conduction to the pavement below: k 1.2 W/(m·K) over 0.15 m. */
-  deepWPerM2K: 1.2 / 0.15,
+  /** Conduction to the pavement below: fitted (12 in every fold; k 1.2 W/(m·K) over ~0.1 m). */
+  deepWPerM2K: 12,
   /** Convective coefficient h = a + b·v (v in m/s near the ground). */
   convection: { a: 5.7, b: 3.8 },
-  /** Wind near the track surface as a share of the 10 m wind (open, flat ground). */
-  windNearGround: 0.75,
+  /** Wind near the track surface as a share of the 10 m wind: fitted (0.5 in every fold). */
+  windNearGround: 0.5,
   stepSec: 60,
 } as const;
+
+/** The fitted constants a circuit or a calibration run may override. */
+export interface ModelOptions {
+  readonly absorptivity?: number;
+  readonly windNearGround?: number;
+  readonly deepWPerM2K?: number;
+}
 
 const SIGMA = 5.670374419e-8;
 const K = 273.15;
@@ -46,8 +55,8 @@ export function skyTemperatureK(airC: number, cloudPct: number): number {
 }
 
 /** Net heat into the top layer, W/m², at surface temperature `surfaceC`. */
-export function netHeatFlux(surfaceC: number, forcing: Omit<SurfaceForcing, 'timeSec'>, deepC: number): number {
-  const m = TRACK_TEMPERATURE_MODEL;
+export function netHeatFlux(surfaceC: number, forcing: Omit<SurfaceForcing, 'timeSec'>, deepC: number, options: ModelOptions = {}): number {
+  const m = { ...TRACK_TEMPERATURE_MODEL, ...options };
   const wind = (Math.max(0, forcing.windKmh) / 3.6) * m.windNearGround;
   const absorbed = m.absorptivity * Math.max(0, forcing.shortwaveWm2);
   const convection = (m.convection.a + m.convection.b * wind) * (surfaceC - forcing.airC);
@@ -89,8 +98,9 @@ export interface TrackTemperaturePoint { readonly timeSec: number; readonly trac
  * The deep pavement sits at the day's mean surface temperature (the classic result for a daily heat
  * cycle), found by running the model twice: first with the mean air temperature, then with the mean
  * surface temperature of that first run. The first hours are a spin-up: start the data a day early.
+ * `options`: a circuit's own absorptivity where fitted (places.ts), or a calibration run's constants.
  */
-export function trackTemperatureSeries(hours: readonly SurfaceForcing[], everySec = 900): TrackTemperaturePoint[] {
+export function trackTemperatureSeries(hours: readonly SurfaceForcing[], everySec = 900, options: ModelOptions = {}): TrackTemperaturePoint[] {
   if (hours.length < 2) return [];
   const sorted = [...hours].sort((a, b) => a.timeSec - b.timeSec);
   const start = (sorted[0] as SurfaceForcing).timeSec;
@@ -101,7 +111,7 @@ export function trackTemperatureSeries(hours: readonly SurfaceForcing[], everySe
     let surface = (sorted[0] as SurfaceForcing).airC;
     for (let t = start; t <= end; t += m.stepSec) {
       if ((t - start) % everySec === 0) points.push({ timeSec: t, trackC: Math.round(surface * 10) / 10 });
-      surface += (netHeatFlux(surface, forcingAt(sorted, t), deepC) * m.stepSec) / m.layerJPerM2K;
+      surface += (netHeatFlux(surface, forcingAt(sorted, t), deepC, options) * m.stepSec) / m.layerJPerM2K;
     }
     return points;
   };

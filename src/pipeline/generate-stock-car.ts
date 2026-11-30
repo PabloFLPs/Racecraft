@@ -2,13 +2,20 @@
 // Debrief, on every `npm run data`. Parse problems throw ChrononParseError (reported
 // by the CLI); lap counts that differ between the sheets are kept in the dataset, not hidden.
 
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildTimingDebrief } from '../application/build-timing-debrief.ts';
 import type { Debrief, SeriesNote } from '../core/race/types.ts';
-import { type ChrononResult, joinAnnouncementLines, lapCountMismatches, parseAnnouncements, parseLapChart, parseLapSheet, parseQualifying, parseResults, readTextItems, toQualifyingRows, toTimingSession } from './adapters/chronon-pdf.ts';
+import { type ChrononLapSheet, type ChrononResult, joinAnnouncementLines, lapCountMismatches, parseAnnouncements, parseLapChart, parseLapSheet, parseQualifying, parseResults, readTextItems, toQualifyingRows, toTimingSession } from './adapters/chronon-pdf.ts';
 import { parseLapsCsv } from './adapters/chronon-csv.ts';
-import { chrononCachePath, type ChrononRace, isCsv } from './source/chronon.ts';
+import { parseTrackTemperatureCsv } from './adapters/audace-temperatures.ts';
+import { readOpenMeteoDay } from './adapters/open-meteo.ts';
+import { chrononCachePath, type ChrononRace, isCsv, racePlace } from './source/chronon.ts';
+import { trackTemperatureCachePath } from './source/audace-temperatures.ts';
+import { DataSourceError } from './source/client.ts';
+import { openMeteoDay, WEATHER_MODELS } from './source/open-meteo.ts';
+import { raceConditions, type RaceConditions } from '../core/weather/race-conditions.ts';
+import type { WeatherSeries } from '../core/weather/session-weather.ts';
 
 export const CHRONON_CREDIT = 'Chronon (cronometragem oficial da Stock Car Pro Series)';
 
@@ -41,7 +48,64 @@ export function droppedInRevision(original: readonly ChrononResult[], revised: r
   });
 }
 
-export async function generateStockCarDebrief(race: ChrononRace, cacheDir: string, generatedAt: Date, teamOrder?: readonly string[]): Promise<Debrief> {
+/** Local time of day the race ran: the first car's start of lap 1 to the last crossing; null without times. */
+export function raceWindow(sheet: ChrononLapSheet): { readonly fromS: number; readonly toS: number } | null {
+  const starts = sheet.cars.flatMap((car) => {
+    const first = car.laps[0];
+    return first?.timeOfDaySec == null || first.lapTimeSec == null ? [] : [first.timeOfDaySec - first.lapTimeSec];
+  });
+  const ends = sheet.cars.flatMap((car) => car.laps.flatMap((lap) => (lap.timeOfDaySec == null ? [] : [lap.timeOfDaySec])));
+  return starts.length === 0 || ends.length === 0 ? null : { fromS: Math.round(Math.min(...starts)), toS: Math.round(Math.max(...ends)) };
+}
+
+const dayBefore = (dateIso: string): string => new Date(Date.parse(`${dateIso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
+
+export interface ConditionsOptions {
+  readonly offline: boolean;
+  readonly warn: (message: string) => void;
+}
+
+/**
+ * Weather (Open-Meteo, the race day and the day before) and track temperature (Audace Tech's readings,
+ * when cached; Racecraft's estimate) over the race. Anything that can't be had is left out and reported.
+ */
+export async function stockCarConditions(race: ChrononRace, sheet: ChrononLapSheet, cacheDir: string, options: ConditionsOptions): Promise<RaceConditions | null> {
+  const circuit = racePlace(race);
+  const window = raceWindow(sheet);
+  if (circuit === null || window === null) return null;
+  const label = `${race.year} ${race.roundSlug}/${race.raceSlug}`;
+  const series: WeatherSeries[] = [];
+  for (const { model, gridKm } of WEATHER_MODELS) {
+    try {
+      series.push(readOpenMeteoDay(await openMeteoDay(cacheDir, circuit, race.dateIso, model, options.offline), model, gridKm, race.dateIso));
+    } catch (error: unknown) {
+      if (!(error instanceof DataSourceError)) throw error;
+      options.warn(`weather ${model} for stock-car ${label} left out: ${error.message}`);
+    }
+  }
+  let previousDay: WeatherSeries | null = null;
+  const preferred = WEATHER_MODELS[0];
+  const before = dayBefore(race.dateIso);
+  try {
+    previousDay = readOpenMeteoDay(await openMeteoDay(cacheDir, circuit, before, preferred.model, options.offline), preferred.model, preferred.gridKm, before);
+  } catch (error: unknown) {
+    if (!(error instanceof DataSourceError)) throw error;
+    options.warn(`weather ${preferred.model} for the day before stock-car ${label} left out (no track estimate): ${error.message}`);
+  }
+  const csvPath = trackTemperatureCachePath(cacheDir, race.dateIso);
+  const readings = (await exists(csvPath)) ? parseTrackTemperatureCsv(await readFile(csvPath, 'utf8'), csvPath) : null;
+  const conditions = raceConditions({
+    ...window,
+    series,
+    previousDay,
+    readings,
+    model: circuit.asphaltAbsorptivity === undefined ? {} : { absorptivity: circuit.asphaltAbsorptivity },
+  });
+  return conditions.weather === null && conditions.trackMeasured === null && conditions.trackEstimated === null ? null : conditions;
+}
+
+export async function generateStockCarDebrief(race: ChrononRace, cacheDir: string, generatedAt: Date, teamOrder?: readonly string[], conditionsOptions?: ConditionsOptions): Promise<Debrief> {
   const lapPath = chrononCachePath(cacheDir, race.year, race.lapSheetUrl);
   const fromCsv = isCsv(race.lapSheetUrl);
   // The CSV export has the same lap table as the PDF but no lap chart (ADR 0017 addendum 2026-11-28 (2)).
@@ -58,6 +122,7 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
     ...(fromCsv ? [{ code: 'laps-from-csv' } as const] : []),
     ...(race.laterRevisionUrl === undefined ? [] : [{ code: 'results-revised-later', url: race.laterRevisionUrl, dropped: droppedInRevision(results, parseResults(await readTextItems(chrononCachePath(cacheDir, race.year, race.laterRevisionUrl)))) } as const]),
   ];
+  const conditions = conditionsOptions === undefined ? null : await stockCarConditions(race, sheet, cacheDir, conditionsOptions);
   const qualifying = race.qualifyingUrl === undefined ? null : toQualifyingRows(parseQualifying(await readTextItems(chrononCachePath(cacheDir, race.year, race.qualifyingUrl))));
   return buildTimingDebrief({
     series: 'stock-car',
@@ -77,6 +142,7 @@ export async function generateStockCarDebrief(race: ChrononRace, cacheDir: strin
     startOrder: chart?.byLap[0] ?? null,
     notes,
     qualifying,
+    conditions,
     lapCountMismatches: lapCountMismatches(sheet, results).map((row) => ({ driver: row.carNumber, lapSheet: row.lapSheet, results: row.results })),
     ...(teamOrder === undefined ? {} : { teamOrder }),
     stewardsNotes: joinAnnouncementLines(parseAnnouncements(resultItems)),

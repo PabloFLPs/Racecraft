@@ -331,6 +331,18 @@ export const ptBr = {
     radar: { title: 'Radar de chuva ao vivo', lede: 'As últimas 2 horas de chuva em volta do Circuito dos Cristais, em loop, com zoom da região até a pista.', source: 'Radar: RainViewer · Mapa: OpenStreetMap' },
   },
   stockCar: {
+    conditions: {
+      title: 'Pista e tempo',
+      lede: 'A temperatura da pista medida pela Audace Tech durante a corrida, a estimativa da Racecraft para a mesma janela e o tempo segundo um modelo meteorológico.',
+      window: (from: string, to: string) => `Corrida das ${from} às ${to} (horário local, pelas folhas de tempo).`,
+      measured: (mean: string, min: string, max: string, sensors: string) => `Pista medida: ${mean} °C em média, de ${min} a ${max} °C (média dos sensores ${sensors}).`,
+      estimated: (mean: string, min: string, max: string) => `Estimativa da Racecraft: ${mean} °C em média, de ${min} a ${max} °C.`,
+      difference: (delta: string) => `Estimativa menos medição: ${delta} °C na média.`,
+      noMeasured: 'Sem leituras de temperatura da pista publicadas para esta corrida.',
+      source: 'Temperatura da pista medida:',
+      sourceLink: 'Audace Tech',
+      estimateNote: 'A estimativa é a mesma do radar do Circuito dos Cristais: uma camada de asfalto aquecida pelo sol e esfriada pelo ar, pelo vento e pelo céu, com os dados do modelo meteorológico. Nos 35 dias de 2026 com medição, errou em média 3,5 °C.',
+    },
     badge: 'Experimental',
     index: {
       title: 'Stock Car Pro Series',
@@ -528,7 +540,7 @@ export const ptBr = {
         clouds: (pct: string) => `nuvens ${pct}%`,
         updated: (time: string) => `Modelo meteorológico (Open-Meteo), dados de ${time}; atualiza sozinho.`,
         failed: 'O tempo atual não respondeu agora; o radar segue funcionando.',
-        method: 'Temperatura da pista: estimativa física, não medição. Uma camada de asfalto aquecida pelo sol, que perde calor para o ar (mais com vento), para o céu (mais com céu limpo) e para o piso de baixo, calculada minuto a minuto com os dados do modelo desde ontem. Margem de cerca de ±6 °C; ainda não foi comparada com um termômetro na pista.',
+        method: 'Temperatura da pista: estimativa física, não medição. Uma camada de asfalto aquecida pelo sol, que perde calor para o ar (mais com vento), para o céu (mais com céu limpo) e para o piso de baixo, calculada minuto a minuto com os dados do modelo desde ontem. Conferida com as temperaturas medidas pela Audace Tech em 35 dias de Stock Car em 2026 (9 autódromos): erro médio de 3,5 °C, 82% das leituras a menos de 6 °C (em Curvelo, 84%). Erra mais quando o modelo do tempo erra as nuvens ou a chuva.',
         kinds: { clear: 'Céu limpo', mostlyClear: 'Quase limpo', partlyCloudy: 'Parcialmente nublado', overcast: 'Nublado', fog: 'Nevoeiro', drizzle: 'Garoa', rain: 'Chuva', heavyRain: 'Chuva forte', showers: 'Pancadas de chuva', thunderstorm: 'Trovoada', snow: 'Neve', unknown: '—' },
         compass: { N: 'N', NE: 'NE', E: 'L', SE: 'SE', S: 'S', SW: 'SO', W: 'O', NW: 'NO' },
         beaufort: ['calmaria', 'aragem', 'brisa leve', 'brisa fraca', 'brisa moderada', 'brisa forte', 'vento fresco', 'vento forte', 'ventania', 'ventania forte', 'tempestade', 'tempestade violenta', 'furacão'],
@@ -570,7 +582,7 @@ export const ptBr = {
     notes: (model: string, km: number, lat: string, lon: string) => [
       `Modelo ${model}, grade de ~${km} km, ponto mais próximo em ${lat}, ${lon}: chuva isolada sobre a pista pode não aparecer.`,
       'Valores na hora cheia; a chuva é o total da hora anterior.',
-      'Sem temperatura do asfalto: nenhum modelo aberto a calcula para uma pista.',
+      'O modelo não dá a temperatura do asfalto; a estimativa da Racecraft está no radar do Circuito dos Cristais e nas corridas da Stock Car.',
     ],
     source: 'Dados meteorológicos:',
     sourceLink: 'Open-Meteo.com (CC BY 4.0)',

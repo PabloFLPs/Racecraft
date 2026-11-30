@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { beaufort, compassPoint, type LiveWeather, liveWeatherUrl, readLiveWeather, weatherKind } from '../core/weather/live.ts';
 import { type NearestRain, nearestRain, rainIntensity, type TilePixels, tilesAround } from '../core/weather/nearest-rain.ts';
 import { eastOf, ringStepForScale, TILE_PX } from '../core/weather/radar-window.ts';
-import { trackTemperatureAt, trackTemperatureSeries, warmest } from '../core/weather/track-temperature.ts';
+import { TRACK_TEMPERATURE_MODEL, trackTemperatureAt, trackTemperatureSeries, warmest } from '../core/weather/track-temperature.ts';
 import { i18n, type Locale } from '../i18n/index.ts';
 
 export const RAINVIEWER_MAPS = 'https://api.rainviewer.com/public/weather-maps.json';
@@ -34,6 +34,8 @@ interface Props {
   readonly locale: Locale;
   readonly latitude: number;
   readonly longitude: number;
+  /** The circuit's fitted asphalt absorptivity for the track-temperature estimate (ADR 0025). */
+  readonly absorptivity?: number;
   /** The layout's centreline, simplified (a few hundred points at most). */
   readonly track: { readonly latitude: readonly number[]; readonly longitude: readonly number[] };
 }
@@ -115,7 +117,7 @@ const remember = (on: boolean): void => {
 };
 const reducedMotion = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function RainRadar({ locale, latitude, longitude, track }: Props) {
+export default function RainRadar({ locale, latitude, longitude, track, absorptivity = TRACK_TEMPERATURE_MODEL.absorptivity }: Props) {
   const { t } = i18n(locale);
   const r = t.cristais.radar;
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -177,7 +179,7 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
 
   const ready = state.kind === 'ready';
   const count = ready ? state.frames.length : 0;
-  const trackSeries = useMemo(() => (weather.kind === 'ready' ? trackTemperatureSeries(weather.live.hours) : []), [weather]);
+  const trackSeries = useMemo(() => (weather.kind === 'ready' ? trackTemperatureSeries(weather.live.hours, 900, { absorptivity }) : []), [weather, absorptivity]);
 
   // Refresh the frame list while open; the "minutes ago" label ticks every 30 s.
   useEffect(() => {

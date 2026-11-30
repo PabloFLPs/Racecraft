@@ -2,6 +2,7 @@
 // into the Debrief the experiment pages read (ADR 0016). F1-only blocks are empty or null; the
 // timing-only analyses go in `timingOnly`. Pure: the clock and every input are parameters.
 
+import type { RaceConditions } from '../core/weather/race-conditions.ts';
 import { sectorAnalysis } from '../core/race/sectors.ts';
 import {
   estimateSlowLaps,
@@ -62,6 +63,8 @@ export interface TimingRaceInput {
   readonly stewardsNotes: readonly string[];
   /** The final qualifying classification, when published; null otherwise. */
   readonly qualifying?: readonly QualifyingRow[] | null;
+  /** Weather and track temperature over the race, when any could be had (ADR 0025 addendum). */
+  readonly conditions?: RaceConditions | null;
 }
 
 /**
@@ -211,6 +214,7 @@ export function buildTimingDebrief(input: TimingRaceInput, generatedAt: Date): D
       stintBestLaps: stintBestLapTimes(session),
       notes: input.notes,
       race: { round: input.round, kind: input.kind },
+      ...(input.conditions === undefined || input.conditions === null ? {} : { conditions: input.conditions }),
       startOrder: input.startOrder,
       lapCountMismatches: input.lapCountMismatches,
       stewardsNotes: input.stewardsNotes,
