@@ -8,7 +8,8 @@ import 'leaflet/dist/leaflet.css';
 import type * as Leaflet from 'leaflet';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { beaufort, compassPoint, type LiveWeather, liveWeatherUrl, readLiveWeather, weatherKind } from '../core/weather/live.ts';
-import { eastOf, ringStepForScale } from '../core/weather/radar-window.ts';
+import { type NearestRain, nearestRain, rainIntensity, type TilePixels, tilesAround } from '../core/weather/nearest-rain.ts';
+import { eastOf, ringStepForScale, TILE_PX } from '../core/weather/radar-window.ts';
 import { trackTemperatureAt, trackTemperatureSeries, warmest } from '../core/weather/track-temperature.ts';
 import { i18n, type Locale } from '../i18n/index.ts';
 
@@ -65,6 +66,32 @@ const fetchFrames = async (): Promise<{ readonly host: string; readonly frames: 
   return readFrames(await response.json());
 };
 
+/** Radius of the nearest-rain search, and how far back the "before" reading looks. */
+const NEAREST_RADIUS_KM = 150;
+const NEAREST_BEFORE_MIN = 30;
+
+/** One radar tile's pixels (RainViewer sends CORS headers, so the canvas is not tainted). */
+const readTile = async (url: string, x: number, y: number): Promise<TilePixels> => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`tile ${response.status}`);
+  const bitmap = await createImageBitmap(await response.blob());
+  const canvas = document.createElement('canvas');
+  canvas.width = TILE_PX;
+  canvas.height = TILE_PX;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (context === null) throw new Error('no 2d canvas');
+  context.drawImage(bitmap, 0, 0, TILE_PX, TILE_PX);
+  return { x, y, rgba: context.getImageData(0, 0, TILE_PX, TILE_PX).data };
+};
+
+/** The nearest rain around a point in one frame, from the same tiles the map draws (radar zoom 7). */
+const nearestInFrame = async (host: string, frame: Frame, latitude: number, longitude: number): Promise<NearestRain | null> => {
+  const tiles = await Promise.all(tilesAround(latitude, longitude, NEAREST_RADIUS_KM, RADAR_NATIVE_ZOOM).map(({ x, y }) => readTile(`${host}${frame.path}/256/${RADAR_NATIVE_ZOOM}/${x}/${y}/2/1_1.png`, x, y)));
+  return nearestRain(tiles, RADAR_NATIVE_ZOOM, latitude, longitude, NEAREST_RADIUS_KM);
+};
+
+type Nearest = { readonly kind: 'none' } | { readonly kind: 'failed' } | { readonly kind: 'ready'; readonly at: number; readonly now: NearestRain | null; readonly before: NearestRain | null; readonly beforeMinutes: number | null };
+
 const fetchWeather = async (latitude: number, longitude: number): Promise<LiveWeather | null> => {
   const response = await fetch(liveWeatherUrl(latitude, longitude, TIMEZONE));
   if (!response.ok) return null;
@@ -100,6 +127,8 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
   const [mapReady, setMapReady] = useState(false);
   const [live, setLive] = useState(false);
   const [weather, setWeather] = useState<Weather>({ kind: 'none' });
+  const [nearest, setNearest] = useState<Nearest>({ kind: 'none' });
+  const [fullscreen, setFullscreen] = useState(false);
   const followLatest = useRef(true);
   const panel = useRef<HTMLDivElement>(null);
   const mapBox = useRef<HTMLDivElement>(null);
@@ -282,6 +311,73 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
       layers.current.set(frame.path, layer);
     }
   }, [mapReady, frames, host]);
+  // Nearest rain: in the newest frame, and in the one about 30 minutes before it (is it coming closer?).
+  const newest = frames?.at(-1) ?? null;
+  useEffect(() => {
+    if (frames === null || newest === null) return;
+    let cancelled = false;
+    const before = frames.toReversed().find((frame) => frame.time <= newest.time - NEAREST_BEFORE_MIN * 60) ?? null;
+    Promise.all([nearestInFrame(host, newest, latitude, longitude), before === null ? Promise.resolve(null) : nearestInFrame(host, before, latitude, longitude)])
+      .then(([latest, earlier]) => {
+        if (!cancelled) setNearest({ kind: 'ready', at: newest.time, now: latest, before: earlier, beforeMinutes: before === null ? null : Math.round((newest.time - before.time) / 60) });
+      })
+      .catch(() => {
+        if (!cancelled) setNearest({ kind: 'failed' });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recomputed when the newest frame changes, not on every list identity
+  }, [newest?.path, host, latitude, longitude]);
+  // A dashed line from the circuit to the nearest rain, under the shortcuts' flights like the other lines.
+  useEffect(() => {
+    const map = mapRef.current, L = leafletRef.current;
+    if (!mapReady || map === null || L === null || nearest.kind !== 'ready' || nearest.now === null) return;
+    const target: [number, number] = [nearest.now.latitude, nearest.now.longitude];
+    const group = L.layerGroup([
+      L.polyline([[latitude, longitude], target], { pane: 'marks', className: 'radar-nearest-line', interactive: false, weight: 2, dashArray: '6 6' }),
+      L.circleMarker(target, { pane: 'marks', className: 'radar-nearest-point', radius: 5, interactive: false }),
+    ]).addTo(map);
+    return () => {
+      group.remove();
+    };
+  }, [mapReady, nearest, latitude, longitude]);
+
+  // Full screen: the Fullscreen API where there is one (not on iPhone), else a fixed overlay.
+  useEffect(() => {
+    const onChange = (): void => setFullscreen(document.fullscreenElement === panel.current && panel.current !== null);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map === null) return;
+    const id = window.setTimeout(() => map.invalidateSize(), 60);
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && fullscreen && document.fullscreenElement === null) setFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [fullscreen]);
+  const toggleFullscreen = (): void => {
+    const box = panel.current;
+    if (box === null) return;
+    if (document.fullscreenElement !== null) {
+      void document.exitFullscreen();
+      return;
+    }
+    if (fullscreen) {
+      setFullscreen(false);
+      return;
+    }
+    if (typeof box.requestFullscreen === 'function') {
+      box.requestFullscreen().catch(() => setFullscreen(true));
+    } else setFullscreen(true);
+  };
+
   useEffect(() => {
     if (!mapReady || frames === null) return;
     const current = frames[Math.min(index, frames.length - 1)];
@@ -293,6 +389,9 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
     setPlaying(false);
     setLive(false);
     setWeather({ kind: 'none' });
+    setNearest({ kind: 'none' });
+    if (document.fullscreenElement !== null) void document.exitFullscreen();
+    setFullscreen(false);
     setState({ kind: 'idle' });
   };
 
@@ -311,8 +410,26 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
   }
 
   const n = r.now;
+  const nearestNow = nearest.kind === 'ready' ? nearest.now : null;
+  const nearestValue = nearest.kind === 'failed' ? '—' : nearest.kind === 'none' ? '…' : nearestNow === null ? n.nearestNone : `${whole.format(nearestNow.km)} km ${n.compass[compassPoint(nearestNow.bearingDeg)]}`;
+  const nearestDetail = nearest.kind !== 'ready' ? (nearest.kind === 'failed' ? n.nearestFailed : n.nearestLoading) : nearestNow === null
+    ? n.nearestNoneDetail(NEAREST_RADIUS_KM)
+    : [n.intensity[rainIntensity(nearestNow.dbz)], nearest.before === null || nearest.beforeMinutes === null ? n.nearestNoneBefore(nearest.beforeMinutes ?? NEAREST_BEFORE_MIN) : n.nearestBefore(nearest.beforeMinutes, whole.format(nearest.before.km), nearest.before.km - nearestNow.km > 2 ? 'closer' : nearestNow.km - nearest.before.km > 2 ? 'farther' : 'same')].join(' · ');
   const now15 = weather.kind === 'ready' ? weather.live.current : null;
-  const conditions = weather.kind === 'failed' ? <p className="note mb-2" role="status" data-radar-weather="failed">{n.failed}</p> : now15 === null || weather.kind !== 'ready' ? null : (() => {
+  /** Nearest rain comes from the radar, so it shows even when the weather model fails. */
+  const nearestTile = (withModelRain: boolean) => (
+    <div className="radar-now-tile" data-radar-nearest={nearest.kind === 'ready' ? (nearest.now === null ? 'none' : 'rain') : nearest.kind}>
+      <p className="radar-now-label">{n.nearest}</p>
+      <p className="radar-now-value">{nearestValue}</p>
+      <p className="radar-now-detail">{nearestDetail}{withModelRain && now15 !== null ? ` · ${n.rainNow(one.format(now15.precipitationMm))} · ${n.clouds(whole.format(now15.cloudPct))}` : ''}</p>
+    </div>
+  );
+  const conditions = weather.kind === 'failed' ? (
+    <>
+      <p className="note mb-2" role="status" data-radar-weather="failed">{n.failed}</p>
+      <section className="radar-now radar-now-single" aria-label={n.nearest}>{nearestTile(false)}</section>
+    </>
+  ) : now15 === null || weather.kind !== 'ready' ? null : (() => {
     const point = now15.windFromDeg === null ? null : n.compass[compassPoint(now15.windFromDeg)];
     const force = beaufort(now15.windKmh);
     const trackNow = trackTemperatureAt(trackSeries, now15.timeSec);
@@ -335,11 +452,7 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
           <p className="radar-now-value">{trackNow === null ? '—' : `≈ ${whole.format(trackNow.trackC)} °C`}</p>
           <p className="radar-now-detail">{peak === null ? n.trackNone : n.trackPeak(whole.format(peak.trackC), time(peak.timeSec))}</p>
         </div>
-        <div className="radar-now-tile">
-          <p className="radar-now-label">{n.rain}</p>
-          <p className="radar-now-value">{one.format(now15.precipitationMm)} mm</p>
-          <p className="radar-now-detail">{n.rainNow(one.format(now15.precipitationMm))} · {n.clouds(whole.format(now15.cloudPct))}</p>
-        </div>
+        {nearestTile(true)}
         <p className="radar-now-updated">{n.updated(time(now15.timeSec))}</p>
       </section>
     );
@@ -391,7 +504,7 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
   };
 
   return (
-    <div className="radar-panel" ref={panel} data-radar data-radar-state="ready" data-radar-frames={state.frames.length} data-radar-zoom-level={zoom}>
+    <div className={fullscreen ? 'radar-panel is-fullscreen' : 'radar-panel'} ref={panel} data-radar data-radar-state="ready" data-radar-frames={state.frames.length} data-radar-zoom-level={zoom}>
       <div className="radar-toolbar">
         <div className="radar-zooms" role="group" aria-label={r.zoom}>
           <button type="button" onClick={() => fly(REGION_ZOOM)} aria-pressed={zoom <= REGION_ZOOM} data-radar-region>{r.region}</button>
@@ -399,6 +512,7 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
           <button type="button" onClick={centre} aria-label={r.centre} title={r.centre} data-radar-centre><span aria-hidden="true">⌖</span></button>
         </div>
         <div className="radar-toolbar-end">
+          <button type="button" className="radar-fullscreen" onClick={toggleFullscreen} aria-pressed={fullscreen} aria-label={fullscreen ? r.exitFullscreen : r.fullscreen} title={fullscreen ? r.exitFullscreen : r.fullscreen} data-radar-fullscreen><span aria-hidden="true">{fullscreen ? '✕' : '⛶'}</span></button>
           {!isLatest && <span className="radar-live" data-radar-age>{r.ago(minutesAgo)}</span>}
           <button type="button" className={live && minutesAgo <= 15 ? 'radar-live-button is-live' : 'radar-live-button'} onClick={toggleLive} aria-pressed={live} title={r.liveModeHint} data-radar-live-mode>{r.liveMode}</button>
         </div>
@@ -425,8 +539,9 @@ export default function RainRadar({ locale, latitude, longitude, track }: Props)
       </div>
       <p className="note mt-2" data-radar-span>{r.span(state.frames.length, time(state.frames[0]?.time ?? frame.time), time(state.frames[last]?.time ?? frame.time))} {r.mapHint}</p>
       {weather.kind === 'ready' && <p className="note mt-1" data-radar-weather-method>{n.method}</p>}
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p className="flex items-center gap-2"><span>{r.legend.light}</span><span className="radar-legend" aria-hidden="true"></span><span>{r.legend.heavy}</span></p>
+      <div className="radar-footer mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
+        {/* RainViewer's "Universal Blue" scale: blue, then yellow-orange, red and pink as it gets heavier. */}
+        <p className="radar-scale" data-radar-scale>{(['light', 'moderate', 'heavy', 'violent'] as const).map((level) => <span key={level}><span className={`radar-swatch radar-swatch-${level}`} aria-hidden="true" />{n.intensity[level]}</span>)}</p>
         <button type="button" className="underline decoration-line underline-offset-4" onClick={turnOff} data-radar-off>{r.off}</button>
       </div>
     </div>

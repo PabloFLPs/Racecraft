@@ -185,6 +185,16 @@
   .radar-wind-arrow { display: inline-block; line-height: 1; color: var(--color-accent); font-weight: 900; }
   .radar-wind-chip { position: absolute; z-index: 800; top: 0.75rem; right: 0.75rem; display: inline-flex; align-items: center; gap: 0.35rem; pointer-events: none; padding: 0.25rem 0.6rem; border-radius: 0.4rem; background: rgb(13 17 23 / 0.82); color: #f0f4f8; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.85rem; box-shadow: 0 2px 8px rgb(0 0 0 / 0.35); }
   .radar-wind-chip .radar-wind-arrow { color: #7cc4ff; }
+  .radar-map .radar-nearest-line { stroke: #7cc4ff; stroke-opacity: 0.9; fill: none; }
+  .radar-map .radar-nearest-point { stroke: #0d1117; stroke-width: 2; fill: #7cc4ff; fill-opacity: 1; }
+  .radar-fullscreen { min-width: 2.25rem; min-height: 2.25rem; border: 1px solid var(--color-line); border-radius: 999px; font-size: 1rem; line-height: 1; color: var(--color-fog); }
+  .radar-fullscreen:hover { border-color: var(--color-accent); }
+  /* Full screen (API or the fixed fallback on phones without it): the map takes what the controls leave. */
+  .radar-panel:fullscreen, .radar-panel.is-fullscreen { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; background: var(--color-asphalt); color: var(--color-chalk); overflow: auto; }
+  .radar-panel.is-fullscreen { position: fixed; inset: 0; z-index: 1000; }
+  .radar-panel:fullscreen .radar-map-wrap, .radar-panel.is-fullscreen .radar-map-wrap { flex: 1 1 auto; min-height: 50vh; }
+  .radar-panel:fullscreen .radar-map, .radar-panel.is-fullscreen .radar-map { height: 100%; min-height: 50vh; aspect-ratio: auto; }
+  .radar-panel:fullscreen .radar-now-detail, .radar-panel.is-fullscreen .radar-now-detail, .radar-panel:fullscreen .radar-now-updated, .radar-panel.is-fullscreen .radar-now-updated { display: none; }
   @media (max-width: 48rem) { .radar-now { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 40rem) { .radar-wind-chip { top: 3.4rem; } }
   .radar-map .leaflet-bar a { background: var(--color-surface); color: var(--color-chalk); border-color: var(--color-line); }
@@ -204,7 +214,15 @@
   .radar-ticks span { width: 2px; height: 0.45rem; border-radius: 1px; background: var(--color-line); }
   .radar-ticks span[data-on] { background: var(--color-accent); }
   .radar-timeline-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--color-fog); font-variant-numeric: tabular-nums; }
-  .radar-legend { display: inline-block; width: 8rem; height: 0.6rem; border-radius: 0.3rem; background: linear-gradient(90deg, #a5e3f7, #3aa0e0, #1452b8, #0b2a6e); }
+  .radar-scale { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; }
+  .radar-scale > span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .radar-swatch { display: inline-block; width: 1.6rem; height: 0.6rem; border-radius: 0.3rem; }
+  .radar-swatch-light { background: linear-gradient(90deg, #88ddee, #00a3e0, #004768); }
+  .radar-swatch-moderate { background: linear-gradient(90deg, #ffee00, #ff8100); }
+  .radar-swatch-heavy { background: linear-gradient(90deg, #ff4400, #5d0000); }
+  .radar-swatch-violent { background: linear-gradient(90deg, #ffaaff, #ff4eff); }
+  .radar-now-single { grid-template-columns: minmax(0, 1fr); }
+  .radar-panel:fullscreen .note, .radar-panel.is-fullscreen .note { display: none; }
   @media (max-width: 40rem) { .radar-map { aspect-ratio: 4 / 5; } }
   @media (prefers-reduced-motion: reduce) {
     .radar-rain { transition: none; }

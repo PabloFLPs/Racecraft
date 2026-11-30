@@ -73,3 +73,19 @@ Status: accepted by Pablo (2026-11-29, with revisions 1–3: "it's really good h
   HTML marker (constant size) that stays visible and hides from z12, where the layout takes over. Flights
   last 1.4 s (none with reduced motion).
 - Weather tiles and the track-temperature estimate beside the map: ADR 0025.
+
+## Revision 4 (2026-11-29, Pablo: full screen and a "nearest rain" readout)
+
+- **Full screen:** a ⛶ button uses the Fullscreen API on the whole radar panel; where it is missing (iPhone
+  Safari) the panel becomes a fixed overlay. Same button (✕) or Esc to leave. In full screen the map takes
+  the space and the explanatory notes hide.
+- **Nearest rain:** the browser reads the same zoom-7 radar tiles the map draws (RainViewer sends CORS
+  headers, so canvas pixels are readable; page CSP adds `tilecache.rainviewer.com` to `connect-src`). The free
+  tier serves only the "Universal Blue" scheme (scheme 0, raw dBZ, was checked: it returns the same image), so
+  colours are decoded back to dBZ by the nearest entry of RainViewer's published colour table. Rain = ≥ 20 dBZ
+  (~0.6 mm/h); weaker translucent echoes are ignored. Shown: distance, compass direction and intensity band
+  (light < 35, moderate < 45, heavy < 55, very heavy dBZ), plus the same reading 30 minutes earlier ("coming
+  closer" / "moving away" when it changed by more than 2 km), within 150 km, and a dashed line on the map.
+  Limits: radar pixels are ~1.2 km; the "before" reading is the nearest echo then, not the same storm cell.
+- **Legend:** the old blue-only gradient was wrong for this scale (heavy rain is yellow, red and pink, not dark
+  blue); it now shows the four bands with their colours.

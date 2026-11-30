@@ -1,6 +1,7 @@
 // Experiment pages (ADR 0017, 0018): in every build whose data step produced their datasets. Every test
 // skips when the page is not in the build (a data step without the Chronon/OSM/DEM files).
 import { AxeBuilder } from '@axe-core/playwright';
+import { crc32, deflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 
 const SPRINT = '/stock-car/2026/curvelo-1/corrida-1/';
@@ -250,6 +251,29 @@ const weatherJson = (now: number) => {
   };
 };
 
+
+const pngChunk = (type: string, data: Buffer): Buffer => {
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+};
+/** A 256 × 256 RGBA PNG, transparent but for 3 × 3 blocks of colour centred on the given pixels. */
+const radarTile = (blocks: readonly { readonly x: number; readonly y: number; readonly rgba: readonly [number, number, number, number] }[]): Buffer => {
+  const size = 256;
+  const raw = Buffer.alloc((size * 4 + 1) * size);
+  for (const { x, y, rgba } of blocks) {
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) raw.set(rgba, (y + dy) * (size * 4 + 1) + 1 + (x + dx) * 4);
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 6, 0, 0, 0], 8); // 8-bit RGBA
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(raw)), pngChunk('IEND', Buffer.alloc(0))]);
+};
+
 test.describe('Circuito dos Cristais', () => {
   const HUB = '/circuito-dos-cristais/';
   const RADAR = '/circuito-dos-cristais/radar/';
@@ -282,7 +306,7 @@ test.describe('Circuito dos Cristais', () => {
     for (const host of ['https://tilecache.rainviewer.com/**', 'https://tile.openstreetmap.org/**']) {
       await page.route(host, (route) => {
         requested.push(route.request().url());
-        return route.fulfill({ contentType: 'image/png', body: png });
+        return route.fulfill({ contentType: 'image/png', body: png, headers: { 'access-control-allow-origin': '*' } });
       });
     }
     const violations: string[] = [];
@@ -359,6 +383,44 @@ test.describe('Circuito dos Cristais', () => {
     await page.reload();
     await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
     await expect(page.locator('[data-radar]')).toHaveAttribute('data-radar-state', 'idle');
+  });
+
+  test('rain radar: the nearest rain (from the radar tiles), whether it is coming closer, full screen', async ({ page }) => {
+    const now = Math.floor(Date.now() / 1000 / 600) * 600;
+    // Curvelo is pixel (53.9, 207.3) of tile 48/70 at zoom 7 (1.158 km a pixel). A 3 × 3 block centred 10 px east:
+    // its nearest pixel centre is 8.6 px away → 10 km; 30 min ago, 20 px east → 18.6 px → 22 km.
+    const tiles: Record<string, Buffer> = {
+      frame3: radarTile([{ x: 63, y: 207, rgba: [0xff, 0xaa, 0x00, 255] }]),
+      frame0: radarTile([{ x: 73, y: 207, rgba: [0xff, 0xaa, 0x00, 255] }]),
+    };
+    const empty = radarTile([]);
+    await page.route('https://api.rainviewer.com/**', (route) => route.fulfill({ json: { version: '2.0', host: 'https://tilecache.rainviewer.com', radar: { past: [0, 1, 2, 3].map((i) => ({ time: now - (3 - i) * 600, path: `/v2/radar/frame${i}` })), nowcast: [] } } }));
+    await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: weatherJson(now) }));
+    await page.route('https://tilecache.rainviewer.com/**', (route) => {
+      const match = /\/radar\/(frame\d)\/256\/7\/48\/70\//.exec(route.request().url());
+      return route.fulfill({ contentType: 'image/png', body: (match === null ? undefined : tiles[match[1] ?? '']) ?? empty, headers: { 'access-control-allow-origin': '*' } });
+    });
+    await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ contentType: 'image/png', body: empty }));
+    const violations: string[] = [];
+    page.on('console', (message) => { if (/Content Security Policy/i.test(message.text())) violations.push(message.text()); });
+    await openOrSkip(page, RADAR);
+    await expect(page.locator('astro-island:not([ssr]) [data-radar]')).toBeAttached();
+    await page.locator('[data-radar-start]').click();
+    const nearest = page.locator('[data-radar-nearest]');
+    await expect(nearest).toHaveAttribute('data-radar-nearest', 'rain');
+    await expect(nearest).toContainText('10 km L');
+    await expect(nearest).toContainText('moderada');
+    await expect(nearest).toContainText('há 30 min: 22 km (se aproximando)');
+    await expect(page.locator('.radar-nearest-line')).toHaveCount(1);
+    expect(violations).toEqual([]);
+
+    // Full screen: the API on desktop browsers, the fixed overlay where it is missing; both leave with the same button.
+    await page.locator('[data-radar-fullscreen]').click();
+    await expect(page.locator('[data-radar-fullscreen]')).toHaveAttribute('aria-pressed', 'true');
+    const box = await page.locator('.radar-map').boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan((page.viewportSize()?.height ?? 0) * 0.45);
+    await page.locator('[data-radar-fullscreen]').click();
+    await expect(page.locator('[data-radar-fullscreen]')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('rain radar: a failed request says so and offers a retry', async ({ page }) => {

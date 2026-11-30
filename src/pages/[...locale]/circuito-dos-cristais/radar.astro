@@ -13,7 +13,8 @@ export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale: localeParam(locale) } }));
 }
 
-Astro.csp?.insertDirective("connect-src 'self' https://api.rainviewer.com https://api.open-meteo.com");
+// tilecache.rainviewer.com in connect-src too: the nearest-rain readout reads the radar tiles' pixels.
+Astro.csp?.insertDirective("connect-src 'self' https://api.rainviewer.com https://tilecache.rainviewer.com https://api.open-meteo.com");
 Astro.csp?.insertDirective("img-src 'self' data: blob: https://tilecache.rainviewer.com https://tile.openstreetmap.org");
 const locale = localeFromParam(Astro.params.locale);
 const { t } = i18n(locale);
