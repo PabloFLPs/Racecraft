@@ -163,6 +163,65 @@ export const CHRONON_RACES: readonly ChrononRace[] = [
   },
 ];
 
+const AUDACE_FILES = 'http://crono.audacetech.com.br/arquivos';
+/**
+ * Official starting grids (GRID PDFs), as linked from the listings on 2026-11-29, only where the link is
+ * the round's own file. Left out: round 2 race 2, round 4 race 1 and round 5 race 1 (their links point to
+ * 2025 files) and round 7 race 1 (its "Grid" link is the results sheet). Audace Tech's `?v=` cache-busting
+ * parameter is dropped. Optional: a missing grid is a warning; the start column then stays the lap chart's.
+ */
+export const GRID_URLS: Readonly<Record<string, string>> = {
+  'curvelo-1/corrida-1': `${UPLOADS}/2026/03/SP26_1_P1_GRID_ALT.pdf`,
+  'curvelo-1/corrida-2': `${UPLOADS}/2026/03/SP26_1_P2_GRID.pdf`,
+  'cascavel-2/corrida-1': `${UPLOADS}/2026/03/SP26_2_P1_GRID.pdf`,
+  'interlagos-3/corrida-1': `${UPLOADS}/2026/04/SP26_3_P1_GRID_ALT.pdf`,
+  'interlagos-3/corrida-2': `${UPLOADS}/2026/04/SP26_3_P2_GRID_ALT.pdf`,
+  'goiania-4/corrida-2': `${UPLOADS}/2026/05/SP26_4_P2_GRID-1.pdf`,
+  'cuiaba-5/corrida-2': `${UPLOADS}/2026/06/SP26_5_P2_GRID.pdf`,
+  'velocitta-6/corrida-1': `${UPLOADS}/2026/07/SP26_6_P1_GRID.pdf`,
+  'velocitta-6/corrida-2': `${UPLOADS}/2026/07/SP26_6_P2_GRID.pdf`,
+  'santa-cruz-do-sul-7/corrida-2': `${AUDACE_FILES}/wp-content/uploads/2026/08/SP26_7_P2_GRID.pdf`,
+  'curvelo-8/corrida-1': `${AUDACE_FILES}/2026/8a-sp/Stock_Grid_1.pdf`,
+  'curvelo-8/corrida-2': `${AUDACE_FILES}/2026/8a-sp/Stock_Grid_2.pdf`,
+  'cascavel-10/corrida-1': `${AUDACE_FILES}/2026/10a-sp/SDP26_10_P1_GRID.pdf`,
+  'cascavel-10/corrida-2': `${AUDACE_FILES}/2026/10a-sp/SP26_10_P2_GRID.pdf`,
+  'velopark-11/corrida-1': `${AUDACE_FILES}/2026/11a-sp/sp26_11_p1_grid_Alt.pdf`,
+  'velopark-11/corrida-2': `${AUDACE_FILES}/2026/11a-sp/SP26_11_P2_GRID_ALTII.pdf`,
+};
+export const gridUrl = (race: ChrononRace): string | null => GRID_URLS[`${race.roundSlug}/${race.raceSlug}`] ?? null;
+
+/** Downloads the grid sheets that are not cached yet; what can't be had is returned as warnings. */
+export async function ensureGridSheets(races: readonly ChrononRace[], cacheDir: string, offline: boolean): Promise<{ readonly cached: number; readonly missing: readonly string[] }> {
+  const missing: string[] = [];
+  let cached = 0;
+  for (const race of races) {
+    const url = gridUrl(race);
+    if (url === null) continue;
+    const path = chrononCachePath(cacheDir, race.year, url);
+    if (await exists(path)) {
+      cached += 1;
+      continue;
+    }
+    if (offline) {
+      missing.push(`${fileName(url)}: grid not cached (offline)`);
+      continue;
+    }
+    try {
+      const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+      if (!response.ok) throw new DataSourceError(`HTTP ${response.status}`, url, response.status);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (!looksRight(url, bytes)) throw new DataSourceError('Not a PDF', url);
+      await mkdir(join(cacheDir, 'stockcar', String(race.year)), { recursive: true });
+      await writeFile(path, bytes);
+      cached += 1;
+    } catch (error: unknown) {
+      if (!(error instanceof DataSourceError) && !(error instanceof TypeError)) throw error;
+      missing.push(`${fileName(url)}: ${error.message} (${url})`);
+    }
+  }
+  return { cached, missing };
+}
+
 /** Where a circuit is, for weather and track temperature (ADR 0025 addendum). */
 export interface CircuitPlace {
   readonly latitude: number;
