@@ -3,6 +3,36 @@
 Generated from git history by `scripts/version.ts` (Conventional Commits). Do not edit by hand:
 write a good commit message instead, then run `npm run changelog`.
 
+## 0.60.0 — 2026-11-29
+
+### Features
+
+- **stock-car:** download the official grid sheets the listings link (parser next) (a2dcef7)
+
+## 0.59.0 — 2026-11-29
+
+### Features
+
+- **weather:** calibrate the track-temperature estimate; track and weather on Stock Car races (1a12d8b)
+
+## 0.58.0 — 2026-11-29
+
+### Features
+
+- **radar:** full screen and the nearest rain, read from the radar tiles (974dca3)
+
+## 0.57.3 — 2026-11-29
+
+### Fixes
+
+- **lab:** draw the 3D view on demand; e2e waits for hydration before clicking (22fc73e)
+
+## 0.57.2 — 2026-11-29
+
+### Fixes
+
+- **deps:** override satori's fflate to 0.8.3 (GHSA-px8p-9vwx-vf98) (c0e1e9f)
+
 ## 0.57.1 — 2026-11-28
 
 ### Fixes
