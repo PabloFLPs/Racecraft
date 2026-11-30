@@ -1,6 +1,6 @@
 # 0024 — Live rain radar on the Circuito dos Cristais page
 
-Status: proposed (2026-11-27; Pablo asked for an F1/GT7-style weather radar, the design is the agent's).
+Status: accepted by Pablo (2026-11-29, with revisions 1–3: "it's really good how it ended up being"); proposed (2026-11-27; Pablo asked for an F1/GT7-style weather radar, the design is the agent's).
 
 ## Context
 - F1 engineers and Gran Turismo 7 show rain cells moving around the circuit. Racecraft is a static site.

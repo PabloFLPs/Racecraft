@@ -1,6 +1,6 @@
 # 0017 — Stock Car timing source (Chronon PDFs) and licence posture
 
-Status: accepted for D3 by Pablo (2026-11-24, night); the rest proposed (2026-11-24). D4 had no answer from Pablo; default applied. D3 superseded: the pages ship with the site (addendum, 2026-11-24, night). Not legal
+Status: accepted for D3 by Pablo (2026-11-24, night); the 2026-11-28 (2) addendum (round 6 from the CSV, DQ rows after the not-classified ones) accepted by Pablo 2026-11-29; the rest proposed (2026-11-24). D4 had no answer from Pablo; default applied. D3 superseded: the pages ship with the site (addendum, 2026-11-24, night). Not legal
 advice: a cautious, documented posture for a fan project.
 
 ## Context

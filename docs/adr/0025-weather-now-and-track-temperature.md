@@ -1,6 +1,6 @@
 # 0025 — Weather now and an estimated track temperature beside the radar
 
-Status: proposed (2026-11-28). Pablo asked for current weather, wind (speed, force, direction) and "can we
+Status: accepted by Pablo (2026-11-29: "Ok for the track temperature estimate"); proposed 2026-11-28. Pablo asked for current weather, wind (speed, force, direction) and "can we
 estimate track asphalt temperature live? If so, implement it"; the source, the model and its constants are
 the agent's choices.
 
