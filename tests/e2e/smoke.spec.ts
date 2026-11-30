@@ -256,6 +256,8 @@ test('lab: the downforce lesson raises the corner speed and handles the no-grip-
   const result = lesson.getByTestId('downforce-result');
   await expect(result).toContainText('Highest speed through the corner');
   const radius = lesson.getByRole('slider', { name: 'Corner radius' });
+  // Keys pressed before hydration move the native slider and are then reset by React: wait for it.
+  await expect(lesson.locator('astro-island').first()).not.toHaveAttribute('ssr', '');
   await radius.focus();
   await radius.press('End');
   await expect(radius).toHaveAttribute('aria-valuetext', '400 m');
@@ -394,7 +396,10 @@ test('lab: the realistic model brakes earlier, reports F1 energy recovery and sc
   await page.goto(`/en${TRACK}`);
   const challenge = page.locator('#challenge');
   await challenge.scrollIntoViewIfNeeded();
+  // A click before hydration is lost (under load the F1 click was, and the run used the GT3): wait for it.
+  await expect(challenge.locator('astro-island').first()).not.toHaveAttribute('ssr', '');
   await challenge.getByRole('button', { name: 'F1', exact: true }).click();
+  await expect(challenge.getByRole('button', { name: 'F1', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await challenge.getByRole('button', { name: 'Realistic', exact: true }).click();
   await expect(challenge.getByRole('button', { name: 'Realistic', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(challenge.locator('[data-model-hint]')).toBeVisible();

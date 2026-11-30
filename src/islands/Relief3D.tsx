@@ -120,6 +120,8 @@ function CameraRig({ resetKey, zoom, follow, car, nudge, controls }: {
   readonly nudge: CameraNudge; readonly controls: { readonly current: Controls | null };
 }) {
   const camera = useThree((state) => state.camera);
+  // The canvas draws on demand (frameloop="demand"): anything that animates asks for the next frame.
+  const invalidate = useThree((state) => state.invalidate);
   const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
   // Follow mode is a closer distance; the frame loop then slides the target onto the car.
   const distance = START_DISTANCE * Math.max(1, 1.6 / aspect) * zoom * (follow ? FOLLOW_DISTANCE : 1);
@@ -138,6 +140,7 @@ function CameraRig({ resetKey, zoom, follow, car, nudge, controls }: {
       return;
     }
     flight.current = { from: camera.position.clone(), to, fromTarget: orbit.target.clone(), toTarget, started: performance.now() };
+    invalidate();
   };
 
   // Recenter (and the first placement, which fits the canvas).
@@ -182,6 +185,7 @@ function CameraRig({ resetKey, zoom, follow, car, nudge, controls }: {
       orbit.target.add(step);
       camera.position.add(step);
       orbit.update();
+      if (step.lengthSq() > 1e-8) invalidate(); // still sliding: draw again
       return;
     }
     const t = Math.min(1, (performance.now() - current.started) / FLIGHT_MS);
@@ -190,6 +194,7 @@ function CameraRig({ resetKey, zoom, follow, car, nudge, controls }: {
     orbit.target.lerpVectors(current.fromTarget, current.toTarget, k);
     orbit.update();
     if (t === 1) flight.current = null;
+    else invalidate();
   });
   return null;
 }
@@ -203,7 +208,9 @@ export default function Relief3D({ profile, cursor, exaggeration, resetKey, zoom
   const start = shape.positions[0] ?? [0, 0, 0];
   return (
     // Transparent canvas: the chart frame behind it carries the theme's surface colour.
-    <Canvas camera={{ position: CAMERA_START, fov: 42 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
+    // On demand: an idle view draws nothing (it used to redraw 60 times a second, which starved slower
+    // machines and the test runner); camera flights, following and the controls ask for frames.
+    <Canvas frameloop="demand" camera={{ position: CAMERA_START, fov: 42 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true }}>
       <ambientLight intensity={0.75} />
       <directionalLight position={[4, 10, 6]} intensity={1.4} />
       <gridHelper args={[SPAN * 1.3, 26, '#7d8692', '#7d8692']} material-transparent material-opacity={0.28} />
