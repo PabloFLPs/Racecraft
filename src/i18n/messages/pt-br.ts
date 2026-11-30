@@ -428,7 +428,7 @@ export const ptBr = {
     origin: (offset: string) => `Distância 0 = linha de chegada estimada, ao lado do meio da via dos boxes (a ${offset} m do traçado): o OpenStreetMap não marca a linha.`,
     card: (km: string, min: string, max: string) => `Volta de ${km} km · altitude de ${min} a ${max} m, estimada por satélite`,
     lede: 'O sobe e desce de uma volta, estimado com um modelo de terreno por satélite sobre o traçado do OpenStreetMap. Não há dados de posição dos carros nesta pista: este relevo vem do terreno, não da pista medida.',
-    precision: 'Relevo de baixa precisão — estimado a partir de um modelo de superfície por satélite de 30 m; erro típico de alguns metros; arquibancadas e árvores perto da pista podem aparecer como elevações.',
+    precision: 'Relevo de baixa precisão — estimado a partir de um modelo de superfície por satélite de 30 m; erro típico de alguns metros; arquibancadas e árvores perto da pista podem aparecer como elevações. As imagens do modelo são de 2011 a 2015, durante e antes das obras da pista (2013–2016): cortes e aterros feitos depois não aparecem.',
     accuracy: 'Exatidão vertical do Copernicus DEM: especificação < 4 m (erro linear de 90%). Na validação do WorldDEM, de onde ele vem, a média fora da Europa foi de 1,95 m (mesma medida). Fonte: Copernicus DEM Product Handbook, versão 5.0 (2022), tabelas 1 e 12.',
     source: 'Relevo: Copernicus DEM / OSM',
     track3d: {

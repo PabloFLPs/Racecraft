@@ -3,6 +3,26 @@
 Dated log of decisions and why, newest first. Short entries; the ADRs hold the long form.
 Who decided is stated: **Pablo** (owner) or **proposed** (implemented by the agent, awaiting review).
 
+## 2026-11-29 — Reviews accepted; warnings, flaky test, radar, calibration, Stock Car conditions, backlog
+
+- **Pablo:** accepted ADR 0024 (radar, all revisions), 0025 (track-temperature estimate) and the 0017
+  addendum (round 6 CSV, DQ placement, wind letters). Asked to fix the npm warnings and the flaky test,
+  and to implement the backlog except driver telemetry (8.9) and, if cheap, the grid sheets.
+- **npm audit:** satori pins fflate 0.7.3; overridden to 0.8.3 (satori only imports inflateSync). 0 vulns.
+- **Flaky test:** not flaky — two hydration races reproduced under 8 workers (the F1 click and a slider key
+  landed before hydration). Tests now wait for hydration; the 3D view also draws on demand now (it redrew
+  60×/s while idle). 248/248 lab runs under stress.
+- **Radar (ADR 0024 rev. 4, proposed):** full screen; nearest rain read from the tiles (Universal Blue →
+  dBZ), trend vs 30 min before, dashed line; legend fixed to the real scale.
+- **Calibration (ADR 0025 addendum, proposed):** 35 measured days (Audace Tech) → absorptivity 0.85
+  (Curvelo 0.90), wind 0.5, deep 12; MAE 3.5 °C, 82 % within ±6; LOEO RMSE 5.05 vs 5.38.
+- **Stock Car "Pista e tempo" (proposed):** measured vs estimated track temperature over the race window and
+  the model weather (schema 21). Needs `node scripts/fetch-chronon.ts` + `npm run data` online to show.
+- **Grid sheets:** 16 own-round GRID PDFs listed and downloaded by the fetch script; the parser waits for the
+  files (cloud and Mac VM can't reach the timing sites).
+- **8.12 radar source:** REDEMET (Três Marias radar ~100 km away) needs DECEA permission (terms forbid
+  framing their images). **8.11 relief:** every free DEM predates the track; precision note updated.
+
 ## 2026-11-28 (3) — Weather now, track temperature, radar shortcuts; round 6 race 2; DQ rows
 
 - **Pablo:** everything in production (the "local build only" sentence was stale: the pages ship since

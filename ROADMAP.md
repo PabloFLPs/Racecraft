@@ -161,15 +161,18 @@ called this "4.x"; section 4 already holds the validation plan, so it is section
      RainViewer frames, on demand, page-only CSP. Still open: a replay of past sessions, only possible
      from satellite (GOES cloud images, GPM rain estimates), labelled as such.
 8.10b ✅ (2026-11-29, ADR 0024 revision 4) Radar full screen and the nearest rain read from the tiles.
-8.12 Sharper rain radar: RainViewer's free tiles stop at ~1.2 km/px (z7). Candidates to evaluate: the
-     Brazilian radars (DECEA/REDEMET, CEMADEN, Cemig/Igam) — georeferenced images, terms unknown; or a paid
-     RainViewer tier (not while Racecraft stays non-commercial and free).
+8.12 Sharper rain radar (checked 2026-11-29): DECEA's REDEMET has an API (free registration, key) with
+     georeferenced CAPPI/MaxCAPPI images from Três Marias/MG (~100 km from Curvelo), Gama/DF, Santa Teresa/MG
+     and others; but REDEMET's terms reserve copyright and forbid showing its images framed in other sites,
+     so it needs DECEA's written permission (a SAC request) before any use. CEMADEN has no API; Cemig/Igam's
+     Mateus Leme radar has no public feed. A paid RainViewer tier stays out (non-commercial, free).
 8.13 ✅ (2026-11-29, ADR 0025 addendum) Track-temperature estimate calibrated on Audace Tech's measured
      temperatures (35 Stock Car days, 9 circuits: MAE 3.5 °C); Stock Car race pages show measured vs estimated
      track temperature and the model weather. Still open: Not So Stock sessions (no measurements at track days).
-8.11 Relief precision: try ANADEM (bare-earth DTM for South America, vegetation removed from GLO-30;
-     OpenTopography, free API key needed) and show where 3–4 DEMs agree along the lap; ask the circuit for
-     a topographic survey (centimetre-level). Pablo has not decided yet.
+8.11 Relief precision (2026-11-29, ADR 0018 addendum): extra DEMs dropped — every free one predates the
+     track (GLO-30 passes 2011–2015; works 2013–2016) or derives from GLO-30 (ANADEM, FABDEM); the precision
+     note now says so. Open, by cost: GNSS lap logs from track days (8.9), DLR's TanDEM-X DEM 2020
+     (post-construction, science proposal), a survey from the circuit.
 
 ## 7. Before publishing (owner decisions)
 

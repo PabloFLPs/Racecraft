@@ -424,7 +424,7 @@ export const en: Messages = {
     origin: (offset: string) => `Distance 0 = the start/finish line, estimated beside the middle of the pit lane (${offset} m from the track line): OpenStreetMap does not mark it.`,
     card: (km: string, min: string, max: string) => `A ${km} km lap · ${min} to ${max} m altitude, estimated from satellite`,
     lede: 'The ups and downs of one lap, estimated from a satellite terrain model along the OpenStreetMap centreline. There are no car positions for this track: this relief comes from the terrain, not from a measured track.',
-    precision: 'Low-precision relief — estimated from a 30 m satellite surface model; typical error of a few metres; grandstands and trees near the track can show up as rises.',
+    precision: 'Low-precision relief — estimated from a 30 m satellite surface model; typical error of a few metres; grandstands and trees near the track can show up as rises. The model’s radar passes date from 2011 to 2015, before and during the track’s construction (2013–2016): later cuts and fills do not show.',
     accuracy: 'Copernicus DEM vertical accuracy: specified as < 4 m (90% linear error). In the validation of WorldDEM, which it comes from, the mean outside Europe was 1.95 m (same measure). Source: Copernicus DEM Product Handbook, version 5.0 (2022), tables 1 and 12.',
     source: 'Relief: Copernicus DEM / OSM',
     track3d: {

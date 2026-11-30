@@ -79,3 +79,16 @@ content, so an experiment that graduates keeps its address. Its footer credits C
 - Full 4.42 km layout (`/circuitos/curvelo-completo/`): OSM has no closed way for it; it is the "Curvelo
   Short" loop with ~270 m swapped for way 1422286879 (`circuitWithDetour`), 4,420.9 m against 4,420 m
   published. Same DEM tile, same pit lane. Not So Stock links to it (ADR 0020). Proposed.
+
+## Addendum (2026-11-29): the DEM predates the track; more DEMs would not help
+
+Pablo asked for ROADMAP 8.11 (ANADEM, "where 3–4 DEMs agree"). Checked first: Copernicus GLO-30 comes from
+TanDEM-X passes of 2011–2015 (Copernicus Data Space collection page); the circuit broke ground in 2013 and
+opened in September 2016. Every other free global DEM is older or derived from the same passes: SRTM/NASADEM
+(2000), ALOS AW3D30 (2006–2011), FABDEM and ANADEM (GLO-30 with vegetation/buildings removed). So agreement
+between them would measure the terrain before the earthworks, not the track as built, and could read as
+false confidence. Not built. Done instead (proposed): the precision note now says the model's passes date
+from 2011–2015, before and during construction, so later cuts and fills don't show. Ways to real precision,
+in order of cost: GNSS lap logs from track days (ROADMAP 8.9; a good logger at 10–25 Hz averages to
+decimetres over many laps), DLR's TanDEM-X DEM 2020 (acquired 2017–2020, after the track; science proposal
+to DLR, not public), or a topographic survey from the circuit.
